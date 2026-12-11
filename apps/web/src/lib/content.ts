@@ -1,0 +1,218 @@
+import "server-only";
+import { prisma } from "@civic/db";
+import type { Lang } from "@civic/core";
+import type { ExamQuestion } from "@civic/core";
+
+function pick(lang: Lang, row: Record<string, string | null>) {
+  const value = row[lang] ?? null;
+  return value && value.trim() ? value : (row.fr ?? "");
+}
+
+export function localizeModule(lang: Lang) {
+  return (row: {
+    labelFr: string;
+    labelBn: string;
+    labelEn: string;
+    labelAr: string;
+    descriptionFr: string | null;
+    descriptionBn: string | null;
+    descriptionEn: string | null;
+    descriptionAr: string | null;
+  }) => ({
+    label: pick(lang, {
+      fr: row.labelFr,
+      bn: row.labelBn,
+      en: row.labelEn,
+      ar: row.labelAr,
+      ps: null,
+    }),
+    description: pick(lang, {
+      fr: row.descriptionFr,
+      bn: row.descriptionBn,
+      en: row.descriptionEn,
+      ar: row.descriptionAr,
+      ps: null,
+    }),
+  });
+}
+
+export async function getModulesWithCounts(lang: Lang) {
+  const modules = await prisma.module.findMany({
+    orderBy: { order: "asc" },
+    include: {
+      submodules: {
+        orderBy: { order: "asc" },
+        include: {
+          _count: { select: { questions: { where: { question: { status: "PUBLISHED" } } } } },
+        },
+      },
+    },
+  });
+
+  const localize = localizeModule(lang);
+
+  return modules.map((mod) => ({
+    id: mod.id,
+    code: mod.code,
+    icon: mod.icon,
+    color: mod.color,
+    ...localize(mod),
+    questionCount: mod.submodules.reduce((sum, sub) => sum + sub._count.questions, 0),
+    submodules: mod.submodules.map((sub) => ({
+      id: sub.id,
+      code: sub.code,
+      label: pick(lang, {
+        fr: sub.labelFr,
+        bn: sub.labelBn,
+        en: sub.labelEn,
+        ar: sub.labelAr,
+        ps: null,
+      }),
+      questionCount: sub._count.questions,
+      examQuota: sub.examQuota,
+    })),
+  }));
+}
+
+export async function getModuleByCode(code: string, lang: Lang) {
+  const mod = await prisma.module.findUnique({
+    where: { code },
+    include: {
+      submodules: {
+        orderBy: { order: "asc" },
+        include: {
+          _count: { select: { questions: { where: { question: { status: "PUBLISHED" } } } } },
+        },
+      },
+    },
+  });
+
+  if (!mod) return null;
+  const localize = localizeModule(lang);
+
+  return {
+    id: mod.id,
+    code: mod.code,
+    icon: mod.icon,
+    color: mod.color,
+    ...localize(mod),
+    submodules: mod.submodules.map((sub) => ({
+      id: sub.id,
+      code: sub.code,
+      label: pick(lang, {
+        fr: sub.labelFr,
+        bn: sub.labelBn,
+        en: sub.labelEn,
+        ar: sub.labelAr,
+        ps: null,
+      }),
+      questionCount: sub._count.questions,
+      examQuota: sub.examQuota,
+    })),
+  };
+}
+
+function toExamQuestion(row: {
+  id: string;
+  kind: "KNOWLEDGE" | "SITUATION";
+  textFr: string;
+  textBn: string | null;
+  textEn: string | null;
+  textAr: string | null;
+  textPs: string | null;
+  explanationFr: string | null;
+  explanationBn: string | null;
+  explanationEn: string | null;
+  explanationAr: string | null;
+  explanationPs: string | null;
+  options: {
+    id: string;
+    ord: number;
+    isCorrect: boolean;
+    textFr: string;
+    textBn: string | null;
+    textEn: string | null;
+    textAr: string | null;
+    textPs: string | null;
+  }[];
+  submodules: { submodule: { code: string; module: { code: string } } }[];
+}): ExamQuestion {
+  const sub = row.submodules[0]?.submodule;
+  return {
+    id: row.id,
+    kind: row.kind,
+    moduleCode: sub?.module.code ?? "",
+    submoduleCode: sub?.code ?? "",
+    text: {
+      fr: row.textFr,
+      bn: row.textBn,
+      en: row.textEn,
+      ar: row.textAr,
+      ps: row.textPs,
+    },
+    explanation: {
+      fr: row.explanationFr ?? "",
+      bn: row.explanationBn,
+      en: row.explanationEn,
+      ar: row.explanationAr,
+      ps: row.explanationPs,
+    },
+    options: row.options
+      .sort((a, b) => a.ord - b.ord)
+      .map((opt) => ({
+        id: opt.id,
+        ord: opt.ord,
+        isCorrect: opt.isCorrect,
+        text: {
+          fr: opt.textFr,
+          bn: opt.textBn,
+          en: opt.textEn,
+          ar: opt.textAr,
+          ps: opt.textPs,
+        },
+      })),
+  };
+}
+
+const questionInclude = {
+  options: true,
+  submodules: { include: { submodule: { include: { module: true } } } },
+} as const;
+
+export async function getAllPublishedQuestions(): Promise<ExamQuestion[]> {
+  const rows = await prisma.question.findMany({
+    where: { status: "PUBLISHED" },
+    include: questionInclude,
+  });
+  return rows.map(toExamQuestion);
+}
+
+export async function getQuestionsForSubmodule(submoduleCode: string): Promise<ExamQuestion[]> {
+  const rows = await prisma.question.findMany({
+    where: {
+      status: "PUBLISHED",
+      submodules: { some: { submodule: { code: submoduleCode } } },
+    },
+    include: questionInclude,
+  });
+  return rows.map(toExamQuestion);
+}
+
+export async function getQuestionsForModule(moduleCode: string): Promise<ExamQuestion[]> {
+  const rows = await prisma.question.findMany({
+    where: {
+      status: "PUBLISHED",
+      submodules: { some: { submodule: { module: { code: moduleCode } } } },
+    },
+    include: questionInclude,
+  });
+  return rows.map(toExamQuestion);
+}
+
+export async function getLandingCounts() {
+  const [questions, modules] = await Promise.all([
+    prisma.question.count({ where: { status: "PUBLISHED" } }),
+    prisma.module.count(),
+  ]);
+  return { questions, modules };
+}

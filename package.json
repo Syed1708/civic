@@ -1,0 +1,26 @@
+{
+  "name": "civic",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "npm run test --workspace=@civic/core",
+    "typecheck": "turbo run typecheck",
+    "db:generate": "npm run generate --workspace=@civic/db",
+    "db:push": "npm run push --workspace=@civic/db",
+    "db:seed": "npm run seed --workspace=@civic/db",
+    "db:studio": "npm run studio --workspace=@civic/db",
+    "db:check": "npm run check --workspace=@civic/db"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0",
+    "typescript": "^5.6.0"
+  },
+  "packageManager": "npm@11.6.2"
+}

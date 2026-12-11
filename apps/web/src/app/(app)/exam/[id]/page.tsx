@@ -1,0 +1,255 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Check, RotateCcw, X } from "lucide-react";
+import { prisma } from "@civic/db";
+import { PASS_MARK } from "@civic/core";
+import { requireAuth } from "@/lib/session";
+import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
+import { pickLabel, pickText } from "@/lib/labels";
+import { Bilingual } from "@/components/bilingual";
+import { getSettings } from "@/lib/settings";
+import { Progress } from "@/components/ui/progress";
+import { cn, percent } from "@/lib/utils";
+
+export default async function ResultPage({ params }: { params: Promise<{ id: string }> }) {
+  const session = await requireAuth();
+  const { id } = await params;
+  const lang = await getLang();
+  const t = getT(lang);
+
+  const attempt = await prisma.attempt.findUnique({
+    where: { id },
+    include: {
+      examType: true,
+      answers: { include: { question: { include: { options: true } } } },
+    },
+  });
+
+  if (!attempt || attempt.userId !== session.user.id) notFound();
+
+  const settings = await getSettings(session.user.id, lang);
+  const answers = [...attempt.answers].sort((a, b) => a.position - b.position);
+  const score = attempt.score ?? 0;
+  const total = attempt.total;
+  const passed = score >= PASS_MARK;
+
+  const byModule: Record<string, { label: string; correct: number; total: number }> = {};
+
+  const moduleRows = await prisma.attemptAnswer.findMany({
+    where: { attemptId: id },
+    include: {
+      question: {
+        include: {
+          submodules: { include: { submodule: { include: { module: true } } } },
+        },
+      },
+    },
+  });
+
+  for (const row of moduleRows) {
+    const mod = row.question.submodules[0]?.submodule.module;
+    if (!mod) continue;
+    const label = pickLabel(lang, mod);
+    byModule[label] ??= { label, correct: 0, total: 0 };
+    byModule[label].total++;
+    if (row.isCorrect) byModule[label].correct++;
+  }
+
+  return (
+    <div className="animate-in mx-auto max-w-3xl space-y-6">
+      <section
+        className={cn(
+          "card overflow-hidden",
+          passed ? "border-ok-500/40" : "border-bad-500/40",
+        )}
+      >
+        <div
+          className={cn(
+            "px-6 py-8 text-center",
+            passed
+              ? "bg-[linear-gradient(135deg,var(--color-ok-50),#ecfdf5)]"
+              : "bg-[linear-gradient(135deg,var(--color-bad-50),#fff1f2)]",
+          )}
+        >
+          <span
+            className={cn(
+              "mx-auto grid size-16 place-items-center rounded-full",
+              passed ? "bg-ok-600 text-white" : "bg-bad-600 text-white",
+            )}
+          >
+            {passed ? <Check className="size-8" /> : <X className="size-8" />}
+          </span>
+
+          <p className="mt-4 text-xs font-bold uppercase tracking-wider text-muted">
+            {t("exam.score")}
+          </p>
+          <p className="mt-1 text-5xl font-extrabold tracking-tight text-ink">
+            {score}
+            <span className="text-2xl font-bold text-muted">/{total}</span>
+          </p>
+          <p className={cn("mt-1 text-sm font-bold", passed ? "text-ok-700" : "text-bad-700")}>
+            {passed ? t("exam.passed") : t("exam.failed")}
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            {passed ? t("exam.passHintOk") : t("exam.passHint")}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2.5 border-t border-line p-4">
+          <Link
+            href="/exam"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+          >
+            <RotateCcw className="size-3.5" />
+            {t("exam.newExam")}
+          </Link>
+          <Link
+            href="/dashboard"
+            className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
+          >
+            {t("nav.dashboard")}
+          </Link>
+        </div>
+      </section>
+
+      <section className="card overflow-hidden">
+        <h2 className="border-b border-line px-5 py-3.5 text-sm font-bold text-ink">
+          {t("exam.breakdown")}
+        </h2>
+        <ul className="divide-y divide-line">
+          {Object.values(byModule).map((row) => {
+            const pct = percent(row.correct, row.total);
+            return (
+              <li key={row.label} className="px-5 py-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="truncate text-sm font-semibold text-ink">{row.label}</span>
+                  <span className="shrink-0 text-xs font-bold text-muted">
+                    {row.correct}/{row.total}
+                  </span>
+                </div>
+                <Progress
+                  value={pct}
+                  className="mt-1.5"
+                  tone={pct >= 80 ? "ok" : pct >= 50 ? "brand" : "bad"}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-bold text-ink">{t("exam.review")}</h2>
+
+        {answers.map((answer, index) => {
+          const question = answer.question;
+          const correctOption = question.options.find((o) => o.isCorrect);
+          const chosenOption = question.options.find((o) => o.id === answer.optionId);
+
+          return (
+            <article key={answer.id} className="card overflow-hidden">
+              <div className="flex items-start gap-3 border-b border-line px-5 py-3.5">
+                <span
+                  className={cn(
+                    "mt-0.5 grid size-6 shrink-0 place-items-center rounded-md text-[11px] font-bold text-white",
+                    answer.isCorrect ? "bg-ok-600" : "bg-bad-600",
+                  )}
+                >
+                  {answer.isCorrect ? <Check className="size-3.5" /> : <X className="size-3.5" />}
+                </span>
+                <div className="min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-stone-400">
+                    {index + 1}
+                  </span>
+                  <Bilingual
+                    text={{
+                      fr: question.textFr,
+                      bn: question.textBn,
+                      en: question.textEn,
+                      ar: question.textAr,
+                      ps: question.textPs,
+                    }}
+                    lang={settings.questionLanguage}
+                    showFrench={settings.showFrench}
+                    showTranslation={settings.showTranslation}
+                    size="md"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2 px-5 py-3.5 text-sm">
+                <div className="flex items-start gap-2">
+                  <span className="shrink-0 text-xs font-bold text-ok-700">
+                    {t("exam.correctAnswer")}:
+                  </span>
+                  {correctOption ? (
+                    <Bilingual
+                      text={{
+                        fr: correctOption.textFr,
+                        bn: correctOption.textBn,
+                        en: correctOption.textEn,
+                        ar: correctOption.textAr,
+                        ps: correctOption.textPs,
+                      }}
+                      lang={settings.questionLanguage}
+                      showFrench={settings.showFrench}
+                      showTranslation={settings.showTranslation}
+                      size="sm"
+                    />
+                  ) : null}
+                </div>
+
+                {!answer.isCorrect ? (
+                  <div className="flex items-start gap-2">
+                    <span className="shrink-0 text-xs font-bold text-bad-700">
+                      {t("exam.yourAnswer")}:
+                    </span>
+                    {chosenOption ? (
+                      <Bilingual
+                        text={{
+                          fr: chosenOption.textFr,
+                          bn: chosenOption.textBn,
+                          en: chosenOption.textEn,
+                          ar: chosenOption.textAr,
+                          ps: chosenOption.textPs,
+                        }}
+                        lang={settings.questionLanguage}
+                        showFrench={settings.showFrench}
+                        showTranslation={settings.showTranslation}
+                        size="sm"
+                      />
+                    ) : (
+                      <span className="text-xs italic text-muted">{t("exam.unanswered")}</span>
+                    )}
+                  </div>
+                ) : null}
+
+                {question.explanationFr ? (
+                  <div className="mt-1 rounded-lg bg-brand-50/60 px-3 py-2">
+                    <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-brand-700">
+                      {t("exam.explanation")}
+                    </p>
+                    <Bilingual
+                      text={{
+                        fr: question.explanationFr,
+                        bn: question.explanationBn,
+                        en: question.explanationEn,
+                        ar: question.explanationAr,
+                        ps: question.explanationPs,
+                      }}
+                      lang={settings.questionLanguage}
+                      showFrench={settings.showFrench}
+                      showTranslation={settings.showTranslation}
+                      size="sm"
+                    />
+                  </div>
+                ) : null}
+              </div>
+            </article>
+          );
+        })}
+      </section>
+    </div>
+  );
+}

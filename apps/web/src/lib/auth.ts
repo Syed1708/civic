@@ -1,0 +1,82 @@
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { nextCookies } from "better-auth/next-js";
+import { prisma } from "@civic/db";
+
+/**
+ * Email addresses that get the ADMIN role automatically.
+ * Comma-separated, case-insensitive, whitespace-trimmed. Empty = nobody.
+ * Removing an address here does NOT demote the account — demotion stays manual.
+ */
+const ADMIN_EMAILS = new Set(
+  (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean),
+);
+
+export function isAdminEmail(email?: string | null): boolean {
+  return Boolean(email && ADMIN_EMAILS.has(email.trim().toLowerCase()));
+}
+
+export const auth = betterAuth({
+  database: prismaAdapter(prisma, { provider: "mysql" }),
+  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL: process.env.BETTER_AUTH_URL,
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 8,
+  },
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+      enabled: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    },
+  },
+  user: {
+    additionalFields: {
+      role: {
+        type: "string",
+        required: false,
+        defaultValue: "LEARNER",
+        input: false,
+      },
+    },
+  },
+  session: {
+    expiresIn: 60 * 60 * 24 * 30,
+    updateAge: 60 * 60 * 24,
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        // Promote at creation so the first session already carries the role.
+        before: async (user) => {
+          if (!isAdminEmail(user.email)) return;
+          return { data: { ...user, role: "ADMIN" } };
+        },
+      },
+    },
+    session: {
+      create: {
+        // Covers accounts that existed before ADMIN_EMAILS was configured.
+        before: async (session) => {
+          if (ADMIN_EMAILS.size === 0) return;
+          const user = await prisma.user.findUnique({
+            where: { id: session.userId },
+            select: { email: true, role: true },
+          });
+          if (!user || user.role === "ADMIN" || !isAdminEmail(user.email)) return;
+          await prisma.user.update({
+            where: { id: session.userId },
+            data: { role: "ADMIN" },
+          });
+        },
+      },
+    },
+  },
+  plugins: [nextCookies()],
+});
+
+export type Session = typeof auth.$Infer.Session;

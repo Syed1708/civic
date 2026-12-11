@@ -1,0 +1,403 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// AUTH (Better Auth)
+// ============================================================
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?   @db.Text
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  role          Role      @default(LEARNER)
+
+  sessions     Session[]
+  accounts     Account[]
+  settings     UserSettings?
+  progress     Progress[]
+  attempts     Attempt[]
+  entitlements Entitlement[]
+  reports      Report[]
+}
+
+enum Role {
+  LEARNER
+  EDITOR
+  ADMIN
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?  @db.Text
+  userId    String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  idToken               String?   @db.Text
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?   @db.Text
+  password              String?   @db.Text
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String   @db.Text
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model UserSettings {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  uiLanguage            String   @default("bn")
+  questionLanguage      String   @default("bn")
+  showFrench            Boolean  @default(true)
+  showTranslation       Boolean  @default(true)
+  dailyGoal             Int      @default(20)
+  examDate              DateTime?
+  examReminderEnabled   Boolean  @default(true)
+  examReminderDays      Int      @default(3)
+  streakReminderEnabled Boolean  @default(true)
+  darkMode              Boolean  @default(false)
+  updatedAt             DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// CONTENT
+// ============================================================
+
+model ExamType {
+  id       String   @id @default(cuid())
+  code     ExamCode @unique
+  labelFr  String
+  labelBn  String
+  labelEn  String
+  labelAr  String
+  minLevel String
+  order    Int      @default(0)
+
+  modules   ModuleExamType[]
+  attempts  Attempt[]
+}
+
+enum ExamCode {
+  CSP
+  CR
+  NAT
+}
+
+model Module {
+  id            String  @id @default(cuid())
+  code          String  @unique
+  order         Int     @default(0)
+  labelFr       String
+  labelBn       String
+  labelEn       String
+  labelAr       String
+  descriptionFr String? @db.Text
+  descriptionBn String? @db.Text
+  descriptionEn String? @db.Text
+  descriptionAr String? @db.Text
+  icon          String?
+  color         String?
+
+  submodules Submodule[]
+  progress   Progress[]
+  examTypes  ModuleExamType[]
+}
+
+model ModuleExamType {
+  moduleId   String
+  examTypeId String
+  module     Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  examType   ExamType @relation(fields: [examTypeId], references: [id], onDelete: Cascade)
+
+  @@id([moduleId, examTypeId])
+}
+
+model Submodule {
+  id          String  @id @default(cuid())
+  moduleId    String
+  code        String  @unique
+  order       Int     @default(0)
+  labelFr     String
+  labelBn     String
+  labelEn     String
+  labelAr     String
+  examQuota   Int     @default(0)
+  description String? @db.Text
+
+  module    Module          @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  questions QuestionSubmodule[]
+
+  @@index([moduleId, order])
+}
+
+model Question {
+  id     String        @id @default(cuid())
+  kind   QuestionKind  @default(KNOWLEDGE)
+  status ContentStatus @default(PUBLISHED)
+
+  sourceRef String?
+  isPublic  Boolean     @default(true)
+  version   Int         @default(1)
+
+  textFr        String  @db.Text
+  textBn        String? @db.Text
+  textEn        String? @db.Text
+  textAr        String? @db.Text
+  textPs        String? @db.Text
+  explanationFr String? @db.Text
+  explanationBn String? @db.Text
+  explanationEn String? @db.Text
+  explanationAr String? @db.Text
+  explanationPs String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  options    Option[]
+  submodules QuestionSubmodule[]
+  answers    AttemptAnswer[]
+  progress   Progress[]
+  reports    Report[]
+  attemptQuestions AttemptQuestion[]
+
+  @@index([status, kind])
+}
+
+enum QuestionKind {
+  KNOWLEDGE
+  SITUATION
+}
+
+enum ContentStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+  RETIRED
+}
+
+model QuestionSubmodule {
+  questionId  String
+  submoduleId String
+  question    Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  submodule   Submodule @relation(fields: [submoduleId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, submoduleId])
+  @@index([submoduleId])
+}
+
+model Option {
+  id         String  @id @default(cuid())
+  questionId String
+  ord        Int
+  isCorrect  Boolean @default(false)
+  textFr     String  @db.Text
+  textBn     String? @db.Text
+  textEn     String? @db.Text
+  textAr     String? @db.Text
+  textPs     String? @db.Text
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId, ord])
+}
+
+// ============================================================
+// PROGRESS
+// ============================================================
+
+model Progress {
+  id         String @id @default(cuid())
+  userId     String
+  questionId String
+  moduleId   String?
+
+  seenCount      Int @default(0)
+  correctCount   Int @default(0)
+  incorrectCount Int @default(0)
+
+  easeFactor   Float     @default(2.5)
+  interval     Int       @default(0)
+  repetitions  Int       @default(0)
+  nextReviewAt DateTime?
+  lastSeenAt   DateTime?
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  module   Module?  @relation(fields: [moduleId], references: [id])
+
+  @@unique([userId, questionId])
+  @@index([userId, nextReviewAt])
+  @@index([userId, moduleId])
+}
+
+// ============================================================
+// ATTEMPTS
+// ============================================================
+
+model Attempt {
+  id          String      @id @default(cuid())
+  userId      String?
+  examTypeId  String
+  mode        AttemptMode
+  startedAt   DateTime    @default(now())
+  finishedAt  DateTime?
+  durationSec Int?
+  score       Int?
+  total       Int         @default(40)
+  passed      Boolean?
+  config      Json?
+
+  user     User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  examType ExamType    @relation(fields: [examTypeId], references: [id])
+  questions AttemptQuestion[]
+  answers  AttemptAnswer[]
+
+  @@index([userId, startedAt])
+}
+
+enum AttemptMode {
+  EXAM
+  TRAINING
+  MODULE_REVIEW
+}
+
+model AttemptQuestion {
+  attemptId  String
+  questionId String
+  position   Int
+  attempt    Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question   Question @relation(fields: [questionId], references: [id])
+
+  @@id([attemptId, questionId])
+  @@index([attemptId, position])
+}
+
+model AttemptAnswer {
+  id           String  @id @default(cuid())
+  attemptId    String
+  questionId   String
+  optionId     String?
+  position     Int
+  isCorrect    Boolean?
+  timeSpentMs  Int?
+  skipped      Boolean @default(false)
+
+  attempt  Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id])
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId])
+}
+
+// ============================================================
+// MONETIZATION
+// ============================================================
+
+model Entitlement {
+  id               String    @id @default(cuid())
+  userId           String
+  plan             Plan
+  status           String    @default("active")
+  provider         String?
+  providerRef      String?
+  currentPeriodEnd DateTime?
+  createdAt        DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum Plan {
+  FREE
+  PREMIUM_MONTHLY
+  PREMIUM_YEARLY
+  PREMIUM_LIFETIME
+}
+
+model Donation {
+  id          String   @id @default(cuid())
+  email       String?
+  amountCents Int
+  currency    String   @default("EUR")
+  provider    String
+  providerRef String?
+  message     String?  @db.Text
+  createdAt   DateTime @default(now())
+}
+
+// ============================================================
+// ADMIN
+// ============================================================
+
+model Report {
+  id         String    @id @default(cuid())
+  questionId String
+  userId     String?
+  reason     String
+  message    String?   @db.Text
+  status     String    @default("OPEN")
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+  resolvedBy String?
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+}
+
+model Changelog {
+  id          String   @id @default(cuid())
+  version     String
+  titleFr     String
+  titleBn     String
+  titleEn     String
+  titleAr     String
+  bodyFr      String   @db.Text
+  bodyBn      String   @db.Text
+  bodyEn      String   @db.Text
+  bodyAr      String   @db.Text
+  publishedAt DateTime @default(now())
+}

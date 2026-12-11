@@ -1,0 +1,149 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
+import { useLang } from "@/components/language-provider";
+import { Button } from "@/components/ui/button";
+import { Input, Label, FieldError } from "@/components/ui/input";
+
+export function AuthForm({ mode }: { mode: "login" | "register" }) {
+  const { t } = useLang();
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setBusy(true);
+
+    try {
+      if (mode === "register") {
+        const result = await authClient.signUp.email({ name, email, password });
+        if (result.error) throw new Error(result.error.message);
+      } else {
+        const result = await authClient.signIn.email({ email, password });
+        if (result.error) throw new Error(result.error.message);
+      }
+      router.push("/dashboard");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("common.error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleGoogle() {
+    setError(null);
+    setGoogleBusy(true);
+    try {
+      await authClient.signIn.social({ provider: "google", callbackURL: "/dashboard" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("common.error"));
+      setGoogleBusy(false);
+    }
+  }
+
+  return (
+    <div className="w-full max-w-sm">
+      <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+        {mode === "login" ? t("auth.loginTitle") : t("auth.registerTitle")}
+      </h1>
+      <p className="mt-1.5 text-sm text-muted">
+        {mode === "login" ? t("auth.loginSubtitle") : t("auth.registerSubtitle")}
+      </p>
+
+      <button
+        type="button"
+        onClick={handleGoogle}
+        disabled={googleBusy}
+        className="mt-6 flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-white text-sm font-semibold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50/40 disabled:opacity-60"
+      >
+        {googleBusy ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
+            <path fill="#4285F4" d="M23 12.2c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5Z" />
+            <path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5Z" />
+            <path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4l3.8-3Z" />
+            <path fill="#EA4335" d="M12 4.8c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3C6.5 6.9 9 4.8 12 4.8Z" />
+          </svg>
+        )}
+        {t("auth.continueGoogle")}
+      </button>
+
+      <div className="my-5 flex items-center gap-3">
+        <span className="h-px flex-1 bg-line" />
+        <span className="text-xs font-semibold text-muted">{t("auth.orEmail")}</span>
+        <span className="h-px flex-1 bg-line" />
+      </div>
+
+      <form onSubmit={handleSubmit} className="grid gap-4">
+        {mode === "register" ? (
+          <div>
+            <Label htmlFor="name">{t("auth.name")}</Label>
+            <Input
+              id="name"
+              autoComplete="name"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+        ) : null}
+
+        <div>
+          <Label htmlFor="email">{t("auth.email")}</Label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+
+        <div>
+          <Label htmlFor="password">{t("auth.password")}</Label>
+          <Input
+            id="password"
+            type="password"
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
+            required
+            minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          {mode === "register" ? (
+            <p className="mt-1.5 text-xs text-muted">{t("auth.passwordHint")}</p>
+          ) : null}
+          <FieldError>{error}</FieldError>
+        </div>
+
+        <Button type="submit" size="lg" disabled={busy} className="w-full">
+          {busy ? <Loader2 className="size-4 animate-spin" /> : null}
+          {mode === "login" ? t("auth.signInCta") : t("auth.signUpCta")}
+        </Button>
+      </form>
+
+      <p className="mt-5 text-center text-sm text-muted">
+        {mode === "login" ? t("auth.noAccount") : t("auth.haveAccount")}{" "}
+        <Link
+          href={mode === "login" ? "/register" : "/login"}
+          className="font-bold text-brand-700 hover:underline"
+        >
+          {mode === "login" ? t("nav.signUp") : t("nav.signIn")}
+        </Link>
+      </p>
+    </div>
+  );
+}

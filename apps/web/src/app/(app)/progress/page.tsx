@@ -1,0 +1,119 @@
+import Link from "next/link";
+import { requireAuth } from "@/lib/session";
+import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
+import { getProgressOverview, getStreak, getDailyCount } from "@/lib/progress";
+import { getSettings } from "@/lib/settings";
+import { ModuleIcon } from "@/components/module-icon";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { formatRelative } from "@/lib/utils";
+
+export const metadata = { title: "Progression" };
+
+export default async function ProgressPage() {
+  const session = await requireAuth();
+  const lang = await getLang();
+  const t = getT(lang);
+
+  const [overview, streak, dailyCount, settings] = await Promise.all([
+    getProgressOverview(session.user.id, lang),
+    getStreak(session.user.id),
+    getDailyCount(session.user.id),
+    getSettings(session.user.id, lang),
+  ]);
+
+  const dateLocale = lang === "fr" ? "fr-FR" : lang === "ar" ? "ar" : lang === "bn" ? "bn-BD" : "en-GB";
+
+  return (
+    <div className="animate-in space-y-6">
+      <header>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">{t("progress.title")}</h1>
+        <p className="mt-1 text-sm text-muted">{t("progress.subtitle")}</p>
+      </header>
+
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Metric label={t("progress.overall")} value={`${overview.overallAccuracy}%`} />
+        <Metric label={t("progress.seen")} value={`${overview.distinctSeen}`} />
+        <Metric label={t("progress.streak")} value={`${streak} ${t("progress.days")}`} />
+        <Metric
+          label={t("progress.today")}
+          value={`${dailyCount}/${settings.dailyGoal}`}
+          hint={t("progress.goal")}
+        />
+      </section>
+
+      <section className="card overflow-hidden">
+        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+          <h2 className="text-sm font-bold text-ink">{t("progress.byModule")}</h2>
+          <Link href="/review" className="text-xs font-bold text-brand-700 hover:underline">
+            {t("progress.due")}: {overview.dueCount}
+          </Link>
+        </div>
+        <ul className="divide-y divide-line">
+          {overview.moduleStats.map((stat) => (
+            <li key={stat.code} className="flex items-center gap-3.5 px-5 py-3.5">
+              <ModuleIcon icon={stat.icon} color={stat.color} size="sm" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="truncate text-sm font-semibold text-ink">{stat.label}</span>
+                  <span className="shrink-0 text-xs font-bold text-muted">
+                    {stat.correct}/{stat.answered || 0}
+                  </span>
+                </div>
+                <Progress
+                  value={stat.accuracy}
+                  className="mt-1.5"
+                  tone={stat.accuracy >= 80 ? "ok" : stat.accuracy >= 50 ? "brand" : "bad"}
+                />
+                <p className="mt-1 text-[11px] text-muted">
+                  {stat.accuracy}% · {stat.totalQuestions} {t("common.questions")}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card overflow-hidden">
+        <h2 className="border-b border-line px-5 py-3.5 text-sm font-bold text-ink">
+          {t("progress.recent")}
+        </h2>
+        {overview.recentAttempts.length === 0 ? (
+          <p className="px-5 py-8 text-center text-sm text-muted">{t("progress.none")}</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {overview.recentAttempts.map((attempt) => (
+              <li key={attempt.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                <div className="min-w-0">
+                  <Link
+                    href={`/exam/${attempt.id}`}
+                    className="block truncate text-sm font-semibold text-ink hover:text-brand-700"
+                  >
+                    {attempt.examType}
+                  </Link>
+                  <span className="text-xs text-muted">
+                    {formatRelative(attempt.startedAt, dateLocale)}
+                  </span>
+                </div>
+                <Badge tone={attempt.passed ? "ok" : attempt.score >= 24 ? "brand" : "bad"}>
+                  {attempt.score}/{attempt.total}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Metric({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="card p-4">
+      <p className="text-xs font-bold uppercase tracking-wide text-muted">{label}</p>
+      <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-ink">{value}</p>
+      {hint ? <p className="mt-0.5 text-xs font-semibold text-muted">{hint}</p> : null}
+    </div>
+  );
+}

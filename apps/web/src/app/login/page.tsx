@@ -1,0 +1,42 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { AuthForm } from "@/components/auth-form";
+import { Logo } from "@/components/logo";
+import { getSession } from "@/lib/session";
+
+export const metadata = { title: "Connexion" };
+
+export default async function LoginPage() {
+  const session = await getSession();
+  if (session?.user) redirect("/dashboard");
+
+  return (
+    <div className="grid min-h-dvh lg:grid-cols-2">
+      <div className="relative hidden overflow-hidden bg-stone-950 lg:block">
+        <div
+          aria-hidden
+          className="absolute inset-0 [background:radial-gradient(70%_60%_at_70%_10%,var(--color-brand-800),transparent_65%),radial-gradient(50%_50%_at_10%_90%,#1e3a8a55,transparent_70%)]"
+        />
+        <div className="relative flex h-full flex-col justify-between p-10 text-white">
+          <Link href="/" className="[&_span]:text-white">
+            <Logo />
+          </Link>
+          <div>
+            <p className="text-3xl font-extrabold leading-tight text-balance">
+              40 questions · 45 minutes · 32 pour réussir
+            </p>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-stone-300">
+              Chaque question en français et dans votre langue. Votre progression est
+              synchronisée sur tous vos appareils.
+            </p>
+          </div>
+          <p className="text-xs text-stone-500">Non affilié au ministère de l'Intérieur.</p>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-center px-5 py-12">
+        <AuthForm mode="login" />
+      </div>
+    </div>
+  );
+}

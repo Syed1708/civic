@@ -1,0 +1,252 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildExam,
+  createSession,
+  currentQuestionId,
+  canSkip,
+  answerCurrent,
+  skipCurrent,
+  advance,
+  sessionAnswerMap,
+  scoreExam,
+  displayPair,
+  resolve,
+  isRtl,
+  scheduleReview,
+  qualityFromAnswer,
+  EXAM_TEMPLATE,
+  PASS_MARK,
+} from "../src/index";
+import type { ExamQuestion, Localized, ProgressState } from "../src/types";
+
+function localized(fr: string): Localized {
+  return { fr, bn: `bn:${fr}`, en: `en:${fr}`, ar: `ar:${fr}` };
+}
+
+function makeQuestions(): ExamQuestion[] {
+  const questions: ExamQuestion[] = [];
+  for (const slot of EXAM_TEMPLATE) {
+    // Two extra per slot so sampling has room to choose.
+    for (let i = 0; i < slot.count + 2; i++) {
+      const id = `${slot.submoduleCode}-${i}`;
+      questions.push({
+        id,
+        kind: "kind" in slot ? "SITUATION" : "KNOWLEDGE",
+        moduleCode: slot.moduleCode,
+        submoduleCode: slot.submoduleCode,
+        text: localized(`Question ${id}`),
+        explanation: localized(`Explanation ${id}`),
+        options: [
+          { id: `${id}-a`, ord: 1, isCorrect: true, text: localized("Correct") },
+          { id: `${id}-b`, ord: 2, isCorrect: false, text: localized("Wrong") },
+          { id: `${id}-c`, ord: 3, isCorrect: false, text: localized("Wrong") },
+          { id: `${id}-d`, ord: 4, isCorrect: false, text: localized("Wrong") },
+        ],
+      });
+    }
+  }
+  return questions;
+}
+
+const allQuestions = makeQuestions();
+
+describe("buildExam", () => {
+  it("returns exactly 40 unique questions", () => {
+    const exam = buildExam(allQuestions, { seed: 42 });
+    expect(exam).toHaveLength(40);
+    expect(new Set(exam.map((q) => q.id)).size).toBe(40);
+  });
+
+  it("honours the official per-submodule distribution", () => {
+    const exam = buildExam(allQuestions, { seed: 7 });
+    for (const slot of EXAM_TEMPLATE) {
+      const count = exam.filter((q) => q.submoduleCode === slot.submoduleCode).length;
+      expect(count, `${slot.submoduleCode} should contribute ${slot.count}`).toBe(slot.count);
+    }
+  });
+
+  it("matches the official module totals", () => {
+    const exam = buildExam(allQuestions, { seed: 99 });
+    const perModule = exam.reduce<Record<string, number>>((acc, q) => {
+      acc[q.moduleCode] = (acc[q.moduleCode] ?? 0) + 1;
+      return acc;
+    }, {});
+    expect(perModule).toEqual({
+      valeurs: 11,
+      institutions: 6,
+      droits: 11,
+      histoire: 8,
+      vivre: 4,
+    });
+  });
+
+  it("is deterministic for a given seed and varies across seeds", () => {
+    const a = buildExam(allQuestions, { seed: 123 }).map((q) => q.id);
+    const b = buildExam(allQuestions, { seed: 123 }).map((q) => q.id);
+    const c = buildExam(allQuestions, { seed: 124 }).map((q) => q.id);
+    expect(a).toEqual(b);
+    expect(a).not.toEqual(c);
+  });
+
+  it("still returns a playable exam when content is thin", () => {
+    const thin = allQuestions.filter((q) => q.submoduleCode === "histoire");
+    const exam = buildExam(thin, { seed: 5 });
+    expect(exam.length).toBeGreaterThan(0);
+    expect(new Set(exam.map((q) => q.id)).size).toBe(exam.length);
+  });
+});
+
+describe("scoreExam", () => {
+  const exam = buildExam(allQuestions, { seed: 11 });
+  const correctAnswers = Object.fromEntries(exam.map((q) => [q.id, q.options[0].id]));
+
+  it("passes at 32/40 and fails at 31", () => {
+    const pass = { ...correctAnswers };
+    delete pass[exam[0].id];
+    delete pass[exam[1].id];
+    delete pass[exam[2].id];
+    delete pass[exam[3].id];
+    delete pass[exam[4].id];
+    delete pass[exam[5].id];
+    delete pass[exam[6].id];
+    delete pass[exam[7].id];
+    expect(scoreExam(exam, pass).correct).toBe(32);
+    expect(scoreExam(exam, pass).passed).toBe(true);
+
+    const fail = { ...pass };
+    delete fail[exam[8].id];
+    expect(scoreExam(exam, fail).correct).toBe(31);
+    expect(scoreExam(exam, fail).passed).toBe(false);
+  });
+
+  it("treats unanswered and non-existent options as wrong", () => {
+    const result = scoreExam(exam, { [exam[0].id]: "does-not-exist" });
+    expect(result.correct).toBe(0);
+    expect(result.answers[0].isCorrect).toBe(false);
+  });
+
+  it("breaks results down by module", () => {
+    const result = scoreExam(exam, correctAnswers);
+    expect(result.byModule.valeurs).toEqual({ correct: 11, total: 11 });
+    expect(result.byModule.vivre).toEqual({ correct: 4, total: 4 });
+  });
+});
+
+describe("exam session", () => {
+  const ids = ["q1", "q2", "q3", "q4"];
+  const config = { durationSec: 45 * 60, now: 1_000_000 };
+
+  it("progresses forward and cannot revisit an answered question", () => {
+    let session = createSession(ids, config);
+    expect(currentQuestionId(session)).toBe("q1");
+    session = advance(answerCurrent(session, "q1-a"));
+    expect(currentQuestionId(session)).toBe("q2");
+    session = advance(answerCurrent(session, null));
+    expect(currentQuestionId(session)).toBe("q3");
+    expect(session.order.indexOf("q1")).toBe(0);
+    expect(session.answers).toHaveProperty("q1");
+  });
+
+  it("re-queues a skipped question at the end, once", () => {
+    let session = createSession(ids, config);
+    session = skipCurrent(session);
+    expect(session.skipped).toEqual(["q1"]);
+    expect(currentQuestionId(session)).toBe("q2");
+    expect(canSkip({ ...session, queue: ["q1"] })).toBe(false);
+
+    session = advance(answerCurrent(session, "q2-a"));
+    session = advance(answerCurrent(session, "q3-a"));
+    session = advance(answerCurrent(session, "q4-a"));
+    session = advance(session);
+    expect(currentQuestionId(session)).toBe("q1");
+  });
+
+  it("finishes when every question is answered", () => {
+    let session = createSession(ids, config);
+    for (const id of ids) session = advance(answerCurrent(session, `${id}-a`));
+    session = advance(session);
+    expect(session.finishedAt).not.toBeNull();
+    expect(Object.keys(sessionAnswerMap(session))).toHaveLength(4);
+  });
+
+  it("counts a validated-empty answer as missing", () => {
+    let session = createSession(ids, config);
+    session = advance(answerCurrent(session, null));
+    expect(sessionAnswerMap(session).q1).toBeNull();
+  });
+});
+
+describe("language", () => {
+  const text: Localized = { fr: "Liberté", bn: "স্বাধীনতা", ar: "حرية" };
+
+  it("resolves the requested language and falls back to French", () => {
+    expect(resolve(text, "bn")).toBe("স্বাধীনতা");
+    expect(resolve(text, "en")).toBe("Liberté");
+  });
+
+  it("shows French plus the chosen translation", () => {
+    const pair = displayPair(text, {
+      uiLanguage: "bn",
+      questionLanguage: "ar",
+      showFrench: true,
+      showTranslation: true,
+    });
+    expect(pair.map((p) => p.lang)).toEqual(["fr", "ar"]);
+  });
+
+  it("can hide the French line", () => {
+    const pair = displayPair(text, {
+      uiLanguage: "en",
+      questionLanguage: "bn",
+      showFrench: false,
+      showTranslation: true,
+    });
+    expect(pair).toHaveLength(1);
+    expect(pair[0].lang).toBe("bn");
+  });
+
+  it("knows right-to-left scripts", () => {
+    expect(isRtl("ar")).toBe(true);
+    expect(isRtl("ps")).toBe(true);
+    expect(isRtl("bn")).toBe(false);
+  });
+});
+
+describe("spaced repetition", () => {
+  it("resets the interval after a wrong answer", () => {
+    const next = scheduleReview(
+      { easeFactor: 2.5, interval: 10, repetitions: 3, nextReviewAt: null },
+      1,
+    );
+    expect(next.repetitions).toBe(0);
+    expect(next.interval).toBe(1);
+  });
+
+  it("grows the interval on repeated correct answers", () => {
+    let state: ProgressState = {
+      easeFactor: 2.5,
+      interval: 0,
+      repetitions: 0,
+      nextReviewAt: null,
+    };
+    state = scheduleReview(state, 5);
+    expect(state.interval).toBe(1);
+    state = scheduleReview(state, 5);
+    expect(state.interval).toBe(6);
+    state = scheduleReview(state, 5);
+    expect(state.interval).toBeGreaterThan(6);
+  });
+
+  it("grades fast correct answers higher", () => {
+    expect(qualityFromAnswer(true, 1000)).toBe(5);
+    expect(qualityFromAnswer(true, 19_000)).toBe(4);
+    expect(qualityFromAnswer(false, 1000)).toBe(1);
+  });
+});
+
+describe("official constants", () => {
+  it("pass mark is 32 of 40", () => {
+    expect(PASS_MARK).toBe(32);
+    expect(EXAM_TEMPLATE.reduce((sum, slot) => sum + slot.count, 0)).toBe(40);
+  });
+});

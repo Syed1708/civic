@@ -1,0 +1,203 @@
+import Link from "next/link";
+import { ArrowRight, ClipboardCheck, Flame, Target, Repeat2 } from "lucide-react";
+import { requireAuth } from "@/lib/session";
+import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
+import { getProgressOverview, getStreak, getDailyCount } from "@/lib/progress";
+import { getSettings } from "@/lib/settings";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { ModuleIcon } from "@/components/module-icon";
+import { formatRelative } from "@/lib/utils";
+
+export const metadata = { title: "Tableau de bord" };
+
+export default async function DashboardPage() {
+  const session = await requireAuth();
+  const lang = await getLang();
+  const t = getT(lang);
+  const userId = session.user.id;
+
+  const [overview, streak, dailyCount, settings] = await Promise.all([
+    getProgressOverview(userId, lang),
+    getStreak(userId),
+    getDailyCount(userId),
+    getSettings(userId, lang),
+  ]);
+
+  const goalPct = Math.min(100, Math.round((dailyCount / Math.max(1, settings.dailyGoal)) * 100));
+
+  return (
+    <div className="animate-in space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+            {session.user.name || t("nav.dashboard")}
+          </h1>
+          <p className="mt-1 text-sm text-muted">{t("progress.subtitle")}</p>
+        </div>
+        <Link
+          href="/exam"
+          className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800"
+        >
+          <ClipboardCheck className="size-4" />
+          {t("exam.start")}
+        </Link>
+      </header>
+
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          icon={<Target className="size-4" />}
+          label={t("progress.accuracy")}
+          value={`${overview.overallAccuracy}%`}
+          hint={`${overview.distinctSeen} ${t("progress.seen")}`}
+        />
+        <StatCard
+          icon={<Flame className="size-4" />}
+          label={t("progress.streak")}
+          value={`${streak}`}
+          hint={t("progress.days")}
+        />
+        <StatCard
+          icon={<Repeat2 className="size-4" />}
+          label={t("progress.due")}
+          value={`${overview.dueCount}`}
+          hint={t("progress.reviewNow")}
+          href="/review"
+        />
+        <div className="card p-4">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted">
+            <span className="text-brand-600">◎</span>
+            {t("progress.today")}
+          </div>
+          <div className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
+            {dailyCount}
+            <span className="text-sm font-semibold text-muted"> / {settings.dailyGoal}</span>
+          </div>
+          <Progress value={goalPct} className="mt-3" tone={goalPct >= 100 ? "ok" : "brand"} />
+        </div>
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="card overflow-hidden">
+          <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+            <h2 className="text-sm font-bold text-ink">{t("progress.byModule")}</h2>
+            <Link href="/modules" className="text-xs font-bold text-brand-700 hover:underline">
+              {t("nav.modules")}
+            </Link>
+          </div>
+          <ul className="divide-y divide-line">
+            {overview.moduleStats.map((stat) => (
+              <li key={stat.code}>
+                <Link
+                  href={`/modules/${stat.code}`}
+                  className="flex items-center gap-3.5 px-5 py-3 transition-colors hover:bg-brand-50/40"
+                >
+                  <ModuleIcon icon={stat.icon} color={stat.color} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="truncate text-sm font-semibold text-ink">{stat.label}</span>
+                      <span className="shrink-0 text-xs font-bold text-muted">
+                        {stat.accuracy}%
+                      </span>
+                    </span>
+                    <Progress
+                      value={stat.accuracy}
+                      className="mt-1.5"
+                      tone={stat.accuracy >= 80 ? "ok" : stat.accuracy >= 50 ? "brand" : "bad"}
+                    />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="card overflow-hidden">
+          <div className="border-b border-line px-5 py-3.5">
+            <h2 className="text-sm font-bold text-ink">{t("progress.recent")}</h2>
+          </div>
+          {overview.recentAttempts.length === 0 ? (
+            <p className="px-5 py-8 text-center text-sm text-muted">{t("progress.none")}</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {overview.recentAttempts.map((attempt) => (
+                <li key={attempt.id}>
+                  <Link
+                    href={`/exam/${attempt.id}`}
+                    className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-brand-50/40"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-ink">
+                        {attempt.examType}
+                      </span>
+                      <span className="block text-xs text-muted">
+                        {formatRelative(attempt.startedAt, lang === "fr" ? "fr-FR" : lang)}
+                      </span>
+                    </span>
+                    {attempt.score != null ? (
+                      <Badge tone={attempt.passed ? "ok" : "bad"}>
+                        {attempt.score}/{attempt.total}
+                      </Badge>
+                    ) : (
+                      <ArrowRight className="size-4 text-muted" />
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      <section className="card flex flex-wrap items-center justify-between gap-4 p-5">
+        <div>
+          <h2 className="text-sm font-bold text-ink">{t("progress.weakAreas")}</h2>
+          <p className="mt-1 text-sm text-muted">
+            {overview.moduleStats.length > 0
+              ? [...overview.moduleStats]
+                  .sort((a, b) => a.accuracy - b.accuracy)
+                  .slice(0, 2)
+                  .map((s) => s.label)
+                  .join(" · ")
+              : t("progress.none")}
+          </p>
+        </div>
+        <Link
+          href="/review"
+          className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink transition-colors hover:border-brand-300"
+        >
+          <Repeat2 className="size-4" />
+          {t("progress.reviewNow")}
+        </Link>
+      </section>
+    </div>
+  );
+}
+
+function StatCard({
+  icon,
+  label,
+  value,
+  hint,
+  href,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  hint: string;
+  href?: string;
+}) {
+  const content = (
+    <div className="card h-full p-4 transition-colors hover:border-brand-200">
+      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted">
+        <span className="text-brand-600">{icon}</span>
+        {label}
+      </div>
+      <div className="mt-2 text-2xl font-extrabold tracking-tight text-ink">{value}</div>
+      <div className="mt-0.5 text-xs font-semibold text-muted">{hint}</div>
+    </div>
+  );
+
+  return href ? <Link href={href}>{content}</Link> : content;
+}
