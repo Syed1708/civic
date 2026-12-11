@@ -2,13 +2,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
 import { Logo } from "@/components/logo";
-import { getSession } from "@/lib/session";
+import { getSession, isAdminRole } from "@/lib/session";
 
 export const metadata = { title: "Connexion" };
 
 export default async function LoginPage() {
   const session = await getSession();
-  if (session?.user) redirect("/dashboard");
+  if (session?.user) {
+    const role = (session.user as { role?: string }).role;
+    redirect(isAdminRole(role) ? "/admin" : "/dashboard");
+  }
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">

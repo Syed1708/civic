@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { prisma } from "@civic/db";
-import { requireAdmin } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { pickLabel } from "@/lib/labels";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +14,6 @@ export default async function AdminQuestionsPage({
 }: {
   searchParams: Promise<{ module?: string; q?: string; page?: string }>;
 }) {
-  await requireAdmin();
   const lang = await getLang();
   const { module: moduleCode, q, page } = await searchParams;
   const currentPage = Math.max(1, Number(page) || 1);
@@ -46,16 +44,12 @@ export default async function AdminQuestionsPage({
     <div className="animate-in space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink"
-          >
-            <ArrowLeft className="size-3.5" />
-            Administration
-          </Link>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
             Questions <span className="text-base font-bold text-muted">({total})</span>
           </h1>
+          <p className="mt-1 text-sm text-muted">
+            Toutes les questions de contenu, publiées ou en brouillon.
+          </p>
         </div>
         <Link
           href={`/admin/questions/new${moduleCode ? `?module=${moduleCode}` : ""}`}

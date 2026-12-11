@@ -1,3 +1,4 @@
 # Taste
 
-- Does not want the `Co-authored-by: CommandCodeBot <noreply@commandcode.ai>` trailer in commit messages — asked for it to be stripped and commit amended. Confidence: 0.75
+- Never add the `Co-authored-by: CommandCodeBot <noreply@commandcode.ai>` trailer to commit messages — stated as a standing rule after asking for it to be stripped and the commit amended. Confidence: 0.95
+- Wants a written plan first, then implementation in small sequential phases ("create a proper plan first, then we will apply one by one") — do one step/phase at a time and stop for confirmation rather than shipping everything at once. Confidence: 0.7

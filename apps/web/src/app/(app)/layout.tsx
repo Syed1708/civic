@@ -1,8 +1,12 @@
+import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
-import { getSession } from "@/lib/session";
+import { getSession, isAdminRole } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
+  if (session?.user && isAdminRole((session.user as { role?: string }).role)) {
+    redirect("/admin");
+  }
   const user = session?.user
     ? {
         name: session.user.name,

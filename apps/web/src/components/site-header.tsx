@@ -12,7 +12,6 @@ import {
   LogOut,
   Menu,
   X,
-  Shield,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { useLang } from "@/components/language-provider";
@@ -29,7 +28,6 @@ export function SiteHeader({
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const isAdmin = user?.role === "ADMIN" || user?.role === "EDITOR";
 
   const links = [
     { href: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard, auth: true },
@@ -37,7 +35,6 @@ export function SiteHeader({
     { href: "/exam", label: t("nav.exam"), icon: ClipboardCheck, auth: true },
     { href: "/progress", label: t("nav.progress"), icon: LineChart, auth: true },
     { href: "/settings", label: t("nav.settings"), icon: Settings, auth: true },
-    ...(isAdmin ? [{ href: "/admin", label: t("nav.admin"), icon: Shield, auth: true }] : []),
   ].filter((link) => !link.auth || user);
 
   async function handleSignOut() {

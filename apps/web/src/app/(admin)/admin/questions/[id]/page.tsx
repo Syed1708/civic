@@ -1,8 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { prisma } from "@civic/db";
-import { requireAdmin } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { pickLabel } from "@/lib/labels";
 import { QuestionEditor } from "@/components/question-editor";
@@ -14,7 +11,6 @@ export default async function EditQuestionPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireAdmin();
   const { id } = await params;
   const lang = await getLang();
 
@@ -51,14 +47,6 @@ export default async function EditQuestionPage({
 
   return (
     <div className="animate-in mx-auto max-w-3xl space-y-5">
-      <Link
-        href="/admin/questions"
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink"
-      >
-        <ArrowLeft className="size-3.5" />
-        Questions
-      </Link>
-
       <header>
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">Modifier la question</h1>
       </header>

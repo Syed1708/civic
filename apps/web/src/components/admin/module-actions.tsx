@@ -1,0 +1,101 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowDown, ArrowUp, Loader2, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export function ModuleOrderButtons({
+  id,
+  canUp,
+  canDown,
+}: {
+  id: string;
+  canUp: boolean;
+  canDown: boolean;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<"up" | "down" | null>(null);
+
+  async function move(direction: "up" | "down") {
+    setBusy(direction);
+    try {
+      await fetch("/api/admin/modules/reorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, direction }),
+      });
+      router.refresh();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const base =
+    "grid size-8 place-items-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-brand-300 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40";
+
+  return (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        aria-label="Monter"
+        disabled={!canUp || busy !== null}
+        onClick={() => move("up")}
+        className={base}
+      >
+        {busy === "up" ? <Loader2 className="size-3.5 animate-spin" /> : <ArrowUp className="size-3.5" />}
+      </button>
+      <button
+        type="button"
+        aria-label="Descendre"
+        disabled={!canDown || busy !== null}
+        onClick={() => move("down")}
+        className={base}
+      >
+        {busy === "down" ? (
+          <Loader2 className="size-3.5 animate-spin" />
+        ) : (
+          <ArrowDown className="size-3.5" />
+        )}
+      </button>
+    </div>
+  );
+}
+
+export function ModuleDeleteButton({ id, label }: { id: string; label: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  async function remove() {
+    if (!window.confirm(`Supprimer le module « ${label} » ? Cette action est définitive.`)) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/admin/modules/${id}`, { method: "DELETE" });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        window.alert(data.error || "Suppression impossible.");
+        return;
+      }
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={remove}
+      disabled={busy}
+      aria-label="Supprimer"
+      className={cn(
+        "grid size-8 place-items-center rounded-lg border border-line bg-white text-muted transition-colors",
+        "hover:border-bad-500/40 hover:text-bad-700 disabled:opacity-40",
+      )}
+    >
+      {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
+    </button>
+  );
+}
