@@ -4,40 +4,18 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Save } from "lucide-react";
 import { LANG_LABELS } from "@civic/core";
-import type { Lang } from "@civic/core";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { MODULE_ICONS } from "@/lib/admin-content-shared";
+import {
+  MODULE_ICONS,
+  type ModuleFormLang,
+  type ModuleFormValues,
+} from "@/lib/admin-content-shared";
 import { cn } from "@/lib/utils";
 
-type FormLang = Extract<Lang, "fr" | "bn" | "en" | "ar">;
-const FORM_LANGS: FormLang[] = ["fr", "bn", "en", "ar"];
-
-export interface ModuleFormValues {
-  code: string;
-  order: number;
-  icon: string;
-  color: string;
-  label: Record<FormLang, string>;
-  description: Record<FormLang, string>;
-  examTypeIds: string[];
-}
-
-const EMPTY_LANG = { fr: "", bn: "", en: "", ar: "" } as const;
-
-export function emptyModuleValues(order: number): ModuleFormValues {
-  return {
-    code: "",
-    order,
-    icon: "BookOpen",
-    color: "#c2410c",
-    label: { ...EMPTY_LANG },
-    description: { ...EMPTY_LANG },
-    examTypeIds: [],
-  };
-}
+const FORM_LANGS: ModuleFormLang[] = ["fr", "bn", "en", "ar"];
 
 export function ModuleForm({
   mode,
@@ -52,7 +30,7 @@ export function ModuleForm({
 }) {
   const router = useRouter();
   const [values, setValues] = useState<ModuleFormValues>(initial);
-  const [activeLang, setActiveLang] = useState<FormLang>("fr");
+  const [activeLang, setActiveLang] = useState<ModuleFormLang>("fr");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,7 +38,7 @@ export function ModuleForm({
     setValues((prev) => ({ ...prev, [key]: value }));
   }
 
-  function updateText(key: "label" | "description", lang: FormLang, value: string) {
+  function updateText(key: "label" | "description", lang: ModuleFormLang, value: string) {
     setValues((prev) => ({ ...prev, [key]: { ...prev[key], [lang]: value } }));
   }
 

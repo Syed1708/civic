@@ -1,5 +1,6 @@
 import { prisma } from "@civic/db";
-import { ModuleForm, emptyModuleValues } from "@/components/admin/module-form";
+import { ModuleForm } from "@/components/admin/module-form";
+import { emptyModuleValues } from "@/lib/admin-content-shared";
 
 export const metadata = { title: "Nouveau module" };
 

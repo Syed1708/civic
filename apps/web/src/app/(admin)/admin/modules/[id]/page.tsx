@@ -1,9 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Plus } from "lucide-react";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
 import { pickLabel } from "@/lib/labels";
 import { ModuleForm } from "@/components/admin/module-form";
+import {
+  SubmoduleDeleteButton,
+  SubmoduleOrderButtons,
+} from "@/components/admin/submodule-actions";
 
 export const metadata = { title: "Modifier le module" };
 
@@ -20,7 +25,10 @@ export default async function EditModulePage({
       where: { id },
       include: {
         examTypes: { select: { examTypeId: true } },
-        submodules: { orderBy: { order: "asc" } },
+        submodules: {
+          orderBy: [{ order: "asc" }, { id: "asc" }],
+          include: { _count: { select: { questions: true } } },
+        },
       },
     }),
     prisma.examType.findMany({ orderBy: { order: "asc" } }),
@@ -71,10 +79,17 @@ export default async function EditModulePage({
 
       <section className="card overflow-hidden">
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 className="text-sm font-bold text-ink">Sous-modules</h2>
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Bientôt
-          </span>
+          <h2 className="text-sm font-bold text-ink">
+            Sous-modules{" "}
+            <span className="text-xs font-bold text-muted">({mod.submodules.length})</span>
+          </h2>
+          <Link
+            href={`/admin/submodules/new?module=${mod.id}`}
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink hover:border-brand-300"
+          >
+            <Plus className="size-3.5" />
+            Ajouter
+          </Link>
         </div>
         {mod.submodules.length === 0 ? (
           <p className="px-5 py-6 text-center text-sm text-muted">
@@ -82,14 +97,35 @@ export default async function EditModulePage({
           </p>
         ) : (
           <ul className="divide-y divide-line">
-            {mod.submodules.map((sub) => (
-              <li key={sub.id} className="flex items-center gap-3 px-5 py-3">
-                <span className="font-mono text-[11px] text-muted">{sub.order}</span>
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
-                  {pickLabel(lang, sub)}
+            {mod.submodules.map((sub, index) => (
+              <li key={sub.id} className="flex items-center gap-2.5 px-5 py-2.5">
+                <span className="w-6 shrink-0 text-center font-mono text-[11px] text-muted">
+                  {sub.order}
                 </span>
-                <span className="font-mono text-[11px] text-muted">{sub.code}</span>
-                <span className="text-xs font-semibold text-muted">quota {sub.examQuota}</span>
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/admin/submodules/${sub.id}`}
+                    className="block truncate text-sm font-semibold text-ink hover:text-brand-700"
+                  >
+                    {pickLabel(lang, sub)}
+                  </Link>
+                  <span className="font-mono text-[11px] text-muted">{sub.code}</span>
+                </div>
+                <span className="hidden text-xs font-semibold text-muted sm:block">
+                  {sub._count.questions} questions · quota {sub.examQuota}
+                </span>
+                <SubmoduleOrderButtons
+                  id={sub.id}
+                  canUp={index > 0}
+                  canDown={index < mod.submodules.length - 1}
+                />
+                <Link
+                  href={`/admin/submodules/${sub.id}`}
+                  className="hidden h-8 items-center rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink hover:border-brand-300 sm:inline-flex"
+                >
+                  Modifier
+                </Link>
+                <SubmoduleDeleteButton id={sub.id} label={pickLabel(lang, sub)} />
               </li>
             ))}
           </ul>

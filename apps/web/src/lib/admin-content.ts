@@ -158,3 +158,124 @@ export async function reorderModule(id: string, direction: "up" | "down") {
   );
   return true;
 }
+
+export interface SubmodulePayload {
+  moduleId?: string;
+  code?: string;
+  order?: number;
+  examQuota?: number;
+  label?: Partial<TrMap>;
+  description?: string | null;
+}
+
+export function validateSubmodule(
+  payload: SubmodulePayload,
+  mode: "create" | "edit",
+): string | null {
+  if (mode === "create") {
+    if (!text(payload.moduleId)) return "Le module parent est requis.";
+    const code = text(payload.code);
+    if (!code) return "Le code du sous-module est requis.";
+    if (!SLUG.test(code)) {
+      return "Le code doit être en minuscules, chiffres et tirets (ex. « droits-situations »).";
+    }
+  }
+  if (!text(payload.label?.fr)) return "Le libellé en français est requis.";
+  if (payload.order != null && (!Number.isInteger(payload.order) || payload.order < 0)) {
+    return "L'ordre doit être un nombre entier positif.";
+  }
+  if (payload.examQuota != null && (!Number.isInteger(payload.examQuota) || payload.examQuota < 0)) {
+    return "Le quota d'examen doit être un nombre entier positif.";
+  }
+  return null;
+}
+
+export async function createSubmodule(payload: SubmodulePayload) {
+  const moduleId = text(payload.moduleId);
+  const code = text(payload.code);
+
+  const parent = await prisma.module.findUnique({ where: { id: moduleId } });
+  if (!parent) throw new Error("Module parent introuvable.");
+
+  const existing = await prisma.submodule.findUnique({ where: { code } });
+  if (existing) throw new Error("Un sous-module avec ce code existe déjà.");
+
+  const last = await prisma.submodule.findFirst({
+    where: { moduleId },
+    orderBy: { order: "desc" },
+    select: { order: true },
+  });
+
+  const label = payload.label ?? {};
+
+  return prisma.submodule.create({
+    data: {
+      moduleId,
+      code,
+      order: payload.order ?? (last ? last.order + 1 : 0),
+      examQuota: payload.examQuota ?? 0,
+      labelFr: text(label.fr),
+      labelBn: text(label.bn),
+      labelEn: text(label.en),
+      labelAr: text(label.ar),
+      description: text(payload.description) || null,
+    },
+  });
+}
+
+export async function updateSubmodule(id: string, payload: SubmodulePayload) {
+  const existing = await prisma.submodule.findUnique({ where: { id } });
+  if (!existing) throw new Error("Sous-module introuvable.");
+
+  const data = {
+    ...(payload.order != null ? { order: payload.order } : {}),
+    ...(payload.examQuota != null ? { examQuota: payload.examQuota } : {}),
+    ...(payload.description !== undefined
+      ? { description: text(payload.description) || null }
+      : {}),
+    ...labelColumns(payload.label),
+  };
+
+  return prisma.submodule.update({ where: { id }, data });
+}
+
+export async function deleteSubmodule(id: string) {
+  const sub = await prisma.submodule.findUnique({
+    where: { id },
+    include: { _count: { select: { questions: true } } },
+  });
+  if (!sub) throw new Error("Sous-module introuvable.");
+  if (sub._count.questions > 0) {
+    throw new Error(
+      "Ce sous-module contient des questions. Supprimez ou déplacez-les d'abord.",
+    );
+  }
+  await prisma.submodule.delete({ where: { id } });
+}
+
+export async function reorderSubmodule(id: string, direction: "up" | "down") {
+  const sub = await prisma.submodule.findUnique({ where: { id }, select: { moduleId: true } });
+  if (!sub) throw new Error("Sous-module introuvable.");
+
+  const siblings = await prisma.submodule.findMany({
+    where: { moduleId: sub.moduleId },
+    orderBy: [{ order: "asc" }, { id: "asc" }],
+    select: { id: true },
+  });
+
+  const index = siblings.findIndex((row) => row.id === id);
+  if (index === -1) throw new Error("Sous-module introuvable.");
+
+  const target = direction === "up" ? index - 1 : index + 1;
+  if (target < 0 || target >= siblings.length) return false;
+
+  const reordered = [...siblings];
+  [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+
+  await prisma.$transaction(
+    reordered.map((row, position) =>
+      prisma.submodule.update({ where: { id: row.id }, data: { order: position } }),
+    ),
+  );
+  return true;
+}

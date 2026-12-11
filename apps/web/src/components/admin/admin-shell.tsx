@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   BookOpen,
+  Box,
   ClipboardList,
   Layers,
   LayoutDashboard,
@@ -33,6 +34,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { href: "/admin", label: "Tableau de bord", icon: LayoutDashboard, exact: true },
   { href: "/admin/modules", label: "Modules", icon: Layers },
+  { href: "/admin/submodules", label: "Sous-modules", icon: Box },
   { href: "/admin/questions", label: "Questions", icon: ListChecks },
   { href: "/admin/theory", label: "Théorie", icon: BookOpen, soon: true },
   { href: "/admin/mock-tests", label: "Examens blancs", icon: ClipboardList, soon: true },
