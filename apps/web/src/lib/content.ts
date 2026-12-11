@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@civic/db";
 import type { Lang } from "@civic/core";
 import type { ExamQuestion } from "@civic/core";
+import { sanitizeRichHtml } from "@/lib/sanitize";
 
 function pick(lang: Lang, row: Record<string, string | null>) {
   const value = row[lang] ?? null;
@@ -81,6 +82,7 @@ export async function getModuleByCode(code: string, lang: Lang) {
       submodules: {
         orderBy: { order: "asc" },
         include: {
+          theory: { select: { status: true } },
           _count: { select: { questions: { where: { question: { status: "PUBLISHED" } } } } },
         },
       },
@@ -108,7 +110,33 @@ export async function getModuleByCode(code: string, lang: Lang) {
       }),
       questionCount: sub._count.questions,
       examQuota: sub.examQuota,
+      hasTheory: sub.theory?.status === "PUBLISHED",
     })),
+  };
+}
+
+export async function getPublishedTheory(submoduleCode: string) {
+  const row = await prisma.theory.findFirst({
+    where: { status: "PUBLISHED", submodule: { code: submoduleCode } },
+  });
+  if (!row) return null;
+
+  return {
+    title: {
+      fr: row.titleFr,
+      bn: row.titleBn,
+      en: row.titleEn,
+      ar: row.titleAr,
+      ps: row.titlePs,
+    },
+    body: {
+      fr: sanitizeRichHtml(row.bodyFr),
+      bn: row.bodyBn ? sanitizeRichHtml(row.bodyBn) : null,
+      en: row.bodyEn ? sanitizeRichHtml(row.bodyEn) : null,
+      ar: row.bodyAr ? sanitizeRichHtml(row.bodyAr) : null,
+      ps: row.bodyPs ? sanitizeRichHtml(row.bodyPs) : null,
+    },
+    readingMinutes: row.readingMinutes,
   };
 }
 

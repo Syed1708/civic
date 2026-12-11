@@ -112,8 +112,9 @@ Patterns:
 1. **Admin shell** — done.
 2. **Modules CRUD** — done.
 3. **Submodules CRUD** — done (`/admin/submodules`, embedded on module edit, reorder/delete).
-4. **Theory** — next: localized Markdown per submodule (`react-markdown` + `remark-gfm`), uploads
-   under `apps/web/uploads/` served by `GET /api/media/[...path]`.
+4. **Theory** — done: `Theory` model, localized rich text (TipTap HTML, sanitized with
+   `sanitize-html`) per submodule, uploads in `apps/web/uploads/` served by
+   `GET /api/media/[...path]`, learner page at `/modules/[code]/theory/[submodule]`.
 5. **Questions** — type-aware validation (`SINGLE_CHOICE` 1 correct, `MULTIPLE_CHOICE` ≥2),
    media (image/video/audio), option add/remove, multi-select scoring in session/runners.
 6. **Mock tests** — `ExamConfig` + quotas, auto-scaled 20/30/40 from the official 40 template,

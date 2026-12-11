@@ -167,8 +167,33 @@ model Submodule {
 
   module    Module          @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   questions QuestionSubmodule[]
+  theory    Theory?
 
   @@index([moduleId, order])
+}
+
+model Theory {
+  id             String        @id @default(cuid())
+  submoduleId    String        @unique
+  status         ContentStatus @default(DRAFT)
+
+  titleFr        String        @db.Text
+  titleBn        String?       @db.Text
+  titleEn        String?       @db.Text
+  titleAr        String?       @db.Text
+  titlePs        String?       @db.Text
+
+  bodyFr         String        @db.Text
+  bodyBn         String?       @db.Text
+  bodyEn         String?       @db.Text
+  bodyAr         String?       @db.Text
+  bodyPs         String?       @db.Text
+
+  readingMinutes Int?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  submodule Submodule @relation(fields: [submoduleId], references: [id], onDelete: Cascade)
 }
 
 model Question {

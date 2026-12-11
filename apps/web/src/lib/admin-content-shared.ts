@@ -47,3 +47,19 @@ export function emptySubmoduleValues(moduleId: string, order: number): Submodule
     description: "",
   };
 }
+
+/**
+ * Rich text from the editor yields `<p></p>` for empty content. Treat that,
+ * whitespace and media-free markup as empty.
+ */
+export function isRichTextEmpty(html?: string | null): boolean {
+  if (!html) return true;
+  if (/<(img|video|audio|iframe|hr)\b/i.test(html)) return false;
+  const text = html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length === 0;
+}

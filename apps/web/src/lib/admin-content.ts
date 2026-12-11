@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@civic/db";
-import { MODULE_ICONS } from "@/lib/admin-content-shared";
+import { isRichTextEmpty, MODULE_ICONS } from "@/lib/admin-content-shared";
+import { sanitizeRichHtml } from "@/lib/sanitize";
 
 export type TrMap = Record<"fr" | "bn" | "en" | "ar" | "ps", string>;
 
@@ -278,4 +279,88 @@ export async function reorderSubmodule(id: string, direction: "up" | "down") {
     ),
   );
   return true;
+}
+
+export interface TheoryPayload {
+  submoduleId?: string;
+  status?: "DRAFT" | "REVIEW" | "PUBLISHED" | "RETIRED";
+  title?: Partial<TrMap>;
+  body?: Partial<TrMap>;
+  readingMinutes?: number | null;
+}
+
+const CONTENT_STATUS = ["DRAFT", "REVIEW", "PUBLISHED", "RETIRED"] as const;
+
+export function validateTheory(
+  payload: TheoryPayload,
+  mode: "create" | "edit",
+): string | null {
+  if (mode === "create" && !text(payload.submoduleId)) {
+    return "Le sous-module est requis.";
+  }
+  if (payload.status && !CONTENT_STATUS.includes(payload.status)) {
+    return "Statut invalide.";
+  }
+  const status = payload.status ?? "DRAFT";
+  if (status !== "DRAFT" && isRichTextEmpty(payload.body?.fr)) {
+    return "Le contenu en français est requis avant de passer en revue ou de publier.";
+  }
+  if (
+    payload.readingMinutes != null &&
+    (!Number.isInteger(payload.readingMinutes) ||
+      payload.readingMinutes < 0 ||
+      payload.readingMinutes > 600)
+  ) {
+    return "La durée de lecture doit être comprise entre 0 et 600 minutes.";
+  }
+  return null;
+}
+
+export async function upsertTheory(payload: TheoryPayload) {
+  const submoduleId = text(payload.submoduleId);
+
+  const sub = await prisma.submodule.findUnique({ where: { id: submoduleId } });
+  if (!sub) throw new Error("Sous-module introuvable.");
+
+  const title = payload.title ?? {};
+  const body = payload.body ?? {};
+
+  const titleColumns = {
+    titleFr: text(title.fr),
+    titleBn: text(title.bn) || null,
+    titleEn: text(title.en) || null,
+    titleAr: text(title.ar) || null,
+    titlePs: text(title.ps) || null,
+  };
+  const bodyColumns = {
+    bodyFr: sanitizeRichHtml(text(body.fr)),
+    bodyBn: text(body.bn) ? sanitizeRichHtml(text(body.bn)) : null,
+    bodyEn: text(body.en) ? sanitizeRichHtml(text(body.en)) : null,
+    bodyAr: text(body.ar) ? sanitizeRichHtml(text(body.ar)) : null,
+    bodyPs: text(body.ps) ? sanitizeRichHtml(text(body.ps)) : null,
+  };
+  const status = payload.status ? { status: payload.status } : {};
+  const reading =
+    payload.readingMinutes !== undefined ? { readingMinutes: payload.readingMinutes } : {};
+
+  const existing = await prisma.theory.findUnique({ where: { submoduleId } });
+  if (existing) {
+    return prisma.theory.update({
+      where: { submoduleId },
+      data: {
+        ...status,
+        ...(payload.title ? titleColumns : {}),
+        ...(payload.body ? bodyColumns : {}),
+        ...reading,
+      },
+    });
+  }
+
+  return prisma.theory.create({
+    data: { submoduleId, ...titleColumns, ...bodyColumns, ...status, ...reading },
+  });
+}
+
+export async function deleteTheory(submoduleId: string) {
+  await prisma.theory.deleteMany({ where: { submoduleId } });
 }

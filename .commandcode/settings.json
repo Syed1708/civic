@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "powershell"
+      "powershell",
+      "Shell(npm:*)"
     ],
     "deny": [],
     "defaultMode": "default"
