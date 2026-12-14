@@ -23,6 +23,7 @@ export default async function ReviewPage() {
       question: {
         include: {
           options: true,
+          media: { orderBy: { position: "asc" } },
           submodules: { include: { submodule: { include: { module: true } } } },
         },
       },
@@ -36,6 +37,7 @@ export default async function ReviewPage() {
       return {
         id: row.id,
         kind: row.kind,
+        type: row.type,
         moduleCode: sub?.module.code ?? "",
         submoduleCode: sub?.code ?? "",
         text: { fr: row.textFr, bn: row.textBn, en: row.textEn, ar: row.textAr, ps: row.textPs },
@@ -60,6 +62,26 @@ export default async function ReviewPage() {
               ps: option.textPs,
             },
           })),
+        media: row.media.map((asset) => ({
+          id: asset.id,
+          kind: asset.kind,
+          url: asset.url,
+          mimeType: asset.mimeType,
+          alt: {
+            fr: asset.altFr ?? "",
+            bn: asset.altBn,
+            en: asset.altEn,
+            ar: asset.altAr,
+            ps: asset.altPs,
+          },
+          text: {
+            fr: asset.textFr ?? "",
+            bn: asset.textBn,
+            en: asset.textEn,
+            ar: asset.textAr,
+            ps: asset.textPs,
+          },
+        })),
       };
     });
 

@@ -3,8 +3,10 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, ChevronRight, RotateCcw, X } from "lucide-react";
+import { gradeAnswer } from "@civic/core";
 import type { ExamQuestion, Lang, LanguageSettings } from "@civic/core";
 import { Bilingual } from "@/components/bilingual";
+import { QuestionMedia } from "@/components/question-media";
 import { Progress } from "@/components/ui/progress";
 import { cn, percent } from "@/lib/utils";
 
@@ -22,22 +24,19 @@ export function PracticeRunner({
   canPersist: boolean;
 }) {
   const [index, setIndex] = useState(0);
-  const [selected, setSelected] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const question = questions[index];
-  const chosen = question ? selected[question.id] : undefined;
+  const chosen = question ? selected[question.id] ?? [] : [];
   const isRevealed = question ? Boolean(revealed[question.id]) : false;
+  const isMulti = question?.type === "MULTIPLE_CHOICE";
 
   const answeredCount = useMemo(() => Object.keys(revealed).length, [revealed]);
   const correctCount = useMemo(
-    () =>
-      questions.filter((q) => {
-        const pick = selected[q.id];
-        return pick && q.options.some((o) => o.id === pick && o.isCorrect);
-      }).length,
+    () => questions.filter((q) => gradeAnswer(q, selected[q.id] ?? [])).length,
     [questions, selected],
   );
 
@@ -89,11 +88,11 @@ export function PracticeRunner({
     );
   }
 
-  async function reveal(optionId: string | null) {
-    if (busy || isRevealed) return;
+  async function reveal(optionIds: string[]) {
+    if (busy || isRevealed || !question) return;
     setBusy(true);
 
-    if (optionId) setSelected((prev) => ({ ...prev, [question.id]: optionId }));
+    setSelected((prev) => ({ ...prev, [question.id]: optionIds }));
     setRevealed((prev) => ({ ...prev, [question.id]: true }));
 
     if (canPersist) {
@@ -103,7 +102,7 @@ export function PracticeRunner({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             questionId: question.id,
-            optionId,
+            optionIds,
           }),
         });
       } catch {
@@ -113,6 +112,21 @@ export function PracticeRunner({
     setBusy(false);
   }
 
+  function toggleOption(optionId: string) {
+    if (!question || isRevealed || busy) return;
+    if (!isMulti) {
+      void reveal([optionId]);
+      return;
+    }
+    setSelected((prev) => {
+      const current = prev[question.id] ?? [];
+      const next = current.includes(optionId)
+        ? current.filter((id) => id !== optionId)
+        : [...current, optionId];
+      return { ...prev, [question.id]: next };
+    });
+  }
+
   function next() {
     if (index + 1 >= questions.length) {
       setDone(true);
@@ -120,8 +134,6 @@ export function PracticeRunner({
     }
     setIndex((i) => i + 1);
   }
-
-  const correctOption = question.options.find((o) => o.isCorrect);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -141,11 +153,12 @@ export function PracticeRunner({
             showTranslation={settings.showTranslation}
             size="lg"
           />
+          <QuestionMedia media={question.media} lang={settings.questionLanguage} />
         </div>
 
         <ul className="grid gap-2.5 p-4">
           {question.options.map((option) => {
-            const isChosen = chosen === option.id;
+            const isChosen = chosen.includes(option.id);
             const showCorrect = isRevealed && option.isCorrect;
             const showWrong = isRevealed && isChosen && !option.isCorrect;
 
@@ -153,11 +166,12 @@ export function PracticeRunner({
               <li key={option.id}>
                 <button
                   type="button"
-                  onClick={() => reveal(option.id)}
+                  onClick={() => toggleOption(option.id)}
                   disabled={isRevealed || busy}
                   className={cn(
                     "flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-all",
                     !isRevealed && "border-line bg-white hover:border-brand-300 hover:bg-brand-50/40",
+                    !isRevealed && isChosen && "border-brand-400 bg-brand-50",
                     showCorrect && "border-ok-500 bg-ok-50",
                     showWrong && "border-bad-500 bg-bad-50",
                     isRevealed && !showCorrect && !showWrong && "border-line bg-white opacity-60",
@@ -168,7 +182,8 @@ export function PracticeRunner({
                       "mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border text-[11px] font-bold",
                       showCorrect && "border-ok-600 bg-ok-600 text-white",
                       showWrong && "border-bad-600 bg-bad-600 text-white",
-                      !showCorrect && !showWrong && "border-stone-300 text-muted",
+                      !showCorrect && !showWrong && isChosen && "border-brand-500 bg-brand-500 text-white",
+                      !showCorrect && !showWrong && !isChosen && "border-stone-300 text-muted",
                     )}
                   >
                     {showCorrect ? (
@@ -193,6 +208,20 @@ export function PracticeRunner({
           })}
         </ul>
 
+        {isMulti && !isRevealed ? (
+          <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
+            <p className="text-[11px] text-muted">Plusieurs réponses possibles.</p>
+            <button
+              type="button"
+              onClick={() => reveal(chosen)}
+              disabled={busy || chosen.length === 0}
+              className="inline-flex h-10 items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Valider
+            </button>
+          </div>
+        ) : null}
+
         {isRevealed ? (
           <div className="border-t border-line bg-stone-50/60 px-5 py-4">
             <p className="text-xs font-bold uppercase tracking-wide text-brand-700">
@@ -207,8 +236,6 @@ export function PracticeRunner({
                 size="sm"
               />
             </div>
-
-            {!correctOption ? null : null}
 
             <button
               type="button"

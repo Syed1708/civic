@@ -2,15 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check, RotateCcw, X } from "lucide-react";
 import { prisma } from "@civic/db";
-import { PASS_MARK } from "@civic/core";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { pickLabel, pickText } from "@/lib/labels";
 import { Bilingual } from "@/components/bilingual";
+import { QuestionMedia } from "@/components/question-media";
 import { getSettings } from "@/lib/settings";
 import { Progress } from "@/components/ui/progress";
-import { cn, percent } from "@/lib/utils";
+import { cn, formatPoints, percent } from "@/lib/utils";
 
 export default async function ResultPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requireAuth();
@@ -22,7 +22,13 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
     where: { id },
     include: {
       examType: true,
-      answers: { include: { question: { include: { options: true } } } },
+      answers: {
+        include: {
+          question: {
+            include: { options: true, media: { orderBy: { position: "asc" } } },
+          },
+        },
+      },
     },
   });
 
@@ -32,9 +38,12 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
   const answers = [...attempt.answers].sort((a, b) => a.position - b.position);
   const score = attempt.score ?? 0;
   const total = attempt.total;
-  const passed = score >= PASS_MARK;
+  const passed = attempt.passed ?? (total > 0 && score / total >= 0.8);
 
-  const byModule: Record<string, { label: string; correct: number; total: number }> = {};
+  const byModule: Record<
+    string,
+    { label: string; correct: number; total: number; earned: number; points: number }
+  > = {};
 
   const moduleRows = await prisma.attemptAnswer.findMany({
     where: { attemptId: id },
@@ -51,8 +60,10 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
     const mod = row.question.submodules[0]?.submodule.module;
     if (!mod) continue;
     const label = pickLabel(lang, mod);
-    byModule[label] ??= { label, correct: 0, total: 0 };
+    byModule[label] ??= { label, correct: 0, total: 0, earned: 0, points: 0 };
     byModule[label].total++;
+    byModule[label].points += row.weight ?? 1;
+    byModule[label].earned += row.points ?? (row.isCorrect ? 1 : 0);
     if (row.isCorrect) byModule[label].correct++;
   }
 
@@ -85,8 +96,8 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
             {t("exam.score")}
           </p>
           <p className="mt-1 text-5xl font-extrabold tracking-tight text-ink">
-            {score}
-            <span className="text-2xl font-bold text-muted">/{total}</span>
+            {formatPoints(score)}
+            <span className="text-2xl font-bold text-muted">/{formatPoints(total)}</span>
           </p>
           <p className={cn("mt-1 text-sm font-bold", passed ? "text-ok-700" : "text-bad-700")}>
             {passed ? t("exam.passed") : t("exam.failed")}
@@ -119,13 +130,13 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
         </h2>
         <ul className="divide-y divide-line">
           {Object.values(byModule).map((row) => {
-            const pct = percent(row.correct, row.total);
+            const pct = percent(row.earned, row.points);
             return (
               <li key={row.label} className="px-5 py-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="truncate text-sm font-semibold text-ink">{row.label}</span>
                   <span className="shrink-0 text-xs font-bold text-muted">
-                    {row.correct}/{row.total}
+                    {formatPoints(row.earned)}/{formatPoints(row.points)}
                   </span>
                 </div>
                 <Progress
@@ -144,8 +155,33 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
 
         {answers.map((answer, index) => {
           const question = answer.question;
-          const correctOption = question.options.find((o) => o.isCorrect);
-          const chosenOption = question.options.find((o) => o.id === answer.optionId);
+          const correctOptions = question.options.filter((o) => o.isCorrect);
+          const storedIds = Array.isArray(answer.optionIds)
+            ? (answer.optionIds as string[])
+            : [];
+          const chosenIds =
+            storedIds.length > 0 ? storedIds : answer.optionId ? [answer.optionId] : [];
+          const chosenOptions = question.options.filter((o) => chosenIds.includes(o.id));
+          const media = question.media.map((asset) => ({
+            id: asset.id,
+            kind: asset.kind,
+            url: asset.url,
+            mimeType: asset.mimeType,
+            alt: {
+              fr: asset.altFr ?? "",
+              bn: asset.altBn,
+              en: asset.altEn,
+              ar: asset.altAr,
+              ps: asset.altPs,
+            },
+            text: {
+              fr: asset.textFr ?? "",
+              bn: asset.textBn,
+              en: asset.textEn,
+              ar: asset.textAr,
+              ps: asset.textPs,
+            },
+          }));
 
           return (
             <article key={answer.id} className="card overflow-hidden">
@@ -175,6 +211,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                     showTranslation={settings.showTranslation}
                     size="md"
                   />
+                  <QuestionMedia media={media} lang={settings.questionLanguage} />
                 </div>
               </div>
 
@@ -183,21 +220,24 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                   <span className="shrink-0 text-xs font-bold text-ok-700">
                     {t("exam.correctAnswer")}:
                   </span>
-                  {correctOption ? (
-                    <Bilingual
-                      text={{
-                        fr: correctOption.textFr,
-                        bn: correctOption.textBn,
-                        en: correctOption.textEn,
-                        ar: correctOption.textAr,
-                        ps: correctOption.textPs,
-                      }}
-                      lang={settings.questionLanguage}
-                      showFrench={settings.showFrench}
-                      showTranslation={settings.showTranslation}
-                      size="sm"
-                    />
-                  ) : null}
+                  <div className="flex flex-col gap-0.5">
+                    {correctOptions.map((option) => (
+                      <Bilingual
+                        key={option.id}
+                        text={{
+                          fr: option.textFr,
+                          bn: option.textBn,
+                          en: option.textEn,
+                          ar: option.textAr,
+                          ps: option.textPs,
+                        }}
+                        lang={settings.questionLanguage}
+                        showFrench={settings.showFrench}
+                        showTranslation={settings.showTranslation}
+                        size="sm"
+                      />
+                    ))}
+                  </div>
                 </div>
 
                 {!answer.isCorrect ? (
@@ -205,20 +245,25 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                     <span className="shrink-0 text-xs font-bold text-bad-700">
                       {t("exam.yourAnswer")}:
                     </span>
-                    {chosenOption ? (
-                      <Bilingual
-                        text={{
-                          fr: chosenOption.textFr,
-                          bn: chosenOption.textBn,
-                          en: chosenOption.textEn,
-                          ar: chosenOption.textAr,
-                          ps: chosenOption.textPs,
-                        }}
-                        lang={settings.questionLanguage}
-                        showFrench={settings.showFrench}
-                        showTranslation={settings.showTranslation}
-                        size="sm"
-                      />
+                    {chosenOptions.length > 0 ? (
+                      <div className="flex flex-col gap-0.5">
+                        {chosenOptions.map((option) => (
+                          <Bilingual
+                            key={option.id}
+                            text={{
+                              fr: option.textFr,
+                              bn: option.textBn,
+                              en: option.textEn,
+                              ar: option.textAr,
+                              ps: option.textPs,
+                            }}
+                            lang={settings.questionLanguage}
+                            showFrench={settings.showFrench}
+                            showTranslation={settings.showTranslation}
+                            size="sm"
+                          />
+                        ))}
+                      </div>
                     ) : (
                       <span className="text-xs italic text-muted">{t("exam.unanswered")}</span>
                     )}

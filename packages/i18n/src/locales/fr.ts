@@ -80,7 +80,7 @@ export const fr = {
   "exam.score": "Score",
   "exam.passed": "Examen réussi",
   "exam.failed": "Examen non réussi",
-  "exam.passHint": "Il faut 32 bonnes réponses sur 40.",
+  "exam.passHint": "Il faut 80 % des points pour réussir.",
   "exam.passHintOk": "Vous avez atteint le seuil officiel de réussite.",
   "exam.breakdown": "Détail par module",
   "exam.correctAnswer": "Bonne réponse",

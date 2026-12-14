@@ -82,7 +82,7 @@ export const ar: Dict = {
   "exam.score": "النتيجة",
   "exam.passed": "تم النجاح",
   "exam.failed": "لم تنجح",
-  "exam.passHint": "تحتاج إلى 32 إجابة صحيحة من 40.",
+  "exam.passHint": "تحتاج إلى 80٪ من النقاط للنجاح.",
   "exam.passHintOk": "لقد بلغت حد النجاح الرسمي.",
   "exam.breakdown": "التفصيل حسب الوحدة",
   "exam.correctAnswer": "الإجابة الصحيحة",

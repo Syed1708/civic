@@ -143,6 +143,7 @@ export async function getPublishedTheory(submoduleCode: string) {
 function toExamQuestion(row: {
   id: string;
   kind: "KNOWLEDGE" | "SITUATION";
+  type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE";
   textFr: string;
   textBn: string | null;
   textEn: string | null;
@@ -163,12 +164,32 @@ function toExamQuestion(row: {
     textAr: string | null;
     textPs: string | null;
   }[];
+  media: {
+    id: string;
+    kind: "TEXT" | "IMAGE" | "VIDEO" | "AUDIO";
+    url: string | null;
+    mimeType: string | null;
+    textFr: string | null;
+    textBn: string | null;
+    textEn: string | null;
+    textAr: string | null;
+    textPs: string | null;
+    altFr: string | null;
+    altBn: string | null;
+    altEn: string | null;
+    altAr: string | null;
+    altPs: string | null;
+    position: number;
+  }[];
   submodules: { submodule: { code: string; module: { code: string } } }[];
 }): ExamQuestion {
-  const sub = row.submodules[0]?.submodule;
+  const sub = row.submodules
+    .slice()
+    .sort((a, b) => a.submodule.code.localeCompare(b.submodule.code))[0]?.submodule;
   return {
     id: row.id,
     kind: row.kind,
+    type: row.type,
     moduleCode: sub?.module.code ?? "",
     submoduleCode: sub?.code ?? "",
     text: {
@@ -199,11 +220,35 @@ function toExamQuestion(row: {
           ps: opt.textPs,
         },
       })),
+    media: row.media
+      .slice()
+      .sort((a, b) => a.position - b.position)
+      .map((media) => ({
+        id: media.id,
+        kind: media.kind,
+        url: media.url,
+        mimeType: media.mimeType,
+        alt: {
+          fr: media.altFr ?? "",
+          bn: media.altBn,
+          en: media.altEn,
+          ar: media.altAr,
+          ps: media.altPs,
+        },
+        text: {
+          fr: media.textFr ?? "",
+          bn: media.textBn,
+          en: media.textEn,
+          ar: media.textAr,
+          ps: media.textPs,
+        },
+      })),
   };
 }
 
 const questionInclude = {
   options: true,
+  media: { orderBy: { position: "asc" } },
   submodules: { include: { submodule: { include: { module: true } } } },
 } as const;
 

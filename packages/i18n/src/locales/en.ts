@@ -82,7 +82,7 @@ export const en: Dict = {
   "exam.score": "Score",
   "exam.passed": "Exam passed",
   "exam.failed": "Exam not passed",
-  "exam.passHint": "You need 32 correct answers out of 40.",
+  "exam.passHint": "You need 80% of the points to pass.",
   "exam.passHintOk": "You reached the official pass mark.",
   "exam.breakdown": "Breakdown by module",
   "exam.correctAnswer": "Correct answer",

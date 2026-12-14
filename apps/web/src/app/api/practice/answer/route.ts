@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@civic/db";
 import { getSession } from "@/lib/session";
-import { qualityFromAnswer, scheduleReview } from "@civic/core";
+import { gradeAnswer, qualityFromAnswer, scheduleReview } from "@civic/core";
 
 export async function POST(request: Request) {
   const session = await getSession();
@@ -9,14 +9,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  let body: { questionId?: string; optionId?: string | null; elapsedMs?: number };
+  let body: { questionId?: string; optionIds?: string[]; elapsedMs?: number };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
 
-  const { questionId, optionId } = body;
+  const { questionId, optionIds } = body;
   if (!questionId) {
     return NextResponse.json({ error: "questionId required" }, { status: 400 });
   }
@@ -33,8 +33,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "question not found" }, { status: 404 });
   }
 
-  const correctOption = question.options.find((option) => option.isCorrect);
-  const isCorrect = Boolean(optionId && correctOption && optionId === correctOption.id);
+  const isCorrect = gradeAnswer(question, optionIds ?? []);
   const moduleId = question.submodules[0]?.submodule.moduleId ?? null;
 
   const existing = await prisma.progress.findUnique({

@@ -83,7 +83,7 @@ export const ps: Dict = {
     "exam.score": "نمره",
     "exam.passed": "ازموینه بریالۍ",
     "exam.failed": "ازموینه نابریالۍ",
-    "exam.passHint": "له ۴۰ څخه ۳۲ سم ځوابونه ته اړتیا ده.",
+    "exam.passHint": "د بریالیتوب لپاره ۸۰٪ نمرې ته اړتیا ده.",
     "exam.passHintOk": "تاسو رسمي بریالیتوب حد ته رسېدلي.",
     "exam.breakdown": "د ماډل له مخې تفصیل",
     "exam.correctAnswer": "سم ځواب",

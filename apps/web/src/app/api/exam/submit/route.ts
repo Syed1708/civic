@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@civic/db";
 import { getSession } from "@/lib/session";
-import { scoreExam, PASS_MARK } from "@civic/core";
+import { scoreExam } from "@civic/core";
 import type { ExamQuestion } from "@civic/core";
 
 export async function POST(request: Request) {
@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  let body: { questionIds?: string[]; answers?: Record<string, string | null> };
+  let body: { questionIds?: string[]; answers?: Record<string, string[]> };
   try {
     body = await request.json();
   } catch {
@@ -43,6 +43,8 @@ export async function POST(request: Request) {
       return {
         id: row.id,
         kind: row.kind,
+        type: row.type,
+        points: row.points,
         moduleCode: sub?.module.code ?? "",
         submoduleCode: sub?.code ?? "",
         text: { fr: row.textFr, bn: row.textBn, en: row.textEn, ar: row.textAr, ps: row.textPs },
@@ -67,6 +69,7 @@ export async function POST(request: Request) {
               ps: option.textPs,
             },
           })),
+        media: [],
       };
     });
 
@@ -86,9 +89,9 @@ export async function POST(request: Request) {
       examTypeId: examType.id,
       mode: "EXAM",
       finishedAt: new Date(),
-      score: result.correct,
-      total: examQuestions.length,
-      passed: result.correct >= PASS_MARK,
+      score: result.earned,
+      total: result.points,
+      passed: result.passed,
       config: { questionIds },
       questions: {
         create: examQuestions.map((question, position) => ({
@@ -99,9 +102,12 @@ export async function POST(request: Request) {
       answers: {
         create: result.answers.map((answer, position) => ({
           questionId: answer.questionId,
-          optionId: answer.optionId,
+          optionId: answer.optionIds[0] ?? null,
+          optionIds: answer.optionIds,
           position,
           isCorrect: answer.isCorrect,
+          points: answer.points,
+          weight: answer.weight,
         })),
       },
     },
@@ -135,7 +141,8 @@ export async function POST(request: Request) {
   return NextResponse.json({
     attemptId: attempt.id,
     correct: result.correct,
-    total: result.total,
+    total: result.points,
+    points: result.earned,
     passed: result.passed,
   });
 }

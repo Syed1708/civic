@@ -82,7 +82,7 @@ export const bn: Dict = {
   "exam.score": "স্কোর",
   "exam.passed": "পরীক্ষা উত্তীর্ণ",
   "exam.failed": "পরীক্ষা উত্তীর্ণ হয়নি",
-  "exam.passHint": "৪০টির মধ্যে ৩২টি সঠিক উত্তর দরকার।",
+  "exam.passHint": "পাস করতে ৮০% নম্বর দরকার।",
   "exam.passHintOk": "আপনি সরকারি পাস নম্বরে পৌঁছেছেন।",
   "exam.breakdown": "মডিউলভিত্তিক ফলাফল",
   "exam.correctAnswer": "সঠিক উত্তর",

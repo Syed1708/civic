@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { buildExam, EXAM_TEMPLATE, PASS_MARK } from "@civic/core";
+import { buildExam, EXAM_TEMPLATE, PASS_RATIO } from "@civic/core";
 
 const prisma = new PrismaClient();
 
@@ -70,7 +70,7 @@ const allCorrect = Object.fromEntries(
   sample.map((q) => [q.id, q.options.find((o) => o.isCorrect)?.id ?? null]),
 );
 const score = Object.values(allCorrect).filter(Boolean).length;
-console.log(`Sample exam keys resolve for scoring: ${score}/40, pass mark ${PASS_MARK}`);
+console.log(`Sample exam keys resolve for scoring: ${score}/40, pass ratio ${PASS_RATIO}`);
 
 // Translation coverage
 const coverage = { bn: 0, en: 0, ar: 0, ps: 0 };

@@ -40,10 +40,14 @@ apps/web/src/app/api/admin/...        admin write APIs
 - `Submodule`: `code @unique`, `moduleId`, `order`, localized `label{Fr,Bn,En,Ar}`,
   `examQuota`, single un-localized `description`, `questions` (`QuestionSubmodule`).
 - `Question` / `Option`: flat localized `text{Fr,Bn,En,Ar,Ps}`, `explanation*`, `Question.kind`
-  (`KNOWLEDGE|SITUATION`), `status` (`DRAFT|REVIEW|PUBLISHED|RETIRED`).
+  (`KNOWLEDGE|SITUATION`), `Question.type` (`SINGLE_CHOICE|MULTIPLE_CHOICE`),
+  `status` (`DRAFT|REVIEW|PUBLISHED|RETIRED`), `media` (`QuestionMedia` = ordered **parts**:
+  `kind` `TEXT|IMAGE|VIDEO|AUDIO`, order by `position`; `TEXT` uses localized `text*`, media uses
+  nullable `url`/`mimeType` + localized `alt*`). The UI labels these "Parties de la question".
 - `ExamType`: `CSP|CR|NAT`, only `label{Fr,Bn,En,Ar}`.
-- Not yet in the schema (planned): `Question.type`, question media, `Theory`, `ExamConfig`,
-  localized submodule descriptions, `labelPs` on modules/submodules.
+- `AttemptAnswer` stores `optionIds Json?` (array of chosen option ids; `optionId` kept as legacy).
+- Not yet in the schema (planned): `ExamConfig`, localized submodule descriptions,
+  `labelPs` on modules/submodules.
 - No `ps` columns on Module/Submodule/ExamType — `pickLabel` returns French for `ps`. Do not
   pretend `ps` is supported there.
 
@@ -66,11 +70,11 @@ module from a server component and invoking its function produces:
 ```
 lib/admin-content.ts          server-only module CRUD + validation
 lib/admin-content-shared.ts   MODULE_ICONS, ModuleFormValues, emptyModuleValues (client-safe)
-lib/admin-questions.ts        question CRUD + validation (legacy editor)
+lib/admin-questions.ts        type-aware question CRUD + validation (media, atomic update, delete)
 api/admin/modules/route.ts            POST create
 api/admin/modules/[id]/route.ts       PATCH, DELETE
 api/admin/modules/reorder/route.ts    POST { id, direction }
-api/admin/questions/...               existing question CRUD
+api/admin/questions/...               POST create, PATCH update, DELETE
 components/admin/admin-shell.tsx      sidebar + top bar + sign out
 components/admin/module-form.tsx      client create/edit form
 components/admin/module-actions.tsx   reorder + delete buttons
@@ -115,8 +119,10 @@ Patterns:
 4. **Theory** — done: `Theory` model, localized rich text (TipTap HTML, sanitized with
    `sanitize-html`) per submodule, uploads in `apps/web/uploads/` served by
    `GET /api/media/[...path]`, learner page at `/modules/[code]/theory/[submodule]`.
-5. **Questions** — type-aware validation (`SINGLE_CHOICE` 1 correct, `MULTIPLE_CHOICE` ≥2),
-   media (image/video/audio), option add/remove, multi-select scoring in session/runners.
+5. **Questions** — done: type-aware validation (`SINGLE_CHOICE` 1 correct,
+   `MULTIPLE_CHOICE` ≥2), media (image/video/audio, localized alt) uploads/external URLs,
+   option add/remove (≥2), atomic `updateQuestion`, duplicate/delete, multi-select scoring
+   (`optionIds: string[]`) across session/runners/practice/exam submit.
 6. **Mock tests** — `ExamConfig` + quotas, auto-scaled 20/30/40 from the official 40 template,
    pass mark from config instead of `PASS_MARK`.
 7. **Settings / users / reports** — roles, `Report` queue, i18n cleanup.
@@ -127,7 +133,12 @@ Always update this status list when a phase lands.
 
 - `toExamQuestion` uses `submodules[0]`; keep one submodule per question as an invariant.
 - `resolveLang` defaults to `bn`; module/submodule labels fall back to French via `pickLabel`.
-- `updateQuestion` currently recreates options outside the transaction — fix when touching questions.
+- `updateQuestion` recreates options + media inside one interactive `$transaction`; keep it that way.
+- Answers are `optionIds: string[]` (empty = unanswered); `scoreExam` uses exact-set match, so a
+  single-choice question with a stray extra selection scores wrong.
 - Tests/scripts hardcode 40 questions / 32 pass / 45 min. Update them with mock-test work.
 - Deleting a module is blocked while submodules exist; deleting a submodule is blocked while
   questions reference it. Explain the blocker in the UI error.
+- Removing a part or deleting a question prunes unreferenced uploads (`deleteUploadByUrl` in
+  `lib/uploads.ts`): it counts remaining `QuestionMedia.url` refs first, so a URL shared by a
+  duplicated question is kept. `url` is nullable now — guard it when rendering.

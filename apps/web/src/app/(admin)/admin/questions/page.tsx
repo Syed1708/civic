@@ -1,13 +1,35 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import {
+  AlignLeft,
+  ChevronLeft,
+  ChevronRight,
+  FileQuestion,
+  Image as ImageIcon,
+  Layers,
+  Music,
+  Plus,
+  Search,
+  Video as VideoIcon,
+} from "lucide-react";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
 import { pickLabel } from "@/lib/labels";
-import { Badge } from "@/components/ui/badge";
+import { cn, formatPoints } from "@/lib/utils";
 
 export const metadata = { title: "Questions" };
 
 const PAGE_SIZE = 40;
+
+const STATUS = {
+  PUBLISHED: { dot: "bg-ok-500", label: "Publié" },
+  REVIEW: { dot: "bg-brand-400", label: "À vérifier" },
+  DRAFT: { dot: "bg-stone-300", label: "Brouillon" },
+  RETIRED: { dot: "bg-stone-400", label: "Retiré" },
+} as const;
+
+function mediaLabel(kind: string | undefined): string {
+  return kind === "IMAGE" ? "Image" : kind === "AUDIO" ? "Audio" : kind === "VIDEO" ? "Vidéo" : "Texte";
+}
 
 export default async function AdminQuestionsPage({
   searchParams,
@@ -18,53 +40,123 @@ export default async function AdminQuestionsPage({
   const { module: moduleCode, q, page } = await searchParams;
   const currentPage = Math.max(1, Number(page) || 1);
 
-  const where = {
-    ...(moduleCode ? { submodules: { some: { submodule: { module: { code: moduleCode } } } } } : {}),
-    ...(q ? { textFr: { contains: q } } : {}),
-  };
+  const where = moduleCode
+    ? { submodules: { some: { submodule: { module: { code: moduleCode } } } } }
+    : {};
 
-  const [questions, total, modules] = await Promise.all([
+  const [questions, modules] = await Promise.all([
     prisma.question.findMany({
       where,
-      orderBy: { updatedAt: "desc" },
-      skip: (currentPage - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
+      orderBy: { createdAt: "asc" },
       include: {
         options: { orderBy: { ord: "asc" } },
+        media: { orderBy: { position: "asc" }, take: 1 },
         submodules: { include: { submodule: { include: { module: true } } } },
       },
     }),
-    prisma.question.count({ where }),
     prisma.module.findMany({ orderBy: { order: "asc" } }),
   ]);
 
+  const groups = new Map<string, typeof questions>();
+  for (const question of questions) {
+    const key = question.groupId ?? question.id;
+    const list = groups.get(key) ?? [];
+    list.push(question);
+    groups.set(key, list);
+  }
+
+  const ordered = [...groups.values()].sort((a, b) => {
+    const aTime = Math.max(...a.map((row) => row.updatedAt.getTime()));
+    const bTime = Math.max(...b.map((row) => row.updatedAt.getTime()));
+    return bTime - aTime;
+  });
+
+  const needle = q?.trim().toLowerCase() ?? "";
+  const filtered = needle
+    ? ordered.filter((group) =>
+        group.some((row) => row.textFr.toLowerCase().includes(needle)),
+      )
+    : ordered;
+
+  const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageGroups = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const hasFilters = Boolean(moduleCode || needle);
+
+  const fromIndex = total === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const toIndex = Math.min(safePage * PAGE_SIZE, total);
+  const pageNumbers = (() => {
+    const values = new Set<number>([
+      1,
+      totalPages,
+      safePage - 1,
+      safePage,
+      safePage + 1,
+    ]);
+    const sorted = [...values]
+      .filter((value) => value >= 1 && value <= totalPages)
+      .sort((a, b) => a - b);
+    const result: (number | "gap")[] = [];
+    sorted.forEach((value, index) => {
+      if (index > 0 && value - sorted[index - 1] > 1) result.push("gap");
+      result.push(value);
+    });
+    return result;
+  })();
+
+  const pageHref = (pageNumber: number) =>
+    `/admin/questions?${new URLSearchParams({
+      ...(moduleCode ? { module: moduleCode } : {}),
+      ...(q ? { q } : {}),
+      page: String(pageNumber),
+    })}`;
 
   return (
     <div className="animate-in space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-            Questions <span className="text-base font-bold text-muted">({total})</span>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700">
+            Contenu
+          </p>
+          <h1 className="mt-1 flex items-center gap-2 text-2xl font-extrabold tracking-tight text-ink">
+            Questions
+            <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-stone-100 px-2 py-0.5 text-xs font-bold text-ink-soft">
+              {total}
+            </span>
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Toutes les questions de contenu, publiées ou en brouillon.
+            Une question peut contenir plusieurs parties notées séparément.
           </p>
         </div>
         <Link
           href={`/admin/questions/new${moduleCode ? `?module=${moduleCode}` : ""}`}
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-800"
         >
           <Plus className="size-4" />
           Nouvelle question
         </Link>
       </div>
 
-      <form className="flex flex-wrap gap-2" action="/admin/questions">
+      <form
+        className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-2 sm:flex-row sm:items-center"
+        action="/admin/questions"
+      >
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <input
+            name="q"
+            defaultValue={q ?? ""}
+            placeholder="Rechercher une question…"
+            aria-label="Rechercher une question"
+            className="h-10 w-full rounded-xl border-0 bg-transparent pl-9 pr-3 text-sm placeholder:text-muted focus:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-brand-200"
+          />
+        </div>
         <select
           name="module"
           defaultValue={moduleCode ?? ""}
-          className="h-10 rounded-xl border border-line bg-white px-3 text-sm"
+          aria-label="Filtrer par module"
+          className="h-10 rounded-xl border border-line bg-stone-50 px-3 text-sm text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100 sm:border-0"
         >
           <option value="">Tous les modules</option>
           {modules.map((mod) => (
@@ -73,68 +165,228 @@ export default async function AdminQuestionsPage({
             </option>
           ))}
         </select>
-        <input
-          name="q"
-          defaultValue={q ?? ""}
-          placeholder="Rechercher…"
-          className="h-10 flex-1 rounded-xl border border-line bg-white px-3 text-sm"
-        />
         <button
           type="submit"
-          className="h-10 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
+          className="h-10 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50/40"
         >
           Filtrer
         </button>
+        {hasFilters ? (
+          <Link
+            href="/admin/questions"
+            className="inline-flex h-10 items-center px-2 text-xs font-semibold text-muted transition-colors hover:text-ink"
+          >
+            Réinitialiser
+          </Link>
+        ) : null}
       </form>
 
-      <ul className="space-y-2.5">
-        {questions.map((question) => {
-          const sub = question.submodules[0]?.submodule;
+      <ul className="space-y-2">
+        {pageGroups.map((group) => {
+          const primary = group[0];
+          const sub = primary.submodules[0]?.submodule;
+          const totalPoints = group.reduce((sum, row) => sum + row.points, 0);
+          const answerCount = group.reduce((sum, row) => sum + row.options.length, 0);
+          const types = new Set(group.map((row) => row.type));
+          const mediaKinds = new Set(group.map((row) => row.media[0]?.kind ?? "TEXT"));
+          const status =
+            STATUS[primary.status as keyof typeof STATUS] ?? {
+              dot: "bg-stone-300",
+              label: primary.status,
+            };
+          const Icon =
+            mediaKinds.size > 1
+              ? Layers
+              : primary.media[0]?.kind === "IMAGE"
+                ? ImageIcon
+                : primary.media[0]?.kind === "AUDIO"
+                  ? Music
+                  : primary.media[0]?.kind === "VIDEO"
+                    ? VideoIcon
+                    : AlignLeft;
+          const meta = [
+            types.size > 1
+              ? "Types mixtes"
+              : primary.type === "MULTIPLE_CHOICE"
+                ? "Choix multiples"
+                : null,
+            group.length === 1
+              ? `${primary.options.length} réponses`
+              : `${answerCount} réponses`,
+            mediaKinds.size > 1
+              ? "Médias mixtes"
+              : primary.media[0]?.kind
+                ? mediaLabel(primary.media[0].kind)
+                : null,
+          ].filter(Boolean).join(" · ");
+
           return (
-            <li key={question.id}>
-              <Link href={`/admin/questions/${question.id}`} className="card block p-4 hover:border-brand-200">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={question.status === "PUBLISHED" ? "ok" : "neutral"}>
-                    {question.status}
-                  </Badge>
-                  <Badge tone="neutral">{question.kind === "SITUATION" ? "Situation" : "Connaissance"}</Badge>
-                  {sub ? <span className="text-[11px] font-semibold text-muted">{sub.module.code} › {sub.code}</span> : null}
+            <li key={primary.groupId ?? primary.id}>
+              <Link
+                href={`/admin/questions/${primary.id}`}
+                className="card group flex items-start gap-3.5 p-4 transition-colors hover:border-brand-200 hover:bg-white"
+              >
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-stone-100 text-ink-soft transition-colors group-hover:bg-brand-50 group-hover:text-brand-700">
+                  <Icon className="size-5" />
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold text-muted">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className={cn("size-1.5 rounded-full", status.dot)} />
+                      {status.label}
+                    </span>
+                    <span aria-hidden className="text-stone-300">
+                      ·
+                    </span>
+                    <span className="truncate">
+                      {sub ? `${sub.module.code} › ${sub.code}` : "Sans sous-module"}
+                    </span>
+                    {group.length > 1 ? (
+                      <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-800 ring-1 ring-brand-100">
+                        {group.length} parties
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {group.length === 1 ? (
+                    <p className="mt-1.5 line-clamp-2 text-sm font-semibold leading-snug text-ink">
+                      {primary.textFr}
+                    </p>
+                  ) : (
+                    <ul className="mt-1.5 space-y-1">
+                      {group.map((row, index) => (
+                        <li
+                          key={row.id}
+                          className="line-clamp-1 text-sm font-semibold leading-snug text-ink"
+                        >
+                          <span className="mr-1.5 text-[10px] font-bold uppercase tracking-wide text-muted">
+                            P{index + 1}
+                          </span>
+                          {row.textFr}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <p className="mt-1.5 text-xs text-muted">{meta}</p>
                 </div>
-                <p className="mt-2 line-clamp-2 text-sm font-semibold text-ink">{question.textFr}</p>
-                <p className="mt-1 text-xs text-muted">
-                  {question.options.length} réponses ·{" "}
-                  {question.options.filter((o) => o.isCorrect).length} correcte
-                </p>
+
+                <div className="shrink-0 text-right">
+                  <p className="text-sm font-bold tracking-tight text-ink">
+                    {formatPoints(totalPoints)}
+                    <span className="ml-0.5 text-[10px] font-bold uppercase text-muted">
+                      pt
+                    </span>
+                  </p>
+                  {group.length > 1 ? (
+                    <p className="mt-0.5 text-[10px] font-semibold text-muted">
+                      {group.map((row) => formatPoints(row.points)).join(" + ")}
+                    </p>
+                  ) : null}
+                </div>
               </Link>
             </li>
           );
         })}
       </ul>
 
-      {questions.length === 0 ? (
-        <p className="card p-8 text-center text-sm text-muted">Aucune question.</p>
+      {pageGroups.length === 0 ? (
+        <div className="card flex flex-col items-center gap-3 p-10 text-center">
+          <span className="grid size-12 place-items-center rounded-2xl bg-stone-100 text-muted">
+            <FileQuestion className="size-5" />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-ink">Aucune question</p>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-muted">
+              Aucun résultat pour ces filtres. Essayez un autre module ou créez une
+              question.
+            </p>
+          </div>
+          <Link
+            href="/admin/questions/new"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white transition-colors hover:bg-brand-800"
+          >
+            <Plus className="size-4" />
+            Nouvelle question
+          </Link>
+        </div>
       ) : null}
 
-      {totalPages > 1 ? (
-        <nav className="flex items-center justify-center gap-2">
-          {Array.from({ length: totalPages }, (_, i) => i + 1).slice(0, 12).map((pageNumber) => (
-            <Link
-              key={pageNumber}
-              href={`/admin/questions?${new URLSearchParams({
-                ...(moduleCode ? { module: moduleCode } : {}),
-                ...(q ? { q } : {}),
-                page: String(pageNumber),
-              })}`}
-              className={
-                pageNumber === currentPage
-                  ? "grid size-9 place-items-center rounded-lg bg-brand-700 text-xs font-bold text-white"
-                  : "grid size-9 place-items-center rounded-lg border border-line bg-white text-xs font-bold text-ink-soft"
-              }
-            >
-              {pageNumber}
-            </Link>
-          ))}
-        </nav>
+      {total > 0 ? (
+        <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-muted">
+            Affichage de{" "}
+            <span className="font-semibold text-ink-soft">
+              {fromIndex}–{toIndex}
+            </span>{" "}
+            sur <span className="font-semibold text-ink-soft">{total}</span>{" "}
+            question{total > 1 ? "s" : ""}
+          </p>
+
+          {totalPages > 1 ? (
+            <nav className="flex items-center gap-1" aria-label="Pagination">
+              {safePage > 1 ? (
+                <Link
+                  href={pageHref(safePage - 1)}
+                  aria-label="Page précédente"
+                  className="grid size-8 place-items-center rounded-lg border border-line bg-white text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
+                >
+                  <ChevronLeft className="size-4" />
+                </Link>
+              ) : (
+                <span
+                  aria-disabled="true"
+                  className="grid size-8 place-items-center rounded-lg border border-line bg-stone-50 text-stone-300"
+                >
+                  <ChevronLeft className="size-4" />
+                </span>
+              )}
+
+              {pageNumbers.map((item, index) =>
+                item === "gap" ? (
+                  <span
+                    key={`gap-${index}`}
+                    className="grid size-8 place-items-center text-xs text-muted"
+                    aria-hidden="true"
+                  >
+                    …
+                  </span>
+                ) : (
+                  <Link
+                    key={item}
+                    href={pageHref(item)}
+                    aria-current={item === safePage ? "page" : undefined}
+                    className={
+                      item === safePage
+                        ? "grid size-8 place-items-center rounded-lg bg-brand-700 text-xs font-bold text-white"
+                        : "grid size-8 place-items-center rounded-lg border border-line bg-white text-xs font-bold text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
+                    }
+                  >
+                    {item}
+                  </Link>
+                ),
+              )}
+
+              {safePage < totalPages ? (
+                <Link
+                  href={pageHref(safePage + 1)}
+                  aria-label="Page suivante"
+                  className="grid size-8 place-items-center rounded-lg border border-line bg-white text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
+                >
+                  <ChevronRight className="size-4" />
+                </Link>
+              ) : (
+                <span
+                  aria-disabled="true"
+                  className="grid size-8 place-items-center rounded-lg border border-line bg-stone-50 text-stone-300"
+                >
+                  <ChevronRight className="size-4" />
+                </span>
+              )}
+            </nav>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

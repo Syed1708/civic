@@ -1,5 +1,5 @@
 export interface SessionAnswer {
-  optionId: string | null;
+  optionIds: string[];
   at: number;
   isCorrect?: boolean;
 }
@@ -58,12 +58,12 @@ export function canSkip(session: ExamSession): boolean {
 }
 
 /**
- * Answer the current question. `null` = validated without picking an option,
- * which the official rules count as a wrong answer.
+ * Answer the current question. An empty array = validated without picking an
+ * option, which the official rules count as a wrong answer.
  */
 export function answerCurrent(
   session: ExamSession,
-  optionId: string | null,
+  optionIds: readonly string[],
   now = Date.now(),
 ): ExamSession {
   if (isFinished(session)) return session;
@@ -73,7 +73,7 @@ export function answerCurrent(
   return {
     ...session,
     queue: session.queue.slice(1),
-    answers: { ...session.answers, [id]: { optionId, at: now } },
+    answers: { ...session.answers, [id]: { optionIds: [...optionIds], at: now } },
   };
 }
 
@@ -109,10 +109,10 @@ export function advance(session: ExamSession, now = Date.now()): ExamSession {
 /** Convenience: answer (or skip) and advance in one step. */
 export function step(
   session: ExamSession,
-  action: { type: "answer"; optionId: string | null } | { type: "skip" },
+  action: { type: "answer"; optionIds: string[] } | { type: "skip" },
   now = Date.now(),
 ): ExamSession {
-  const next = action.type === "skip" ? skipCurrent(session) : answerCurrent(session, action.optionId, now);
+  const next = action.type === "skip" ? skipCurrent(session) : answerCurrent(session, action.optionIds, now);
   const advanced = advance(next, now);
 
   // A fresh skipped question appended at the tail must not be presented twice
@@ -133,9 +133,9 @@ export function sessionProgress(session: ExamSession): {
   };
 }
 
-/** Map of questionId -> chosen optionId, ready for scoreExam(). */
-export function sessionAnswerMap(session: ExamSession): Record<string, string | null> {
+/** Map of questionId -> chosen option ids, ready for scoreExam(). */
+export function sessionAnswerMap(session: ExamSession): Record<string, string[]> {
   return Object.fromEntries(
-    Object.entries(session.answers).map(([id, answer]) => [id, answer.optionId]),
+    Object.entries(session.answers).map(([id, answer]) => [id, answer.optionIds]),
   );
 }

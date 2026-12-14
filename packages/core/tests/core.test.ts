@@ -9,13 +9,14 @@ import {
   advance,
   sessionAnswerMap,
   scoreExam,
+  gradeAnswer,
   displayPair,
   resolve,
   isRtl,
   scheduleReview,
   qualityFromAnswer,
   EXAM_TEMPLATE,
-  PASS_MARK,
+  PASS_RATIO,
 } from "../src/index";
 import type { ExamQuestion, Localized, ProgressState } from "../src/types";
 
@@ -32,10 +33,12 @@ function makeQuestions(): ExamQuestion[] {
       questions.push({
         id,
         kind: "kind" in slot ? "SITUATION" : "KNOWLEDGE",
+        type: "SINGLE_CHOICE",
         moduleCode: slot.moduleCode,
         submoduleCode: slot.submoduleCode,
         text: localized(`Question ${id}`),
         explanation: localized(`Explanation ${id}`),
+        media: [],
         options: [
           { id: `${id}-a`, ord: 1, isCorrect: true, text: localized("Correct") },
           { id: `${id}-b`, ord: 2, isCorrect: false, text: localized("Wrong") },
@@ -98,7 +101,7 @@ describe("buildExam", () => {
 
 describe("scoreExam", () => {
   const exam = buildExam(allQuestions, { seed: 11 });
-  const correctAnswers = Object.fromEntries(exam.map((q) => [q.id, q.options[0].id]));
+  const correctAnswers = Object.fromEntries(exam.map((q) => [q.id, [q.options[0].id]]));
 
   it("passes at 32/40 and fails at 31", () => {
     const pass = { ...correctAnswers };
@@ -120,15 +123,103 @@ describe("scoreExam", () => {
   });
 
   it("treats unanswered and non-existent options as wrong", () => {
-    const result = scoreExam(exam, { [exam[0].id]: "does-not-exist" });
+    const result = scoreExam(exam, { [exam[0].id]: ["does-not-exist"] });
     expect(result.correct).toBe(0);
     expect(result.answers[0].isCorrect).toBe(false);
   });
 
+  it("scores multiple-choice as an exact set match", () => {
+    const [first] = exam;
+    const multi = {
+      ...first,
+      type: "MULTIPLE_CHOICE" as const,
+      options: first.options.map((o, i) => ({ ...o, isCorrect: i < 2 })),
+    };
+    const rest = exam.slice(1);
+    const withMulti = [multi, ...rest];
+    const correctIds = multi.options.filter((o) => o.isCorrect).map((o) => o.id);
+
+    expect(scoreExam(withMulti, { [multi.id]: correctIds }).answers[0].isCorrect).toBe(true);
+    expect(
+      scoreExam(withMulti, { [multi.id]: [correctIds[0]] }).answers[0].isCorrect,
+    ).toBe(false);
+    expect(
+      scoreExam(withMulti, { [multi.id]: [...correctIds, first.options[2].id] }).answers[0]
+        .isCorrect,
+    ).toBe(false);
+  });
+
   it("breaks results down by module", () => {
     const result = scoreExam(exam, correctAnswers);
-    expect(result.byModule.valeurs).toEqual({ correct: 11, total: 11 });
-    expect(result.byModule.vivre).toEqual({ correct: 4, total: 4 });
+    expect(result.byModule.valeurs).toEqual({ correct: 11, total: 11, earned: 11, points: 11 });
+    expect(result.byModule.vivre).toEqual({ correct: 4, total: 4, earned: 4, points: 4 });
+  });
+
+  it("weights questions by their points", () => {
+    const [a, b] = makeQuestions();
+    const pair: ExamQuestion[] = [
+      { ...a, id: "half-a", points: 0.5 },
+      { ...b, id: "half-b", points: 0.5 },
+    ];
+    const aId = pair[0].options[0].id;
+    const bId = pair[1].options[0].id;
+
+    const one = scoreExam(pair, { "half-a": [aId] });
+    expect(one.correct).toBe(1);
+    expect(one.earned).toBe(0.5);
+    expect(one.points).toBe(1);
+    expect(one.passed).toBe(false);
+
+    const both = scoreExam(pair, { "half-a": [aId], "half-b": [bId] });
+    expect(both.correct).toBe(2);
+    expect(both.earned).toBe(1);
+    expect(both.points).toBe(1);
+    expect(both.passed).toBe(true);
+  });
+
+  it("mixes whole and half points", () => {
+    const [a, b] = makeQuestions();
+    const pair: ExamQuestion[] = [
+      { ...a, id: "whole", points: 1 },
+      { ...b, id: "half", points: 0.5 },
+    ];
+    const aId = pair[0].options[0].id;
+    const bId = pair[1].options[0].id;
+
+    const partial = scoreExam(pair, { whole: [aId] });
+    expect(partial.earned).toBe(1);
+    expect(partial.points).toBe(1.5);
+    expect(partial.passed).toBe(false);
+
+    const full = scoreExam(pair, { whole: [aId], half: [bId] });
+    expect(full.earned).toBe(1.5);
+    expect(full.points).toBe(1.5);
+    expect(full.passed).toBe(true);
+  });
+
+  it("uses gradeAnswer for exact-set grading", () => {
+    const [q] = makeQuestions();
+    const multi = {
+      ...q,
+      options: q.options.map((option, index) => ({ ...option, isCorrect: index < 2 })),
+    };
+    const ids = multi.options.filter((option) => option.isCorrect).map((option) => option.id);
+
+    expect(gradeAnswer(multi, ids)).toBe(true);
+    expect(gradeAnswer(multi, [ids[0]])).toBe(false);
+    expect(gradeAnswer(multi, [...ids, multi.options[2].id])).toBe(false);
+    expect(gradeAnswer(multi, [])).toBe(false);
+  });
+
+  it("records earned points per answer", () => {
+    const [q] = makeQuestions();
+    const tracked = { ...q, id: "tracked", points: 0.5 };
+    const result = scoreExam([tracked], { tracked: [tracked.options[0].id] });
+    expect(result.answers[0]).toMatchObject({
+      questionId: "tracked",
+      points: 0.5,
+      weight: 0.5,
+    });
   });
 });
 
@@ -139,9 +230,9 @@ describe("exam session", () => {
   it("progresses forward and cannot revisit an answered question", () => {
     let session = createSession(ids, config);
     expect(currentQuestionId(session)).toBe("q1");
-    session = advance(answerCurrent(session, "q1-a"));
+    session = advance(answerCurrent(session, ["q1-a"]));
     expect(currentQuestionId(session)).toBe("q2");
-    session = advance(answerCurrent(session, null));
+    session = advance(answerCurrent(session, []));
     expect(currentQuestionId(session)).toBe("q3");
     expect(session.order.indexOf("q1")).toBe(0);
     expect(session.answers).toHaveProperty("q1");
@@ -154,16 +245,16 @@ describe("exam session", () => {
     expect(currentQuestionId(session)).toBe("q2");
     expect(canSkip({ ...session, queue: ["q1"] })).toBe(false);
 
-    session = advance(answerCurrent(session, "q2-a"));
-    session = advance(answerCurrent(session, "q3-a"));
-    session = advance(answerCurrent(session, "q4-a"));
+    session = advance(answerCurrent(session, ["q2-a"]));
+    session = advance(answerCurrent(session, ["q3-a"]));
+    session = advance(answerCurrent(session, ["q4-a"]));
     session = advance(session);
     expect(currentQuestionId(session)).toBe("q1");
   });
 
   it("finishes when every question is answered", () => {
     let session = createSession(ids, config);
-    for (const id of ids) session = advance(answerCurrent(session, `${id}-a`));
+    for (const id of ids) session = advance(answerCurrent(session, [`${id}-a`]));
     session = advance(session);
     expect(session.finishedAt).not.toBeNull();
     expect(Object.keys(sessionAnswerMap(session))).toHaveLength(4);
@@ -171,8 +262,8 @@ describe("exam session", () => {
 
   it("counts a validated-empty answer as missing", () => {
     let session = createSession(ids, config);
-    session = advance(answerCurrent(session, null));
-    expect(sessionAnswerMap(session).q1).toBeNull();
+    session = advance(answerCurrent(session, []));
+    expect(sessionAnswerMap(session).q1).toEqual([]);
   });
 });
 
@@ -245,8 +336,8 @@ describe("spaced repetition", () => {
 });
 
 describe("official constants", () => {
-  it("pass mark is 32 of 40", () => {
-    expect(PASS_MARK).toBe(32);
+  it("requires 80% of the points and 40 questions", () => {
+    expect(PASS_RATIO).toBe(0.8);
     expect(EXAM_TEMPLATE.reduce((sum, slot) => sum + slot.count, 0)).toBe(40);
   });
 });

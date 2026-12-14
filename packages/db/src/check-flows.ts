@@ -47,7 +47,10 @@ async function main() {
   });
   const questionIds = rows.map((r) => r.id);
   const correctAnswers = Object.fromEntries(
-    rows.map((r) => [r.id, r.options.find((o) => o.isCorrect)?.id ?? null]),
+    rows.map((r) => {
+      const id = r.options.find((o) => o.isCorrect)?.id;
+      return [r.id, id ? [id] : []];
+    }),
   );
 
   // All correct -> 40/40 pass.
@@ -63,7 +66,10 @@ async function main() {
 
   // All wrong -> 0/40 fail.
   const wrongAnswers = Object.fromEntries(
-    rows.map((r) => [r.id, r.options.find((o) => !o.isCorrect)?.id ?? null]),
+    rows.map((r) => {
+      const id = r.options.find((o) => !o.isCorrect)?.id;
+      return [r.id, id ? [id] : []];
+    }),
   );
   const bad = await req("/api/exam/submit", {
     method: "POST",
@@ -111,6 +117,17 @@ async function main() {
 
   const newQ = await req("/admin/questions/new");
   check("question editor loads", newQ.status === 200, `status=${newQ.status}`);
+  const editorHtml = await newQ.text();
+  check(
+    "editor offers another part",
+    editorHtml.includes("Ajouter une autre partie"),
+    `len=${editorHtml.length}`,
+  );
+  check(
+    "editor offers a content type",
+    editorHtml.includes("Type de contenu"),
+    `len=${editorHtml.length}`,
+  );
 
   // Create a question through the admin API.
   const submodule = await prisma.submodule.findFirst({ where: { code: "histoire" } });
@@ -149,7 +166,7 @@ async function main() {
   });
   check("admin rejects two correct answers", invalid.status === 422, `status=${invalid.status}`);
 
-  // Validation rejects three options.
+  // Three options are allowed: the editor supports 2+ answers.
   const threeOptions = await req("/api/admin/questions", {
     method: "POST",
     body: JSON.stringify({
@@ -162,7 +179,11 @@ async function main() {
       ],
     }),
   });
-  check("admin rejects three options", threeOptions.status === 422, `status=${threeOptions.status}`);
+  const threeOptionsBody = await threeOptions.json();
+  check("admin accepts three options", threeOptions.status === 200, `status=${threeOptions.status}`);
+  if (threeOptionsBody.id) {
+    await prisma.question.delete({ where: { id: threeOptionsBody.id } });
+  }
 
   // A learner cannot create questions.
   await prisma.user.update({ where: { email }, data: { role: "LEARNER" } });

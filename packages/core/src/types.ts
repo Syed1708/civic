@@ -13,6 +13,19 @@ export interface Localized {
 
 export type QuestionKind = "KNOWLEDGE" | "SITUATION";
 
+export type QuestionType = "SINGLE_CHOICE" | "MULTIPLE_CHOICE";
+
+export type MediaKind = "TEXT" | "IMAGE" | "VIDEO" | "AUDIO";
+
+export interface MediaAsset {
+  id: string;
+  kind: MediaKind;
+  url?: string | null;
+  mimeType?: string | null;
+  alt: Localized;
+  text?: Localized;
+}
+
 export interface ExamOption {
   id: string;
   ord: number;
@@ -23,11 +36,14 @@ export interface ExamOption {
 export interface ExamQuestion {
   id: string;
   kind: QuestionKind;
+  type: QuestionType;
   moduleCode: string;
   submoduleCode: string;
   text: Localized;
   explanation: Localized;
   options: ExamOption[];
+  media: MediaAsset[];
+  points?: number;
 }
 
 export interface LanguageSettings {
@@ -40,10 +56,18 @@ export interface LanguageSettings {
 export interface ExamResult {
   correct: number;
   total: number;
+  earned: number;
+  points: number;
   passed: boolean;
-  byModule: Record<string, { correct: number; total: number }>;
-  bySubmodule: Record<string, { correct: number; total: number }>;
-  answers: { questionId: string; optionId: string | null; isCorrect: boolean }[];
+  byModule: Record<string, { correct: number; total: number; earned: number; points: number }>;
+  bySubmodule: Record<string, { correct: number; total: number; earned: number; points: number }>;
+  answers: {
+    questionId: string;
+    optionIds: string[];
+    isCorrect: boolean;
+    points: number;
+    weight: number;
+  }[];
 }
 
 export interface ProgressState {

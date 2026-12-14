@@ -27,7 +27,7 @@ export const EXAM_TEMPLATE = [
 
 export const EXAM_QUESTION_COUNT = 40;
 export const EXAM_DURATION_SEC = 45 * 60;
-export const PASS_MARK = 32;
+export const PASS_RATIO = 0.8;
 
 export interface BuildExamOptions {
   seed?: number;
@@ -80,36 +80,83 @@ export function buildExam(
   return shuffle(picked, rng).slice(0, length);
 }
 
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function questionWeight(question: ExamQuestion): number {
+  return question.points ?? 1;
+}
+
+/** Exact-set match: every correct option and no other option. */
+export function gradeAnswer(
+  question: { options: readonly { id: string; isCorrect: boolean }[] },
+  optionIds: readonly string[],
+): boolean {
+  const selected = [...new Set(optionIds)];
+  const correctIds = question.options
+    .filter((option) => option.isCorrect)
+    .map((option) => option.id);
+  return (
+    selected.length > 0 &&
+    selected.length === correctIds.length &&
+    selected.every((id) => correctIds.includes(id))
+  );
+}
+
 export function scoreExam(
   questions: readonly ExamQuestion[],
-  answers: Readonly<Record<string, string | null | undefined>>,
+  answers: Readonly<Record<string, readonly string[] | undefined>>,
 ): ExamResult {
-  const byModule: Record<string, { correct: number; total: number }> = {};
-  const bySubmodule: Record<string, { correct: number; total: number }> = {};
+  const byModule: ExamResult["byModule"] = {};
+  const bySubmodule: ExamResult["bySubmodule"] = {};
   const detail: ExamResult["answers"] = [];
   let correct = 0;
+  let earned = 0;
+  let points = 0;
 
   for (const q of questions) {
-    const optionId = answers[q.id] ?? null;
-    const isCorrect = optionId != null && q.options.some((o) => o.id === optionId && o.isCorrect);
-    if (isCorrect) correct++;
+    const optionIds = [...new Set(answers[q.id] ?? [])];
+    const isCorrect = gradeAnswer(q, optionIds);
+    const weight = questionWeight(q);
+
+    if (isCorrect) {
+      correct++;
+      earned += weight;
+    }
+    points += weight;
 
     for (const [bucket, key] of [
       [byModule, q.moduleCode],
       [bySubmodule, q.submoduleCode],
     ] as const) {
-      bucket[key] ??= { correct: 0, total: 0 };
+      bucket[key] ??= { correct: 0, total: 0, earned: 0, points: 0 };
       bucket[key].total++;
-      if (isCorrect) bucket[key].correct++;
+      bucket[key].points += weight;
+      if (isCorrect) {
+        bucket[key].correct++;
+        bucket[key].earned += weight;
+      }
     }
 
-    detail.push({ questionId: q.id, optionId, isCorrect });
+    detail.push({
+      questionId: q.id,
+      optionIds,
+      isCorrect,
+      points: isCorrect ? weight : 0,
+      weight,
+    });
   }
+
+  const earnedPoints = round2(earned);
+  const maxPoints = round2(points);
 
   return {
     correct,
     total: questions.length,
-    passed: correct >= PASS_MARK,
+    earned: earnedPoints,
+    points: maxPoints,
+    passed: maxPoints > 0 && earnedPoints + 1e-9 >= PASS_RATIO * maxPoints,
     byModule,
     bySubmodule,
     answers: detail,

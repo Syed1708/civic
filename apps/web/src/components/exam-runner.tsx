@@ -18,6 +18,7 @@ import {
 } from "@civic/core";
 import type { ExamSession } from "@civic/core";
 import { Bilingual } from "@/components/bilingual";
+import { QuestionMedia } from "@/components/question-media";
 import { Progress } from "@/components/ui/progress";
 import { cn, formatClock } from "@/lib/utils";
 
@@ -40,12 +41,14 @@ export function ExamRunner({
   const [now, setNow] = useState(() => Date.now());
   const [submitting, setSubmitting] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);
+  const [pending, setPending] = useState<string[]>([]);
   const questionStart = useRef(Date.now());
   const submitted = useRef(false);
 
   const byId = useMemo(() => new Map(questions.map((q) => [q.id, q])), [questions]);
   const activeId = currentQuestionId(session);
   const question = activeId ? byId.get(activeId) : undefined;
+  const isMulti = question?.type === "MULTIPLE_CHOICE";
   const progressInfo = sessionProgress(session);
   const left = remainingMs(session, now);
   const finished = session.finishedAt !== null;
@@ -63,7 +66,7 @@ export function ExamRunner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [left, finished]);
 
-  async function submit(answers: Record<string, string | null>) {
+  async function submit(answers: Record<string, string[]>) {
     if (submitted.current) return;
     submitted.current = true;
     setSubmitting(true);
@@ -86,19 +89,32 @@ export function ExamRunner({
     }
   }
 
-  function choose(optionId: string) {
+  function choose(optionIds: string[]) {
     if (finished) return;
-    const next = advance(answerCurrent(session, optionId), Date.now());
+    const next = advance(answerCurrent(session, optionIds), Date.now());
     questionStart.current = Date.now();
+    setPending([]);
     setSession(next);
 
     if (next.finishedAt) void submit(sessionAnswerMap(next));
+  }
+
+  function toggleOption(optionId: string) {
+    if (finished) return;
+    if (!isMulti) {
+      choose([optionId]);
+      return;
+    }
+    setPending((prev) =>
+      prev.includes(optionId) ? prev.filter((id) => id !== optionId) : [...prev, optionId],
+    );
   }
 
   function skip() {
     if (!canSkip(session)) return;
     const next = advance(skipCurrent(session), Date.now());
     questionStart.current = Date.now();
+    setPending([]);
     setSession(next);
   }
 
@@ -164,6 +180,11 @@ export function ExamRunner({
               <span className="text-[10px] font-bold uppercase tracking-wide text-muted">
                 {question.kind === "SITUATION" ? "Situation" : "Connaissance"}
               </span>
+              {isMulti ? (
+                <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">
+                  Choix multiples
+                </span>
+              ) : null}
             </div>
             <Bilingual
               text={question.text}
@@ -172,29 +193,43 @@ export function ExamRunner({
               showTranslation={settings.showTranslation}
               size="lg"
             />
+            <QuestionMedia media={question.media} lang={settings.questionLanguage} />
           </div>
 
           <ul className="grid gap-2.5 p-4">
-            {question.options.map((option) => (
-              <li key={option.id}>
-                <button
-                  type="button"
-                  onClick={() => choose(option.id)}
-                  className="flex w-full items-start gap-3 rounded-xl border border-line bg-white px-4 py-3 text-left transition-all hover:border-brand-300 hover:bg-brand-50/40 active:scale-[0.995]"
-                >
-                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border border-stone-300 text-[11px] font-bold text-muted">
-                    {String.fromCharCode(96 + option.ord)}
-                  </span>
-                  <Bilingual
-                    text={option.text}
-                    lang={settings.questionLanguage}
-                    showFrench={settings.showFrench}
-                    showTranslation={settings.showTranslation}
-                    size="sm"
-                  />
-                </button>
-              </li>
-            ))}
+            {question.options.map((option) => {
+              const picked = pending.includes(option.id);
+              return (
+                <li key={option.id}>
+                  <button
+                    type="button"
+                    onClick={() => toggleOption(option.id)}
+                    className={cn(
+                      "flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-all hover:border-brand-300 hover:bg-brand-50/40 active:scale-[0.995]",
+                      picked ? "border-brand-400 bg-brand-50" : "border-line bg-white",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border text-[11px] font-bold",
+                        picked
+                          ? "border-brand-500 bg-brand-500 text-white"
+                          : "border-stone-300 text-muted",
+                      )}
+                    >
+                      {String.fromCharCode(96 + option.ord)}
+                    </span>
+                    <Bilingual
+                      text={option.text}
+                      lang={settings.questionLanguage}
+                      showFrench={settings.showFrench}
+                      showTranslation={settings.showTranslation}
+                      size="sm"
+                    />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
@@ -207,9 +242,22 @@ export function ExamRunner({
               <FastForward className="size-3.5" />
               Passer
             </button>
-            <p className="hidden text-[11px] text-muted sm:block">
-              Une réponse validée ne peut plus être modifiée.
-            </p>
+
+            {isMulti ? (
+              <button
+                type="button"
+                onClick={() => choose(pending)}
+                disabled={pending.length === 0}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Valider
+                <ChevronRight className="size-4" />
+              </button>
+            ) : (
+              <p className="hidden text-[11px] text-muted sm:block">
+                Une réponse validée ne peut plus être modifiée.
+              </p>
+            )}
           </div>
         </div>
       ) : null}

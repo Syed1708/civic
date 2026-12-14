@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 type UploadKind = "image" | "video" | "audio";
@@ -72,6 +72,15 @@ export function resolveUploadPath(segments: string[]): string | null {
   const file = path.resolve(root, kind, name);
   if (!file.startsWith(`${root}${path.sep}`)) return null;
   return file;
+}
+
+/** Delete an internal upload by its `/api/media/<kind>/<name>` URL. External URLs are ignored. */
+export async function deleteUploadByUrl(url: string): Promise<void> {
+  const match = /^\/api\/media\/([^/]+)\/([^/?#]+)$/.exec(url);
+  if (!match) return;
+  const file = resolveUploadPath([match[1], match[2]]);
+  if (!file) return;
+  await unlink(file).catch(() => {});
 }
 
 export function mimeForFile(fileName: string): string {
