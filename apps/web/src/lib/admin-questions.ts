@@ -334,6 +334,13 @@ export async function deleteQuestion(id: string) {
     );
   }
 
+  const usedInMockTest = await prisma.mockTestQuestion.count({ where: { questionId: id } });
+  if (usedInMockTest > 0) {
+    throw new Error(
+      "Cette question fait partie d'un examen blanc — régénérez ou supprimez l'examen blanc avant de la supprimer.",
+    );
+  }
+
   const beforeGroup = await prisma.question.findUnique({
     where: { id },
     select: { groupId: true },

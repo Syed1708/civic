@@ -144,6 +144,7 @@ function toExamQuestion(row: {
   id: string;
   kind: "KNOWLEDGE" | "SITUATION";
   type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE";
+  points: number;
   textFr: string;
   textBn: string | null;
   textEn: string | null;
@@ -190,6 +191,7 @@ function toExamQuestion(row: {
     id: row.id,
     kind: row.kind,
     type: row.type,
+    points: row.points,
     moduleCode: sub?.module.code ?? "",
     submoduleCode: sub?.code ?? "",
     text: {
@@ -280,6 +282,15 @@ export async function getQuestionsForModule(moduleCode: string): Promise<ExamQue
     include: questionInclude,
   });
   return rows.map(toExamQuestion);
+}
+
+export async function getMockTestQuestions(mockTestId: string): Promise<ExamQuestion[]> {
+  const rows = await prisma.mockTestQuestion.findMany({
+    where: { mockTestId, question: { status: "PUBLISHED" } },
+    orderBy: { position: "asc" },
+    include: { question: { include: questionInclude } },
+  });
+  return rows.map((row) => toExamQuestion(row.question));
 }
 
 export async function getLandingCounts() {

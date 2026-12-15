@@ -96,7 +96,15 @@ export default async function ProgressPage() {
                     {formatRelative(attempt.startedAt, dateLocale)}
                   </span>
                 </div>
-                <Badge tone={attempt.passed ? "ok" : attempt.score >= 24 ? "brand" : "bad"}>
+                <Badge
+                  tone={
+                    attempt.passed
+                      ? "ok"
+                      : attempt.total > 0 && attempt.score / attempt.total >= 0.6
+                        ? "brand"
+                        : "bad"
+                  }
+                >
                   {attempt.score}/{attempt.total}
                 </Badge>
               </li>

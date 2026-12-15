@@ -14,7 +14,6 @@ import {
   remainingMs,
   sessionAnswerMap,
   sessionProgress,
-  EXAM_DURATION_SEC,
 } from "@civic/core";
 import type { ExamSession } from "@civic/core";
 import { Bilingual } from "@/components/bilingual";
@@ -26,16 +25,20 @@ export function ExamRunner({
   questions,
   lang,
   settings,
+  mockTestId,
+  durationSec,
 }: {
   questions: ExamQuestion[];
   lang: Lang;
   settings: LanguageSettings;
+  mockTestId: string;
+  durationSec: number;
 }) {
   const router = useRouter();
   const [session, setSession] = useState<ExamSession>(() =>
     createSession(
       questions.map((q) => q.id),
-      { durationSec: EXAM_DURATION_SEC },
+      { durationSec },
     ),
   );
   const [now, setNow] = useState(() => Date.now());
@@ -75,7 +78,7 @@ export function ExamRunner({
       const response = await fetch("/api/exam/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ questionIds: questions.map((q) => q.id), answers }),
+        body: JSON.stringify({ mockTestId, answers }),
       });
       const data = await response.json();
       if (data.attemptId) {

@@ -116,6 +116,48 @@ model ExamType {
 
   modules   ModuleExamType[]
   attempts  Attempt[]
+  config    ExamConfig?
+}
+
+model ExamConfig {
+  id            String   @id @default(cuid())
+  examTypeId    String   @unique
+  questionCount Int      @default(40)
+  durationSec   Int      @default(2700)
+  passRatio     Float    @default(0.8)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  examType  ExamType   @relation(fields: [examTypeId], references: [id], onDelete: Cascade)
+  mockTests MockTest[]
+}
+
+model MockTest {
+  id           String   @id @default(cuid())
+  examConfigId String
+  order        Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  examConfig ExamConfig         @relation(fields: [examConfigId], references: [id], onDelete: Cascade)
+  questions  MockTestQuestion[]
+  attempts   Attempt[]
+
+  @@index([examConfigId, order])
+}
+
+model MockTestQuestion {
+  mockTestId String
+  questionId String
+  position   Int
+
+  mockTest MockTest @relation(fields: [mockTestId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([mockTestId, questionId])
+  @@index([mockTestId, position])
 }
 
 enum ExamCode {
@@ -230,6 +272,7 @@ model Question {
   reports    Report[]
   attemptQuestions AttemptQuestion[]
   media      QuestionMedia[]
+  mockTestQuestions MockTestQuestion[]
 
   @@index([status, kind])
   @@index([groupId])
@@ -348,6 +391,7 @@ model Attempt {
   id          String      @id @default(cuid())
   userId      String?
   examTypeId  String
+  mockTestId  String?
   mode        AttemptMode
   startedAt   DateTime    @default(now())
   finishedAt  DateTime?
@@ -359,10 +403,12 @@ model Attempt {
 
   user     User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
   examType ExamType    @relation(fields: [examTypeId], references: [id])
+  mockTest MockTest?   @relation(fields: [mockTestId], references: [id], onDelete: SetNull)
   questions AttemptQuestion[]
   answers  AttemptAnswer[]
 
   @@index([userId, startedAt])
+  @@index([mockTestId])
 }
 
 enum AttemptMode {

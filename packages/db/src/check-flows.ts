@@ -31,172 +31,511 @@ const results = [];
 const check = (name, ok, extra = "") =>
   results.push(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? ` — ${extra}` : ""}`);
 
-async function main() {
-  // Sign up a fresh learner.
-  const email = `exam${Date.now()}@example.com`;
-  await req("/api/auth/sign-up/email", {
-    method: "POST",
-    body: JSON.stringify({ name: "Exam Tester", email, password: "password1234" }),
+async function publishedQuestionData(mockTestId: string) {
+  const links = await prisma.mockTestQuestion.findMany({
+    where: { mockTestId },
+    orderBy: { position: "asc" },
+    include: { question: { include: { options: true } } },
   });
-
-  // Pull a real set of 40 questions straight from the database.
-  const rows = await prisma.question.findMany({
-    where: { status: "PUBLISHED" },
-    take: 40,
-    include: { options: true },
-  });
-  const questionIds = rows.map((r) => r.id);
-  const correctAnswers = Object.fromEntries(
-    rows.map((r) => {
-      const id = r.options.find((o) => o.isCorrect)?.id;
-      return [r.id, id ? [id] : []];
+  const questions = links
+    .map((link) => link.question)
+    .filter((question) => question.status === "PUBLISHED");
+  const correct = Object.fromEntries(
+    questions.map((question) => [
+      question.id,
+      question.options.filter((option) => option.isCorrect).map((option) => option.id),
+    ]),
+  );
+  const wrong = Object.fromEntries(
+    questions.map((question) => {
+      const option = question.options.find((item) => !item.isCorrect);
+      return [question.id, option ? [option.id] : []];
     }),
   );
+  return { questions, correct, wrong };
+}
 
-  // All correct -> 40/40 pass.
-  const good = await req("/api/exam/submit", {
-    method: "POST",
-    body: JSON.stringify({ questionIds, answers: correctAnswers }),
-  });
-  const goodBody = await good.json();
-  check("full exam accepted", good.status === 200, good.status);
-  check("all-correct total is 40", goodBody.total === 40, `total=${goodBody.total}`);
-  check("all-correct scores 40", goodBody.correct === 40, `correct=${goodBody.correct}`);
-  check("40/40 passes", goodBody.passed === true);
+function round2(value: number) {
+  return Math.round(value * 100) / 100;
+}
 
-  // All wrong -> 0/40 fail.
-  const wrongAnswers = Object.fromEntries(
-    rows.map((r) => {
-      const id = r.options.find((o) => !o.isCorrect)?.id;
-      return [r.id, id ? [id] : []];
-    }),
-  );
-  const bad = await req("/api/exam/submit", {
-    method: "POST",
-    body: JSON.stringify({ questionIds, answers: wrongAnswers }),
-  });
-  const badBody = await bad.json();
-  check("all-wrong scores 0", badBody.correct === 0, `correct=${badBody.correct}`);
-  check("all-wrong fails", badBody.passed === false);
+function totalPoints(questions: { points: number }[]) {
+  return round2(questions.reduce((sum, question) => sum + question.points, 0));
+}
 
-  // 31 correct + 9 wrong must fail; 32 correct must pass.
-  const ids31 = questionIds.slice(0, 31);
-  const a31 = Object.fromEntries(ids31.map((id) => [id, correctAnswers[id]]));
-  const r31 = await (await req("/api/exam/submit", {
-    method: "POST",
-    body: JSON.stringify({ questionIds, answers: a31 }),
-  })).json();
-  check("31/40 fails at the boundary", r31.correct === 31 && r31.passed === false, `correct=${r31.correct}`);
+function passBoundary(
+  questions: { id: string; points: number }[],
+  correct: Record<string, string[]>,
+  passRatio: number,
+) {
+  const maxPoints = totalPoints(questions);
+  const threshold = passRatio * maxPoints;
+  const chosen: { id: string; points: number }[] = [];
+  let sum = 0;
 
-  const ids32 = questionIds.slice(0, 32);
-  const a32 = Object.fromEntries(ids32.map((id) => [id, correctAnswers[id]]));
-  const r32 = await (await req("/api/exam/submit", {
-    method: "POST",
-    body: JSON.stringify({ questionIds, answers: a32 }),
-  })).json();
-  check("32/40 passes at the boundary", r32.correct === 32 && r32.passed === true, `correct=${r32.correct}`);
-
-  // Progress was recorded by those submissions.
-  const progressCount = await prisma.progress.count({
-    where: { user: { email } },
-  });
-  check("progress rows written", progressCount > 0, `rows=${progressCount}`);
-
-  // Dashboard reflects the attempts.
-  const dash = await (await req("/dashboard")).text();
-  check("dashboard shows a score badge", /\d+\/40/.test(dash));
-
-  // Admin gate: promote then reach the panel.
-  await prisma.user.update({ where: { email }, data: { role: "ADMIN" } });
-  const admin = await req("/admin");
-  check("admin reachable for ADMIN role", admin.status === 200, `status=${admin.status}`);
-  const adminHtml = await admin.text();
-  const hasAdminHeading =
-    adminHtml.includes("প্রশ্ন") || adminHtml.includes("Questions") || adminHtml.includes("Questions".toLowerCase());
-  check("admin lists questions", hasAdminHeading, `len=${adminHtml.length}`);
-
-  const newQ = await req("/admin/questions/new");
-  check("question editor loads", newQ.status === 200, `status=${newQ.status}`);
-  const editorHtml = await newQ.text();
-  check(
-    "editor offers another part",
-    editorHtml.includes("Ajouter une autre partie"),
-    `len=${editorHtml.length}`,
-  );
-  check(
-    "editor offers a content type",
-    editorHtml.includes("Type de contenu"),
-    `len=${editorHtml.length}`,
-  );
-
-  // Create a question through the admin API.
-  const submodule = await prisma.submodule.findFirst({ where: { code: "histoire" } });
-  const created = await req("/api/admin/questions", {
-    method: "POST",
-    body: JSON.stringify({
-      kind: "KNOWLEDGE",
-      status: "PUBLISHED",
-      submoduleId: submodule.id,
-      text: { fr: "Test — quelle est la capitale de la France ?", bn: "পরীক্ষা প্রশ্ন", en: "Test question", ar: "سؤال اختبار", ps: "" },
-      explanation: { fr: "Paris.", bn: "প্যারি।", en: "Paris.", ar: "باريس.", ps: "" },
-      options: [
-        { isCorrect: true, text: { fr: "Paris", bn: "প্যারি", en: "Paris", ar: "باريس", ps: "" } },
-        { isCorrect: false, text: { fr: "Lyon", bn: "লিওঁ", en: "Lyon", ar: "ليون", ps: "" } },
-        { isCorrect: false, text: { fr: "Nice", bn: "নিস", en: "Nice", ar: "نيس", ps: "" } },
-        { isCorrect: false, text: { fr: "Lille", bn: "লিল", en: "Lille", ar: "ليل", ps: "" } },
-      ],
-    }),
-  });
-  const createdBody = await created.json();
-  check("admin can create a question", created.status === 200 && Boolean(createdBody.id), JSON.stringify(createdBody).slice(0, 100));
-
-  // Validation rejects two correct answers.
-  const invalid = await req("/api/admin/questions", {
-    method: "POST",
-    body: JSON.stringify({
-      submoduleId: submodule.id,
-      text: { fr: "Invalid" },
-      options: [
-        { isCorrect: true, text: { fr: "A" } },
-        { isCorrect: true, text: { fr: "B" } },
-        { isCorrect: false, text: { fr: "C" } },
-        { isCorrect: false, text: { fr: "D" } },
-      ],
-    }),
-  });
-  check("admin rejects two correct answers", invalid.status === 422, `status=${invalid.status}`);
-
-  // Three options are allowed: the editor supports 2+ answers.
-  const threeOptions = await req("/api/admin/questions", {
-    method: "POST",
-    body: JSON.stringify({
-      submoduleId: submodule.id,
-      text: { fr: "Only three" },
-      options: [
-        { isCorrect: true, text: { fr: "A" } },
-        { isCorrect: false, text: { fr: "B" } },
-        { isCorrect: false, text: { fr: "C" } },
-      ],
-    }),
-  });
-  const threeOptionsBody = await threeOptions.json();
-  check("admin accepts three options", threeOptions.status === 200, `status=${threeOptions.status}`);
-  if (threeOptionsBody.id) {
-    await prisma.question.delete({ where: { id: threeOptionsBody.id } });
+  for (const question of questions) {
+    if (sum + 1e-9 >= threshold) break;
+    chosen.push(question);
+    sum = round2(sum + question.points);
   }
 
-  // A learner cannot create questions.
-  await prisma.user.update({ where: { email }, data: { role: "LEARNER" } });
-  const forbidden = await req("/api/admin/questions", {
-    method: "POST",
-    body: JSON.stringify({ submoduleId: submodule.id, text: { fr: "x" }, options: [] }),
-  });
-  check("learner cannot create questions", forbidden.status === 403, `status=${forbidden.status}`);
+  const failing = chosen.slice(0, -1);
+  return {
+    maxPoints,
+    passAnswers: Object.fromEntries(chosen.map((question) => [question.id, correct[question.id]])),
+    failAnswers: Object.fromEntries(
+      failing.map((question) => [question.id, correct[question.id]]),
+    ),
+    passCount: chosen.length,
+    failCount: failing.length,
+    passPoints: totalPoints(chosen),
+    failPoints: totalPoints(failing),
+  };
+}
 
-  // Clean up the throwaway question and user.
-  if (createdBody.id) await prisma.question.delete({ where: { id: createdBody.id } });
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (user) await prisma.user.delete({ where: { id: user.id } });
+async function main() {
+  const email = `exam${Date.now()}@example.com`;
+  const createdMockTestIds: string[] = [];
+  let createdQuestionId: string | undefined;
+
+  try {
+    // Sign up a fresh learner.
+    await req("/api/auth/sign-up/email", {
+      method: "POST",
+      body: JSON.stringify({ name: "Exam Tester", email, password: "password1234" }),
+    });
+
+    const natExamType = await prisma.examType.findUnique({
+      where: { code: "NAT" },
+      include: { config: true },
+    });
+    const cspExamType = await prisma.examType.findUnique({
+      where: { code: "CSP" },
+      include: { config: true },
+    });
+    if (!natExamType?.config) throw new Error("NAT ExamConfig missing — run npm run db:seed.");
+    if (!cspExamType?.config) throw new Error("CSP ExamConfig missing — run npm run db:seed.");
+    const natConfig = natExamType.config;
+    const cspConfig = cspExamType.config;
+
+    // Promote to ADMIN to manage the catalog through the admin API.
+    await prisma.user.update({ where: { email }, data: { role: "ADMIN" } });
+
+    const admin = await req("/admin");
+    check("admin reachable for ADMIN role", admin.status === 200, `status=${admin.status}`);
+    const adminHtml = await admin.text();
+    const hasAdminHeading =
+      adminHtml.includes("প্রশ্ন") || adminHtml.includes("Questions") || adminHtml.includes("Questions".toLowerCase());
+    check("admin lists questions", hasAdminHeading, `len=${adminHtml.length}`);
+
+    const mockTestsPage = await req("/admin/mock-tests");
+    check("admin mock tests page loads", mockTestsPage.status === 200, `status=${mockTestsPage.status}`);
+
+    // Generate NAT and CSP catalogs through the admin API.
+    const generateNat = await req("/api/admin/mock-tests/items", {
+      method: "POST",
+      body: JSON.stringify({ examTypeId: natExamType.id, count: 3 }),
+    });
+    const generateNatBody = await generateNat.json();
+    const natIds: string[] = Array.isArray(generateNatBody.ids) ? generateNatBody.ids : [];
+    createdMockTestIds.push(...natIds);
+    check(
+      "admin generates NAT mock tests",
+      generateNat.status === 200 && natIds.length === 3,
+      `status=${generateNat.status} ids=${natIds.length}`,
+    );
+
+    const generateCsp = await req("/api/admin/mock-tests/items", {
+      method: "POST",
+      body: JSON.stringify({ examTypeId: cspExamType.id, count: 2 }),
+    });
+    const generateCspBody = await generateCsp.json();
+    const cspIds: string[] = Array.isArray(generateCspBody.ids) ? generateCspBody.ids : [];
+    createdMockTestIds.push(...cspIds);
+    check(
+      "admin generates CSP mock tests",
+      generateCsp.status === 200 && cspIds.length === 2,
+      `status=${generateCsp.status} ids=${cspIds.length}`,
+    );
+
+    const natPrimary = natIds[0];
+    const natRegen = natIds[1];
+    const natInactive = natIds[2];
+    const cspKeep = cspIds[1];
+    const cspDelete = cspIds[0];
+
+    const generatedNatCount = natPrimary
+      ? await prisma.mockTestQuestion.count({ where: { mockTestId: natPrimary } })
+      : 0;
+    check(
+      `generated NAT test has ${natConfig.questionCount} questions`,
+      generatedNatCount === natConfig.questionCount,
+      `count=${generatedNatCount}`,
+    );
+
+    const natPrimaryRow = natPrimary
+      ? await prisma.mockTest.findUnique({ where: { id: natPrimary }, select: { order: true } })
+      : null;
+    const catalogPage = await req(`/admin/mock-tests/${natExamType.id}`);
+    const catalogHtml = await catalogPage.text();
+    check("mock test catalog page loads", catalogPage.status === 200, `status=${catalogPage.status}`);
+    const primaryNumber = (natPrimaryRow?.order ?? 0) + 1;
+    check(
+      "catalog page lists numbered tests",
+      catalogHtml.includes("Catalogue des examens blancs") &&
+        new RegExp(`Examen blanc #(?:<!-- -->)?${primaryNumber}`).test(catalogHtml),
+    );
+
+    // Toggle NAT #3 inactive, regenerate NAT #2, reorder CSP, delete CSP #1.
+    const toggle = await req(`/api/admin/mock-tests/items/${natInactive}`, {
+      method: "PATCH",
+      body: JSON.stringify({ isActive: false }),
+    });
+    check("admin can deactivate a mock test", toggle.status === 200, `status=${toggle.status}`);
+
+    const regen = await req(`/api/admin/mock-tests/items/${natRegen}/regenerate`, {
+      method: "POST",
+    });
+    const regenCount = await prisma.mockTestQuestion.count({ where: { mockTestId: natRegen } });
+    check(
+      "admin can regenerate a mock test",
+      regen.status === 200 && regenCount === natConfig.questionCount,
+      `status=${regen.status} count=${regenCount}`,
+    );
+
+    const reorder = await req("/api/admin/mock-tests/items/reorder", {
+      method: "POST",
+      body: JSON.stringify({ id: cspKeep, direction: "up" }),
+    });
+    const reorderBody = await reorder.json();
+    check(
+      "admin can reorder mock tests",
+      reorder.status === 200 && reorderBody.moved === true,
+      `status=${reorder.status} moved=${reorderBody.moved}`,
+    );
+
+    const del = await req(`/api/admin/mock-tests/items/${cspDelete}`, { method: "DELETE" });
+    const cspKeepAfter = await prisma.mockTest.findUnique({
+      where: { id: cspKeep },
+      select: { order: true },
+    });
+    check("admin can delete a mock test", del.status === 200, `status=${del.status}`);
+    check("deleting a mock test renumbers the rest", cspKeepAfter?.order === 0, `order=${cspKeepAfter?.order}`);
+
+    const patchConfig = await req(`/api/admin/mock-tests/${natExamType.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        questionCount: natConfig.questionCount,
+        durationMin: Math.round(natConfig.durationSec / 60),
+        passPercent: Math.round(natConfig.passRatio * 100),
+        isActive: natConfig.isActive,
+      }),
+    });
+    check("admin can update mock test config", patchConfig.status === 200, `status=${patchConfig.status}`);
+
+    // Demote to learner and verify the catalog + fixed-set submissions.
+    await prisma.user.update({ where: { email }, data: { role: "LEARNER" } });
+
+    const picker = await req("/exam");
+    const pickerHtml = await picker.text();
+    check("mock test picker loads", picker.status === 200, `status=${picker.status}`);
+    check(
+      "picker lists active mock tests",
+      pickerHtml.includes(`/exam/start/${natPrimary}`) &&
+        pickerHtml.includes(`/exam/start/${cspKeep}`),
+    );
+    check(
+      "picker hides inactive and deleted mock tests",
+      !pickerHtml.includes(`/exam/start/${natInactive}`) &&
+        !pickerHtml.includes(`/exam/start/${cspDelete}`),
+    );
+
+    const startPage = await req(`/exam/start/${natPrimary}`);
+    check("mock test starts", startPage.status === 200, `status=${startPage.status}`);
+    const inactiveStart = await req(`/exam/start/${natInactive}`);
+    check("inactive mock test is rejected", inactiveStart.status === 404, `status=${inactiveStart.status}`);
+    const unknownStart = await req("/exam/start/UNKNOWN");
+    check("unknown mock test is rejected", unknownStart.status === 404, `status=${unknownStart.status}`);
+
+    const natData = await publishedQuestionData(natPrimary);
+    const natQuestionCount = natConfig.questionCount;
+    const natBoundary = passBoundary(
+      natData.questions,
+      natData.correct,
+      natConfig.passRatio,
+    );
+    check(
+      `NAT mock test exposes ${natQuestionCount} questions`,
+      natData.questions.length === natQuestionCount,
+      `count=${natData.questions.length}`,
+    );
+
+    const missingId = await req("/api/exam/submit", {
+      method: "POST",
+      body: JSON.stringify({ answers: natData.correct }),
+    });
+    check("submit requires a mock test", missingId.status === 400, `status=${missingId.status}`);
+
+    const invalidId = await req("/api/exam/submit", {
+      method: "POST",
+      body: JSON.stringify({ mockTestId: "does-not-exist", answers: {} }),
+    });
+    check("submit rejects an invalid mock test", invalidId.status === 400, `status=${invalidId.status}`);
+
+    const good = await req("/api/exam/submit", {
+      method: "POST",
+      body: JSON.stringify({ mockTestId: natPrimary, answers: natData.correct }),
+    });
+    const goodBody = await good.json();
+    check("full mock test accepted", good.status === 200, good.status);
+    check(
+      `all-correct total is ${natBoundary.maxPoints}`,
+      goodBody.total === natBoundary.maxPoints,
+      `total=${goodBody.total}`,
+    );
+    check(
+      `all-correct scores ${natQuestionCount}`,
+      goodBody.correct === natQuestionCount,
+      `correct=${goodBody.correct}`,
+    );
+    check(`${natQuestionCount}/${natQuestionCount} passes`, goodBody.passed === true);
+
+    const bad = await req("/api/exam/submit", {
+      method: "POST",
+      body: JSON.stringify({ mockTestId: natPrimary, answers: natData.wrong }),
+    });
+    const badBody = await bad.json();
+    check("all-wrong scores 0", badBody.correct === 0, `correct=${badBody.correct}`);
+    check("all-wrong fails", badBody.passed === false);
+
+    const rFail = await (await req("/api/exam/submit", {
+      method: "POST",
+      body: JSON.stringify({ mockTestId: natPrimary, answers: natBoundary.failAnswers }),
+    })).json();
+    check(
+      `${natBoundary.failCount} questions (${natBoundary.failPoints}/${natBoundary.maxPoints} pts) fails at the boundary`,
+      rFail.correct === natBoundary.failCount && rFail.passed === false,
+      `correct=${rFail.correct}`,
+    );
+
+    const rPass = await (await req("/api/exam/submit", {
+      method: "POST",
+      body: JSON.stringify({ mockTestId: natPrimary, answers: natBoundary.passAnswers }),
+    })).json();
+    check(
+      `${natBoundary.passCount} questions (${natBoundary.passPoints}/${natBoundary.maxPoints} pts) passes at the boundary`,
+      rPass.correct === natBoundary.passCount && rPass.passed === true,
+      `correct=${rPass.correct}`,
+    );
+
+    const retake = await req("/api/exam/submit", {
+      method: "POST",
+      body: JSON.stringify({ mockTestId: natPrimary, answers: natData.correct }),
+    });
+    const retakeBody = await retake.json();
+    check(
+      "mock test can be retaken",
+      retake.status === 200 && retakeBody.passed === true,
+      `status=${retake.status}`,
+    );
+
+    const natAttempt = await prisma.attempt.findFirst({
+      where: { user: { email }, mockTestId: natPrimary },
+      orderBy: { startedAt: "desc" },
+    });
+    const natSnapshot = (natAttempt?.config ?? {}) as {
+      mockTestId?: string;
+      mockTestNumber?: number;
+      examTypeCode?: string;
+      questionCount?: number;
+      durationSec?: number;
+      passRatio?: number;
+    };
+    check(
+      "NAT attempt stores mock test and config snapshot",
+      natAttempt?.examTypeId === natExamType.id &&
+        natAttempt?.mockTestId === natPrimary &&
+        natSnapshot.mockTestId === natPrimary &&
+        natSnapshot.mockTestNumber === (natPrimaryRow?.order ?? 0) + 1 &&
+        natSnapshot.examTypeCode === "NAT" &&
+        natSnapshot.questionCount === natConfig.questionCount &&
+        natSnapshot.durationSec === natConfig.durationSec &&
+        natSnapshot.passRatio === natConfig.passRatio,
+      JSON.stringify(natSnapshot),
+    );
+
+    // CSP mock test: its own config and fixed set.
+    const cspData = await publishedQuestionData(cspKeep);
+    const cspQuestionCount = cspConfig.questionCount;
+    const cspBoundary = passBoundary(
+      cspData.questions,
+      cspData.correct,
+      cspConfig.passRatio,
+    );
+    check(
+      `CSP mock test exposes ${cspQuestionCount} questions`,
+      cspData.questions.length === cspQuestionCount,
+      `count=${cspData.questions.length}`,
+    );
+
+    const cspGood = await req("/api/exam/submit", {
+      method: "POST",
+      body: JSON.stringify({ mockTestId: cspKeep, answers: cspData.correct }),
+    });
+    const cspGoodBody = await cspGood.json();
+    check("CSP mock test accepted", cspGood.status === 200, `status=${cspGood.status}`);
+    check(
+      `CSP all-correct scores ${cspQuestionCount}`,
+      cspGoodBody.total === cspBoundary.maxPoints &&
+        cspGoodBody.correct === cspQuestionCount,
+      `total=${cspGoodBody.total} correct=${cspGoodBody.correct}`,
+    );
+    check(`CSP ${cspQuestionCount}/${cspQuestionCount} passes`, cspGoodBody.passed === true);
+
+    const cspFail = await (await req("/api/exam/submit", {
+      method: "POST",
+      body: JSON.stringify({ mockTestId: cspKeep, answers: cspBoundary.failAnswers }),
+    })).json();
+    check(
+      `CSP ${cspBoundary.failCount} questions (${cspBoundary.failPoints}/${cspBoundary.maxPoints} pts) fails at the boundary`,
+      cspFail.correct === cspBoundary.failCount && cspFail.passed === false,
+      `correct=${cspFail.correct}`,
+    );
+
+    const cspAttempt = await prisma.attempt.findFirst({
+      where: { user: { email }, mockTestId: cspKeep },
+      orderBy: { startedAt: "desc" },
+    });
+    const cspSnapshot = (cspAttempt?.config ?? {}) as {
+      mockTestId?: string;
+      mockTestNumber?: number;
+      examTypeCode?: string;
+      questionCount?: number;
+      durationSec?: number;
+      passRatio?: number;
+    };
+    check(
+      "CSP attempt stores mock test and config snapshot",
+      cspAttempt?.examTypeId === cspExamType.id &&
+        cspAttempt?.mockTestId === cspKeep &&
+        cspSnapshot.mockTestId === cspKeep &&
+        cspSnapshot.mockTestNumber === (cspKeepAfter?.order ?? 0) + 1 &&
+        cspSnapshot.examTypeCode === "CSP" &&
+        cspSnapshot.questionCount === cspConfig.questionCount &&
+        cspSnapshot.durationSec === cspConfig.durationSec &&
+        cspSnapshot.passRatio === cspConfig.passRatio,
+      JSON.stringify(cspSnapshot),
+    );
+
+    // Progress was recorded by those submissions.
+    const progressCount = await prisma.progress.count({ where: { user: { email } } });
+    check("progress rows written", progressCount > 0, `rows=${progressCount}`);
+
+    // Dashboard reflects the attempts.
+    const dash = await (await req("/dashboard")).text();
+    const totalLabel = String(natBoundary.maxPoints).replace(".", "\\.");
+    check("dashboard shows a score badge", new RegExp(`/(?:<!-- -->)?${totalLabel}`).test(dash));
+
+    // Back to admin for question editor checks.
+    await prisma.user.update({ where: { email }, data: { role: "ADMIN" } });
+
+    const newQ = await req("/admin/questions/new");
+    check("question editor loads", newQ.status === 200, `status=${newQ.status}`);
+    const editorHtml = await newQ.text();
+    check(
+      "editor offers another part",
+      editorHtml.includes("Ajouter une autre partie"),
+      `len=${editorHtml.length}`,
+    );
+    check(
+      "editor offers a content type",
+      editorHtml.includes("Type de contenu"),
+      `len=${editorHtml.length}`,
+    );
+
+    // Create a question through the admin API.
+    const submodule = await prisma.submodule.findFirst({ where: { code: "histoire" } });
+    const created = await req("/api/admin/questions", {
+      method: "POST",
+      body: JSON.stringify({
+        kind: "KNOWLEDGE",
+        status: "PUBLISHED",
+        submoduleId: submodule.id,
+        text: { fr: "Test — quelle est la capitale de la France ?", bn: "পরীক্ষা প্রশ্ন", en: "Test question", ar: "سؤال اختبار", ps: "" },
+        explanation: { fr: "Paris.", bn: "প্যারি।", en: "Paris.", ar: "باريس.", ps: "" },
+        options: [
+          { isCorrect: true, text: { fr: "Paris", bn: "প্যারি", en: "Paris", ar: "باريس", ps: "" } },
+          { isCorrect: false, text: { fr: "Lyon", bn: "লিওঁ", en: "Lyon", ar: "ليون", ps: "" } },
+          { isCorrect: false, text: { fr: "Nice", bn: "নিস", en: "Nice", ar: "نيس", ps: "" } },
+          { isCorrect: false, text: { fr: "Lille", bn: "লিল", en: "Lille", ar: "ليل", ps: "" } },
+        ],
+      }),
+    });
+    const createdBody = await created.json();
+    createdQuestionId = createdBody.id;
+    check(
+      "admin can create a question",
+      created.status === 200 && Boolean(createdBody.id),
+      JSON.stringify(createdBody).slice(0, 100),
+    );
+
+    // Validation rejects two correct answers.
+    const invalid = await req("/api/admin/questions", {
+      method: "POST",
+      body: JSON.stringify({
+        submoduleId: submodule.id,
+        text: { fr: "Invalid" },
+        options: [
+          { isCorrect: true, text: { fr: "A" } },
+          { isCorrect: true, text: { fr: "B" } },
+          { isCorrect: false, text: { fr: "C" } },
+          { isCorrect: false, text: { fr: "D" } },
+        ],
+      }),
+    });
+    check("admin rejects two correct answers", invalid.status === 422, `status=${invalid.status}`);
+
+    // Three options are allowed: the editor supports 2+ answers.
+    const threeOptions = await req("/api/admin/questions", {
+      method: "POST",
+      body: JSON.stringify({
+        submoduleId: submodule.id,
+        text: { fr: "Only three" },
+        options: [
+          { isCorrect: true, text: { fr: "A" } },
+          { isCorrect: false, text: { fr: "B" } },
+          { isCorrect: false, text: { fr: "C" } },
+        ],
+      }),
+    });
+    const threeOptionsBody = await threeOptions.json();
+    check("admin accepts three options", threeOptions.status === 200, `status=${threeOptions.status}`);
+    if (threeOptionsBody.id) {
+      await prisma.question.delete({ where: { id: threeOptionsBody.id } });
+    }
+
+    // A learner cannot create questions.
+    await prisma.user.update({ where: { email }, data: { role: "LEARNER" } });
+    const forbidden = await req("/api/admin/questions", {
+      method: "POST",
+      body: JSON.stringify({ submoduleId: submodule.id, text: { fr: "x" }, options: [] }),
+    });
+    check("learner cannot create questions", forbidden.status === 403, `status=${forbidden.status}`);
+  } finally {
+    // Clean up throwaway content, mock tests, and user.
+    if (createdQuestionId) {
+      await prisma.question.delete({ where: { id: createdQuestionId } }).catch(() => {});
+    }
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (user) {
+      await prisma.user.delete({ where: { id: user.id } }).catch(() => {});
+    }
+    if (createdMockTestIds.length > 0) {
+      await prisma.mockTest
+        .deleteMany({ where: { id: { in: createdMockTestIds } } })
+        .catch(() => {});
+    }
+  }
 
   console.log(results.join("\n"));
   const failed = results.filter((r) => r.startsWith("FAIL")).length;

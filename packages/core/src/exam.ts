@@ -1,21 +1,28 @@
 import { createRng, pickRandom, shuffle } from "./rng";
-import type { ExamQuestion, ExamResult } from "./types";
+import type { ExamQuestion, ExamResult, QuestionKind } from "./types";
+
+export interface ExamTemplateSlot {
+  moduleCode: string;
+  submoduleCode: string;
+  count: number;
+  kind?: QuestionKind;
+}
 
 /**
  * Official distribution of the 40 questions, per France Éducation International
  * (manuel du candidat). Keys are submodule codes; each entry says how many
  * questions that submodule contributes to the exam.
  */
-export const EXAM_TEMPLATE = [
+export const EXAM_TEMPLATE: readonly ExamTemplateSlot[] = [
   { moduleCode: "valeurs", submoduleCode: "valeurs-symboles", count: 3 },
   { moduleCode: "valeurs", submoduleCode: "valeurs-laicite", count: 2 },
-  { moduleCode: "valeurs", submoduleCode: "valeurs-situations", count: 6, kind: "SITUATION" as const },
+  { moduleCode: "valeurs", submoduleCode: "valeurs-situations", count: 6, kind: "SITUATION" },
   { moduleCode: "institutions", submoduleCode: "democratie-vote", count: 3 },
   { moduleCode: "institutions", submoduleCode: "organisation-republique", count: 2 },
   { moduleCode: "institutions", submoduleCode: "institutions-europeennes", count: 1 },
   { moduleCode: "droits", submoduleCode: "droits-fondamentaux", count: 2 },
   { moduleCode: "droits", submoduleCode: "obligations-devoirs", count: 3 },
-  { moduleCode: "droits", submoduleCode: "droits-situations", count: 6, kind: "SITUATION" as const },
+  { moduleCode: "droits", submoduleCode: "droits-situations", count: 6, kind: "SITUATION" },
   { moduleCode: "histoire", submoduleCode: "histoire", count: 3 },
   { moduleCode: "histoire", submoduleCode: "geographie", count: 3 },
   { moduleCode: "histoire", submoduleCode: "patrimoine", count: 2 },
@@ -23,27 +30,76 @@ export const EXAM_TEMPLATE = [
   { moduleCode: "vivre", submoduleCode: "sante", count: 1 },
   { moduleCode: "vivre", submoduleCode: "emploi", count: 1 },
   { moduleCode: "vivre", submoduleCode: "parentalite", count: 1 },
-] as const;
+];
+
+export const SITUATION_SUBMODULE_CODES = ["valeurs-situations", "droits-situations"] as const;
+
+export function isSituationSubmodule(submoduleCode: string): boolean {
+  return (SITUATION_SUBMODULE_CODES as readonly string[]).includes(submoduleCode);
+}
 
 export const EXAM_QUESTION_COUNT = 40;
 export const EXAM_DURATION_SEC = 45 * 60;
 export const PASS_RATIO = 0.8;
 
+/**
+ * Scale a quota template to a target question count using the largest-remainder
+ * method. Remainder ties are broken by the slot's original order, so the result
+ * is deterministic.
+ */
+export function scaleTemplate(
+  template: readonly ExamTemplateSlot[],
+  target: number,
+): ExamTemplateSlot[] {
+  const safeTarget = Math.max(0, Math.floor(target));
+  if (template.length === 0 || safeTarget === 0) return [];
+
+  const baseTotal = template.reduce((sum, slot) => sum + Math.max(0, slot.count), 0);
+  const shares = template.map((slot, index) => {
+    const exact =
+      baseTotal > 0
+        ? (Math.max(0, slot.count) * safeTarget) / baseTotal
+        : safeTarget / template.length;
+    const floor = Math.floor(exact);
+    return { index, floor, remainder: exact - floor };
+  });
+
+  let remaining = safeTarget - shares.reduce((sum, share) => sum + share.floor, 0);
+  const byRemainder = [...shares].sort(
+    (a, b) => b.remainder - a.remainder || a.index - b.index,
+  );
+  const extras = new Map<number, number>();
+  for (let i = 0; remaining > 0; i = (i + 1) % byRemainder.length) {
+    const { index } = byRemainder[i];
+    extras.set(index, (extras.get(index) ?? 0) + 1);
+    remaining--;
+  }
+
+  return template.map((slot, index) => ({
+    ...slot,
+    count: shares[index].floor + (extras.get(index) ?? 0),
+  }));
+}
+
 export interface BuildExamOptions {
   seed?: number;
   length?: number;
+  template?: readonly ExamTemplateSlot[];
 }
 
 /**
- * Build an exam of 40 questions honoring the official per-submodule quotas.
- * Falls back to same-module questions, then any unused question, so a partially
- * filled content base still produces a playable exam.
+ * Build an exam honoring per-submodule quotas. Defaults to the official
+ * 40-question template scaled to `length`. Falls back to same-module questions,
+ * then any unused question, so a partially filled content base still produces
+ * a playable exam.
  */
 export function buildExam(
   questions: readonly ExamQuestion[],
   options: BuildExamOptions = {},
 ): ExamQuestion[] {
-  const { seed = Date.now() % 2 ** 31, length = EXAM_QUESTION_COUNT } = options;
+  const { seed = Date.now() % 2 ** 31, length = EXAM_QUESTION_COUNT, template } = options;
+  const safeLength = Math.max(0, Math.floor(length));
+  const slots = template ?? scaleTemplate(EXAM_TEMPLATE, safeLength);
   const rng = createRng(seed);
   const used = new Set<string>();
   const picked: ExamQuestion[] = [];
@@ -55,12 +111,12 @@ export function buildExam(
     return chosen;
   };
 
-  for (const slot of EXAM_TEMPLATE) {
+  for (const slot of slots) {
     const exact = questions.filter(
       (q) =>
         q.submoduleCode === slot.submoduleCode &&
         !used.has(q.id) &&
-        (!("kind" in slot) || q.kind === slot.kind),
+        (!slot.kind || q.kind === slot.kind),
     );
     let chosen = take(exact, slot.count);
 
@@ -73,11 +129,11 @@ export function buildExam(
     picked.push(...chosen);
   }
 
-  if (picked.length < length) {
-    picked.push(...take(questions.slice(), length - picked.length));
+  if (picked.length < safeLength) {
+    picked.push(...take(questions.slice(), safeLength - picked.length));
   }
 
-  return shuffle(picked, rng).slice(0, length);
+  return shuffle(picked, rng).slice(0, safeLength);
 }
 
 function round2(value: number): number {
@@ -104,10 +160,16 @@ export function gradeAnswer(
   );
 }
 
+export interface ScoreExamOptions {
+  passRatio?: number;
+}
+
 export function scoreExam(
   questions: readonly ExamQuestion[],
   answers: Readonly<Record<string, readonly string[] | undefined>>,
+  options: ScoreExamOptions = {},
 ): ExamResult {
+  const passRatio = options.passRatio ?? PASS_RATIO;
   const byModule: ExamResult["byModule"] = {};
   const bySubmodule: ExamResult["bySubmodule"] = {};
   const detail: ExamResult["answers"] = [];
@@ -156,7 +218,7 @@ export function scoreExam(
     total: questions.length,
     earned: earnedPoints,
     points: maxPoints,
-    passed: maxPoints > 0 && earnedPoints + 1e-9 >= PASS_RATIO * maxPoints,
+    passed: maxPoints > 0 && earnedPoints + 1e-9 >= passRatio * maxPoints,
     byModule,
     bySubmodule,
     answers: detail,

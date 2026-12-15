@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check, RotateCcw, X } from "lucide-react";
 import { prisma } from "@civic/db";
+import { PASS_RATIO } from "@civic/core";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
@@ -11,6 +12,22 @@ import { QuestionMedia } from "@/components/question-media";
 import { getSettings } from "@/lib/settings";
 import { Progress } from "@/components/ui/progress";
 import { cn, formatPoints, percent } from "@/lib/utils";
+
+function readPassRatio(config: unknown): number {
+  if (config && typeof config === "object" && "passRatio" in config) {
+    const ratio = (config as { passRatio?: unknown }).passRatio;
+    if (typeof ratio === "number" && ratio > 0 && ratio <= 1) return ratio;
+  }
+  return PASS_RATIO;
+}
+
+function readMockTestNumber(config: unknown): number | null {
+  if (config && typeof config === "object" && "mockTestNumber" in config) {
+    const value = (config as { mockTestNumber?: unknown }).mockTestNumber;
+    if (typeof value === "number" && Number.isInteger(value) && value > 0) return value;
+  }
+  return null;
+}
 
 export default async function ResultPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requireAuth();
@@ -38,7 +55,9 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
   const answers = [...attempt.answers].sort((a, b) => a.position - b.position);
   const score = attempt.score ?? 0;
   const total = attempt.total;
-  const passed = attempt.passed ?? (total > 0 && score / total >= 0.8);
+  const passRatio = readPassRatio(attempt.config);
+  const mockTestNumber = readMockTestNumber(attempt.config);
+  const passed = attempt.passed ?? (total > 0 && score / total >= passRatio);
 
   const byModule: Record<
     string,
@@ -92,7 +111,17 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
             {passed ? <Check className="size-8" /> : <X className="size-8" />}
           </span>
 
-          <p className="mt-4 text-xs font-bold uppercase tracking-wider text-muted">
+          {mockTestNumber ? (
+            <p className="mt-4 text-sm font-extrabold text-ink">
+              {t("exam.mockNumber", { number: mockTestNumber })}
+            </p>
+          ) : null}
+          <p
+            className={cn(
+              "text-xs font-bold uppercase tracking-wider text-muted",
+              mockTestNumber ? "mt-1" : "mt-4",
+            )}
+          >
             {t("exam.score")}
           </p>
           <p className="mt-1 text-5xl font-extrabold tracking-tight text-ink">
@@ -103,7 +132,9 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
             {passed ? t("exam.passed") : t("exam.failed")}
           </p>
           <p className="mt-1 text-xs text-muted">
-            {passed ? t("exam.passHintOk") : t("exam.passHint")}
+            {passed
+              ? t("exam.passHintOk")
+              : t("exam.passHint", { percent: Math.round(passRatio * 100) })}
           </p>
         </div>
 

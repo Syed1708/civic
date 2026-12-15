@@ -37,7 +37,7 @@ const NAV: NavItem[] = [
   { href: "/admin/submodules", label: "Sous-modules", icon: Box },
   { href: "/admin/questions", label: "Questions", icon: ListChecks },
   { href: "/admin/theory", label: "Théorie", icon: BookOpen },
-  { href: "/admin/mock-tests", label: "Examens blancs", icon: ClipboardList, soon: true },
+  { href: "/admin/mock-tests", label: "Examens blancs", icon: ClipboardList },
   { href: "/admin/users", label: "Utilisateurs", icon: Users, soon: true },
   { href: "/admin/settings", label: "Paramètres", icon: Settings, soon: true },
 ];

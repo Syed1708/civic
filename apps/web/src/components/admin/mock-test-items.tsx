@@ -1,0 +1,351 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowDown,
+  ArrowUp,
+  ClipboardList,
+  Eye,
+  EyeOff,
+  Loader2,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input, Label } from "@/components/ui/input";
+import { MAX_GENERATE_COUNT, type MockTestItemRow } from "@/lib/admin-mock-tests-shared";
+import { cn } from "@/lib/utils";
+
+const iconButton =
+  "grid size-8 place-items-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-brand-300 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40";
+
+type ItemAction = "toggle" | "up" | "down" | "regenerate" | "delete";
+
+export function MockTestItems({
+  examTypeId,
+  items,
+  expectedCount,
+}: {
+  examTypeId: string;
+  items: MockTestItemRow[];
+  expectedCount: number | null;
+}) {
+  const router = useRouter();
+  const [count, setCount] = useState(10);
+  const [generating, setGenerating] = useState(false);
+  const [busy, setBusy] = useState<{ id: string; action: ItemAction } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const activeCount = items.filter((item) => item.isActive).length;
+  const inactiveCount = items.length - activeCount;
+
+  async function api(url: string, init: RequestInit = {}) {
+    const response = await fetch(url, {
+      headers: { "Content-Type": "application/json" },
+      ...init,
+    });
+    const data = (await response.json()) as { error?: string };
+    if (!response.ok) throw new Error(data.error || "Une erreur est survenue.");
+    return data;
+  }
+
+  async function generate() {
+    setError(null);
+    if (!Number.isInteger(count) || count < 1 || count > MAX_GENERATE_COUNT) {
+      setError(
+        `Le nombre d'examens à générer doit être un entier entre 1 et ${MAX_GENERATE_COUNT}.`,
+      );
+      return;
+    }
+
+    setGenerating(true);
+    try {
+      await api("/api/admin/mock-tests/items", {
+        method: "POST",
+        body: JSON.stringify({ examTypeId, count }),
+      });
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  async function runAction(item: MockTestItemRow, action: ItemAction) {
+    setError(null);
+    const label = `Examen blanc #${item.order + 1}`;
+
+    if (action === "regenerate") {
+      if (
+        !window.confirm(
+          `Régénérer les questions de « ${label} » ? La série actuelle sera remplacée.`,
+        )
+      ) {
+        return;
+      }
+    }
+    if (action === "delete") {
+      if (
+        !window.confirm(
+          `Supprimer « ${label} » ? Les tentatives passées restent dans l'historique.`,
+        )
+      ) {
+        return;
+      }
+    }
+
+    setBusy({ id: item.id, action });
+    try {
+      if (action === "toggle") {
+        await api(`/api/admin/mock-tests/items/${item.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ isActive: !item.isActive }),
+        });
+      } else if (action === "up" || action === "down") {
+        await api("/api/admin/mock-tests/items/reorder", {
+          method: "POST",
+          body: JSON.stringify({ id: item.id, direction: action }),
+        });
+      } else if (action === "regenerate") {
+        await api(`/api/admin/mock-tests/items/${item.id}/regenerate`, {
+          method: "POST",
+        });
+      } else {
+        await api(`/api/admin/mock-tests/items/${item.id}`, { method: "DELETE" });
+      }
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const rowLocked = busy !== null || generating;
+
+  return (
+    <section className="card overflow-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line bg-brand-50/30 px-5 py-4">
+        <div>
+          <h2 className="text-sm font-bold text-ink">Catalogue des examens blancs</h2>
+          <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted">
+            Chaque examen blanc est numéroté et conserve une série de questions fixe. Les apprenants
+            ne voient que les examens actifs.
+          </p>
+        </div>
+        <div className="flex items-center gap-3 text-[11px] font-bold">
+          <span className="inline-flex items-center gap-1.5 text-ok-700">
+            <span className="size-1.5 rounded-full bg-ok-500" />
+            {activeCount} actif(s)
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-muted">
+            <span className="size-1.5 rounded-full bg-stone-300" />
+            {inactiveCount} inactif(s)
+          </span>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line bg-stone-50/40 px-5 py-4">
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-white text-brand-700 ring-1 ring-line">
+            <Sparkles className="size-4" />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-ink">Générer de nouveaux examens</p>
+            <p className="mt-0.5 text-xs text-muted">
+              Tirage aléatoire selon les quotas des sous-modules et la configuration actuelle.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-end gap-2">
+          <div>
+            <Label htmlFor="mock-test-generate-count" className="mb-1 text-xs">
+              Nombre
+            </Label>
+            <Input
+              id="mock-test-generate-count"
+              type="number"
+              min={1}
+              max={MAX_GENERATE_COUNT}
+              value={Number.isFinite(count) ? count : ""}
+              onChange={(e) =>
+                setCount(e.target.value === "" ? Number.NaN : Number(e.target.value))
+              }
+              disabled={generating}
+              className="h-10 w-24"
+            />
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            onClick={generate}
+            disabled={generating || busy !== null}
+            className="h-10 px-4"
+          >
+            {generating ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Sparkles className="size-4" />
+            )}
+            {generating ? "Génération…" : "Générer"}
+          </Button>
+        </div>
+      </div>
+
+      {error ? (
+        <div className="border-b border-red-100 bg-bad-50/60 px-5 py-2.5 text-xs font-semibold text-bad-700">
+          {error}
+        </div>
+      ) : null}
+
+      {items.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-2 px-5 py-12 text-center">
+          <span className="grid size-11 place-items-center rounded-2xl bg-stone-100 text-muted">
+            <ClipboardList className="size-5" />
+          </span>
+          <p className="text-sm font-bold text-ink">Aucun examen blanc généré</p>
+          <p className="max-w-sm text-xs leading-relaxed text-muted">
+            Choisissez un nombre ci-dessus puis cliquez sur « Générer » pour créer vos premiers
+            examens blancs numérotés.
+          </p>
+        </div>
+      ) : (
+        <ul className="divide-y divide-line">
+          {items.map((item, index) => {
+            const actionBusy = busy?.id === item.id ? busy.action : null;
+
+            return (
+              <li
+                key={item.id}
+                className={cn(
+                  "flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors hover:bg-stone-50/60",
+                  !item.isActive && "opacity-75",
+                )}
+              >
+                <span
+                  className={cn(
+                    "grid size-10 shrink-0 place-items-center rounded-xl font-mono text-xs font-extrabold",
+                    item.isActive
+                      ? "bg-brand-50 text-brand-800 ring-1 ring-brand-100"
+                      : "bg-stone-100 text-stone-400",
+                  )}
+                >
+                  #{item.order + 1}
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-bold text-ink">Examen blanc #{item.order + 1}</p>
+                    <Badge tone={item.isActive ? "ok" : "neutral"}>
+                      {item.isActive ? "Actif" : "Inactif"}
+                    </Badge>
+                    {expectedCount != null && item.questionCount !== expectedCount ? (
+                      <Badge tone="bad">
+                        {item.questionCount}/{expectedCount} questions
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {item.questionCount} question{item.questionCount > 1 ? "s" : ""} pré-générée
+                    {item.questionCount > 1 ? "s" : ""} · série fixe
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => runAction(item, "toggle")}
+                    disabled={rowLocked}
+                    title={item.isActive ? "Masquer aux apprenants" : "Afficher aux apprenants"}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                      item.isActive
+                        ? "border-green-200 bg-ok-50 text-ok-700 hover:border-ok-500"
+                        : "border-line bg-white text-muted hover:border-brand-300 hover:text-ink",
+                    )}
+                  >
+                    {actionBusy === "toggle" ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : item.isActive ? (
+                      <Eye className="size-3.5" />
+                    ) : (
+                      <EyeOff className="size-3.5" />
+                    )}
+                    {item.isActive ? "Actif" : "Inactif"}
+                  </button>
+
+                  <div className="ml-1 flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label="Monter"
+                      title="Monter"
+                      disabled={rowLocked || index === 0}
+                      onClick={() => runAction(item, "up")}
+                      className={iconButton}
+                    >
+                      {actionBusy === "up" ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <ArrowUp className="size-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Descendre"
+                      title="Descendre"
+                      disabled={rowLocked || index === items.length - 1}
+                      onClick={() => runAction(item, "down")}
+                      className={iconButton}
+                    >
+                      {actionBusy === "down" ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <ArrowDown className="size-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Régénérer"
+                      title="Régénérer les questions"
+                      disabled={rowLocked}
+                      onClick={() => runAction(item, "regenerate")}
+                      className={iconButton}
+                    >
+                      {actionBusy === "regenerate" ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <RefreshCw className="size-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Supprimer"
+                      title="Supprimer"
+                      disabled={rowLocked}
+                      onClick={() => runAction(item, "delete")}
+                      className={cn(
+                        iconButton,
+                        "hover:border-bad-500/40 hover:text-bad-700",
+                      )}
+                    >
+                      {actionBusy === "delete" ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="size-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@civic/db";
 import { getSession } from "@/lib/session";
+import { getActiveMockTest } from "@/lib/exam-configs";
+import { getMockTestQuestions } from "@/lib/content";
 import { scoreExam } from "@civic/core";
-import type { ExamQuestion } from "@civic/core";
 
 export async function POST(request: Request) {
   const session = await getSession();
@@ -10,89 +11,54 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  let body: { questionIds?: string[]; answers?: Record<string, string[]> };
+  let body: {
+    mockTestId?: string;
+    answers?: Record<string, string[]>;
+  };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
 
-  const questionIds = body.questionIds ?? [];
-  const answers = body.answers ?? {};
+  if (typeof body.mockTestId !== "string" || !body.mockTestId) {
+    return NextResponse.json({ error: "missing mock test" }, { status: 400 });
+  }
 
-  if (questionIds.length === 0) {
+  const mockTest = await getActiveMockTest(body.mockTestId);
+  if (!mockTest) {
+    return NextResponse.json({ error: "invalid mock test" }, { status: 400 });
+  }
+
+  const examQuestions = await getMockTestQuestions(mockTest.id);
+  if (examQuestions.length === 0) {
     return NextResponse.json({ error: "no questions" }, { status: 400 });
   }
 
-  // Load the questions server-side so a tampered client cannot fake results.
-  const rows = await prisma.question.findMany({
-    where: { id: { in: questionIds } },
-    include: {
-      options: true,
-      submodules: { include: { submodule: { include: { module: true } } } },
-    },
+  const answers = body.answers ?? {};
+  const { examConfig } = mockTest;
+  const result = scoreExam(examQuestions, answers, {
+    passRatio: examConfig.passRatio,
   });
-
-  const byId = new Map(rows.map((row) => [row.id, row]));
-
-  const examQuestions: ExamQuestion[] = questionIds
-    .map((id) => byId.get(id))
-    .filter((row): row is NonNullable<typeof row> => Boolean(row))
-    .map((row) => {
-      const sub = row.submodules[0]?.submodule;
-      return {
-        id: row.id,
-        kind: row.kind,
-        type: row.type,
-        points: row.points,
-        moduleCode: sub?.module.code ?? "",
-        submoduleCode: sub?.code ?? "",
-        text: { fr: row.textFr, bn: row.textBn, en: row.textEn, ar: row.textAr, ps: row.textPs },
-        explanation: {
-          fr: row.explanationFr ?? "",
-          bn: row.explanationBn,
-          en: row.explanationEn,
-          ar: row.explanationAr,
-          ps: row.explanationPs,
-        },
-        options: row.options
-          .sort((a, b) => a.ord - b.ord)
-          .map((option) => ({
-            id: option.id,
-            ord: option.ord,
-            isCorrect: option.isCorrect,
-            text: {
-              fr: option.textFr,
-              bn: option.textBn,
-              en: option.textEn,
-              ar: option.textAr,
-              ps: option.textPs,
-            },
-          })),
-        media: [],
-      };
-    });
-
-  const result = scoreExam(examQuestions, answers);
-
-  const examType =
-    (await prisma.examType.findUnique({ where: { code: "NAT" } })) ??
-    (await prisma.examType.findFirst());
-
-  if (!examType) {
-    return NextResponse.json({ error: "no exam type configured" }, { status: 500 });
-  }
 
   const attempt = await prisma.attempt.create({
     data: {
       userId: session.user.id,
-      examTypeId: examType.id,
+      examTypeId: examConfig.examTypeId,
+      mockTestId: mockTest.id,
       mode: "EXAM",
       finishedAt: new Date(),
       score: result.earned,
       total: result.points,
       passed: result.passed,
-      config: { questionIds },
+      config: {
+        mockTestId: mockTest.id,
+        mockTestNumber: mockTest.order + 1,
+        examTypeCode: examConfig.examType.code,
+        questionCount: examConfig.questionCount,
+        durationSec: examConfig.durationSec,
+        passRatio: examConfig.passRatio,
+      },
       questions: {
         create: examQuestions.map((question, position) => ({
           questionId: question.id,

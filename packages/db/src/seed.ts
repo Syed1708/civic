@@ -1233,9 +1233,9 @@ async function main() {
 
   console.log("Seeding exam types…");
   const examTypes = [
-    { code: "CSP" as const, minLevel: "A2", order: 1, label: { fr: "Carte de séjour pluriannuelle", bn: "বহুবর্ষী বাসিন্দা কার্ড", en: "Multi-year residence permit", ar: "بطاقة إقامة متعددة السنوات" } },
-    { code: "CR" as const, minLevel: "B1", order: 2, label: { fr: "Carte de résident", bn: "বাসিন্দা কার্ড", en: "Residence card", ar: "بطاقة مقيم" } },
-    { code: "NAT" as const, minLevel: "B2", order: 3, label: { fr: "Naturalisation", bn: "নাগরিকত্ব", en: "Naturalisation", ar: "الجنسية" } },
+    { code: "CSP" as const, minLevel: "A2", order: 1, questionCount: 20, durationSec: 30 * 60, label: { fr: "Carte de séjour pluriannuelle", bn: "বহুবর্ষী বাসিন্দা কার্ড", en: "Multi-year residence permit", ar: "بطاقة إقامة متعددة السنوات" } },
+    { code: "CR" as const, minLevel: "B1", order: 2, questionCount: 30, durationSec: 40 * 60, label: { fr: "Carte de résident", bn: "বাসিন্দা কার্ড", en: "Residence card", ar: "بطاقة مقيم" } },
+    { code: "NAT" as const, minLevel: "B2", order: 3, questionCount: 40, durationSec: 45 * 60, label: { fr: "Naturalisation", bn: "নাগরিকত্ব", en: "Naturalisation", ar: "الجنسية" } },
   ];
 
   for (const et of examTypes) {
@@ -1250,6 +1250,18 @@ async function main() {
         labelBn: et.label.bn,
         labelEn: et.label.en,
         labelAr: et.label.ar,
+      },
+    });
+
+    await prisma.examConfig.upsert({
+      where: { examTypeId: created.id },
+      update: {},
+      create: {
+        examTypeId: created.id,
+        questionCount: et.questionCount,
+        durationSec: et.durationSec,
+        passRatio: 0.8,
+        isActive: true,
       },
     });
 

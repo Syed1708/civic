@@ -63,7 +63,7 @@ Stop-Process -Id (Get-NetTCPConnection -LocalPort 3000 -State Listen).OwningProc
 | `npm run dev` | Next.js dev server on :3000 (via turbo) |
 | `npm run build` | Production build |
 | `npm run typecheck` | `tsc --noEmit` across `core` and `web` |
-| `npm run test` | 20 engine tests (vitest) |
+| `npm run test` | Core engine tests (vitest) |
 | `npm run db:push` | Apply the Prisma schema |
 | `npm run db:generate` | Regenerate the Prisma client |
 | `npm run db:seed` | Seed modules, submodules, questions |
@@ -72,9 +72,19 @@ Stop-Process -Id (Get-NetTCPConnection -LocalPort 3000 -State Listen).OwningProc
 
 ## The exam is the constraint
 
-- 40 questions, 45 minutes, **32/40** to pass
-- 28 knowledge + 12 situational questions
-- Fixed per-submodule quotas enforced by `packages/core/src/exam.ts`:
+- Official template: 40 questions, 45 minutes, **32/40** to pass (80%).
+- Mock tests are configured per exam type via `ExamConfig`: CSP 20 questions / 30 min,
+  CR 30 / 40 min, NAT 40 / 45 min by default; duration and pass ratio are editable in
+  `/admin/mock-tests`.
+- Each exam type has a numbered mock-test catalog (`Examen blanc #1`, `#2`, …) with
+  pre-generated, fixed question sets (`MockTest` + `MockTestQuestion`). The catalog starts empty:
+  admins generate 10/20/… tests from `/admin/mock-tests/[examTypeId]`, then can regenerate,
+  reorder, deactivate, or delete them. Learners can retake any active test; each attempt records
+  the test and a config snapshot.
+- Per-submodule quotas live in `Submodule.examQuota` (seeded from the official 40-question
+  template) and are scaled to each config's question count with `scaleTemplate()` (largest
+  remainder, deterministic).
+- 28 knowledge + 12 situational questions in the official template. Module totals:
 
 | Module | Total |
 |---|---|
@@ -84,7 +94,7 @@ Stop-Process -Id (Get-NetTCPConnection -LocalPort 3000 -State Listen).OwningProc
 | Institutions | 6 |
 | Vivre en société | 4 |
 
-`buildExam()` honours every quota and is deterministic per seed, so results are testable.
+`buildExam()` honours the scaled quotas and is deterministic per seed, so results are testable.
 `createSession()` implements the real rules: skip a question (it returns once at the end),
 cannot go back after confirming, confirming empty counts as wrong.
 
@@ -110,10 +120,10 @@ devices; the cookie is only the fallback for anonymous visitors.
 | Learn | `/dashboard`, `/modules`, `/modules/[code]` |
 | Practise | `/practice/[code]/[[...submodule]]` — instant feedback |
 | Review | `/review` — spaced-repetition queue |
-| Exam | `/exam` → `/exam/[id]` (score, per-module breakdown, full correction) |
+| Exam | `/exam` (numbered mock-test catalog) → `/exam/start/[mockTestId]` → `/exam/[id]` (score, per-module breakdown, full correction) |
 | Progress | `/progress` |
 | Settings | `/settings` — language pair, daily goal, exam date, reminders |
-| Admin | `/admin`, `/admin/questions`, `/admin/questions/new`, `/admin/questions/[id]` |
+| Admin | `/admin`, `/admin/mock-tests`, `/admin/mock-tests/[examTypeId]`, `/admin/questions`, `/admin/questions/new`, `/admin/questions/[id]` |
 
 Admin access requires `role = ADMIN` or `EDITOR` on the user row.
 
@@ -147,8 +157,8 @@ The form refuses to save unless: French text present, exactly 4 options, exactly
 
 ```bash
 npm run typecheck    # core + web
-npm run test         # 20 engine tests
-npm run db:check     # exam distribution over 200 seeds + flow/permission tests
+npm run test         # core engine tests
+npm run db:check     # exam distribution (40 + scaled 20/30) + flow/permission tests
 ```
 
 `db:check` calls `check-flows.ts`, which needs the dev server running on port 3000,

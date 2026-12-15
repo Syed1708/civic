@@ -17,6 +17,7 @@ import {
   qualityFromAnswer,
   EXAM_TEMPLATE,
   PASS_RATIO,
+  scaleTemplate,
 } from "../src/index";
 import type { ExamQuestion, Localized, ProgressState } from "../src/types";
 
@@ -97,6 +98,67 @@ describe("buildExam", () => {
     expect(exam.length).toBeGreaterThan(0);
     expect(new Set(exam.map((q) => q.id)).size).toBe(exam.length);
   });
+
+  it("builds scaled 20 and 30 question exams", () => {
+    for (const target of [20, 30]) {
+      const exam = buildExam(allQuestions, { seed: 42, length: target });
+      expect(exam).toHaveLength(target);
+      expect(new Set(exam.map((q) => q.id)).size).toBe(target);
+      for (const slot of scaleTemplate(EXAM_TEMPLATE, target)) {
+        const count = exam.filter((q) => q.submoduleCode === slot.submoduleCode).length;
+        expect(count, `${slot.submoduleCode} should contribute ${slot.count}`).toBe(slot.count);
+      }
+    }
+  });
+
+  it("accepts a custom template", () => {
+    const template = [{ moduleCode: "histoire", submoduleCode: "histoire", count: 5 }];
+    const exam = buildExam(allQuestions, { seed: 1, length: 5, template });
+    expect(exam).toHaveLength(5);
+    expect(exam.every((q) => q.submoduleCode === "histoire")).toBe(true);
+  });
+});
+
+describe("scaleTemplate", () => {
+  it("keeps the official template unchanged at 40", () => {
+    const scaled = scaleTemplate(EXAM_TEMPLATE, 40);
+    expect(scaled.map((slot) => slot.count)).toEqual(EXAM_TEMPLATE.map((slot) => slot.count));
+  });
+
+  it("scales to 20 and 30 with exact totals", () => {
+    for (const target of [20, 30]) {
+      const scaled = scaleTemplate(EXAM_TEMPLATE, target);
+      expect(scaled.reduce((sum, slot) => sum + slot.count, 0)).toBe(target);
+      expect(scaled.every((slot) => slot.count >= 0)).toBe(true);
+    }
+  });
+
+  it("breaks remainder ties deterministically by slot order", () => {
+    const even = [
+      { moduleCode: "m", submoduleCode: "a", count: 1 },
+      { moduleCode: "m", submoduleCode: "b", count: 1 },
+      { moduleCode: "m", submoduleCode: "c", count: 1 },
+    ];
+    expect(scaleTemplate(even, 2).map((slot) => slot.count)).toEqual([1, 1, 0]);
+    expect(scaleTemplate(even, 4).map((slot) => slot.count)).toEqual([2, 1, 1]);
+  });
+
+  it("preserves slot metadata and handles empty targets", () => {
+    const scaled = scaleTemplate(EXAM_TEMPLATE, 20);
+    expect(scaled.find((slot) => slot.submoduleCode === "valeurs-situations")?.kind).toBe(
+      "SITUATION",
+    );
+    expect(scaleTemplate(EXAM_TEMPLATE, 0)).toEqual([]);
+    expect(scaleTemplate([], 20)).toEqual([]);
+  });
+
+  it("distributes evenly when all quotas are zero", () => {
+    const zeros = [
+      { moduleCode: "m", submoduleCode: "a", count: 0 },
+      { moduleCode: "m", submoduleCode: "b", count: 0 },
+    ];
+    expect(scaleTemplate(zeros, 5).map((slot) => slot.count)).toEqual([3, 2]);
+  });
 });
 
 describe("scoreExam", () => {
@@ -120,6 +182,14 @@ describe("scoreExam", () => {
     delete fail[exam[8].id];
     expect(scoreExam(exam, fail).correct).toBe(31);
     expect(scoreExam(exam, fail).passed).toBe(false);
+  });
+
+  it("honours a custom pass ratio", () => {
+    const pass = { ...correctAnswers };
+    for (let i = 0; i < 8; i++) delete pass[exam[i].id];
+    expect(scoreExam(exam, pass).passed).toBe(true);
+    expect(scoreExam(exam, pass, { passRatio: 0.85 }).passed).toBe(false);
+    expect(scoreExam(exam, pass, { passRatio: 0.75 }).passed).toBe(true);
   });
 
   it("treats unanswered and non-existent options as wrong", () => {
