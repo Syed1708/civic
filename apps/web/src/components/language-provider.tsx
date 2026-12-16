@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import type { Lang } from "@civic/core";
 import { translator, type TranslationKey } from "@civic/i18n";
@@ -28,6 +28,12 @@ export function LanguageProvider({
 }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
   const router = useRouter();
+
+  useEffect(() => {
+    setLangState(initialLang);
+    document.documentElement.lang = initialLang;
+    document.documentElement.dir = dirFor(initialLang);
+  }, [initialLang]);
 
   const setLang = useCallback(
     (next: Lang) => {

@@ -519,3 +519,19 @@ model Changelog {
   bodyAr      String   @db.Text
   publishedAt DateTime @default(now())
 }
+
+model SiteSetting {
+  id                      String   @id @default("default")
+  defaultUiLanguage       String   @default("bn")
+  defaultQuestionLanguage String   @default("bn")
+  defaultDailyGoal        Int      @default(20)
+  defaultShowFrench       Boolean  @default(true)
+  defaultShowTranslation  Boolean  @default(true)
+  registrationEnabled     Boolean  @default(true)
+  maintenanceMode         Boolean  @default(false)
+  maintenanceMessage      String?  @db.Text
+  announcementEnabled     Boolean  @default(false)
+  announcement            String?  @db.Text
+  updatedAt               DateTime @updatedAt
+  updatedBy               String?
+}

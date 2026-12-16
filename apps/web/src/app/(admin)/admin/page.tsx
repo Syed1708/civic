@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { LayoutDashboard, Plus } from "lucide-react";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { pickLabel } from "@/lib/labels";
 import { ModuleIcon } from "@/components/module-icon";
+import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 
 export const metadata = { title: "Administration" };
@@ -31,28 +32,29 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="animate-in space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">{t("admin.title")}</h1>
-          <p className="mt-1 text-sm text-muted">{t("admin.subtitle")}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/admin/modules/new"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
-          >
-            <Plus className="size-4" />
-            Module
-          </Link>
-          <Link
-            href="/admin/questions/new"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
-          >
-            <Plus className="size-4" />
-            {t("admin.newQuestion")}
-          </Link>
-        </div>
-      </header>
+      <PageHeader
+        icon={<LayoutDashboard className="size-5" />}
+        title={t("admin.title")}
+        subtitle={t("admin.subtitle")}
+        actions={
+          <>
+            <Link
+              href="/admin/modules/new"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
+            >
+              <Plus className="size-4" />
+              Module
+            </Link>
+            <Link
+              href="/admin/questions/new"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+            >
+              <Plus className="size-4" />
+              {t("admin.newQuestion")}
+            </Link>
+          </>
+        }
+      />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Tile label={t("admin.modules")} value={String(modules.length)} href="/admin/modules" />

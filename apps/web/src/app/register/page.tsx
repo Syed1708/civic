@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Lock } from "lucide-react";
 import { AuthForm } from "@/components/auth-form";
 import { Logo } from "@/components/logo";
 import { getSession, isAdminRole } from "@/lib/session";
+import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
+import { getSiteSettings } from "@/lib/site-settings";
 
 export const metadata = { title: "Créer un compte" };
 
@@ -11,6 +15,41 @@ export default async function RegisterPage() {
   if (session?.user) {
     const role = (session.user as { role?: string }).role;
     redirect(isAdminRole(role) ? "/admin" : "/dashboard");
+  }
+
+  const site = await getSiteSettings();
+  if (!site.registrationEnabled) {
+    const lang = await getLang();
+    const t = getT(lang);
+    return (
+      <div className="grid min-h-dvh place-items-center bg-stone-50 px-4 py-12">
+        <div className="card w-full max-w-md p-6 text-center">
+          <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-50 text-brand-700">
+            <Lock className="size-5" />
+          </span>
+          <h1 className="mt-4 text-xl font-extrabold tracking-tight text-ink">
+            {t("auth.registrationClosedTitle")}
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            {t("auth.registrationClosedBody")}
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Link
+              href="/login"
+              className="inline-flex h-10 items-center rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+            >
+              {t("nav.signIn")}
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex h-10 items-center rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
+            >
+              {t("nav.home")}
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (

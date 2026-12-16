@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@civic/db";
 import { getSession } from "@/lib/session";
 import { LANG_COOKIE } from "@/lib/i18n";
+import { getSiteSettings } from "@/lib/site-settings";
 import type { Lang } from "@civic/core";
 
 const LANGS: Lang[] = ["fr", "bn", "en", "ar", "ps"];
@@ -21,13 +22,17 @@ export async function POST(request: Request) {
 
   const session = await getSession();
   if (session?.user) {
+    const site = await getSiteSettings();
     await prisma.userSettings.upsert({
       where: { userId: session.user.id },
       update: { uiLanguage: lang },
       create: {
         userId: session.user.id,
         uiLanguage: lang,
-        questionLanguage: lang === "fr" ? "bn" : lang,
+        questionLanguage: site.defaultQuestionLanguage,
+        dailyGoal: site.defaultDailyGoal,
+        showFrench: site.defaultShowFrench,
+        showTranslation: site.defaultShowTranslation,
       },
     });
   }

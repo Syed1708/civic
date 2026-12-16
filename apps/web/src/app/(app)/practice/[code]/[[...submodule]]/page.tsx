@@ -28,7 +28,7 @@ export default async function PracticePage({
 
   if (questions.length === 0) {
     return (
-      <div className="card mx-auto max-w-lg p-8 text-center">
+      <div className="card w-full p-8 text-center">
         <p className="text-sm text-muted">{t("train.empty")}</p>
         <Link href={`/modules/${code}`} className="mt-4 inline-block text-sm font-bold text-brand-700">
           {t("common.back")}
@@ -41,7 +41,7 @@ export default async function PracticePage({
 
   return (
     <div className="animate-in space-y-5">
-      <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+      <div className="flex w-full items-center justify-between gap-3">
         <Link
           href={`/modules/${code}`}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink"

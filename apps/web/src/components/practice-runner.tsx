@@ -49,7 +49,7 @@ export function PracticeRunner({
   if (done) {
     const pct = percent(correctCount, questions.length);
     return (
-      <div className="card animate-in mx-auto max-w-lg p-8 text-center">
+      <div className="card animate-in w-full p-8 text-center">
         <span
           className={cn(
             "mx-auto grid size-16 place-items-center rounded-full",
@@ -136,7 +136,7 @@ export function PracticeRunner({
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <div className="mb-4 flex items-center gap-3">
         <Progress value={answeredCount} max={questions.length} className="flex-1" />
         <span className="shrink-0 text-xs font-bold text-muted">

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ClipboardList } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/page-header";
 import { getLang } from "@/lib/lang";
 import { pickLabel } from "@/lib/labels";
 import { getExamTypesWithConfigs } from "@/lib/exam-configs";
@@ -14,13 +15,11 @@ export default async function AdminMockTestsPage() {
 
   return (
     <div className="animate-in space-y-5">
-      <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">Examens blancs</h1>
-        <p className="mt-1 text-sm text-muted">
-          Configurez chaque type d&apos;examen puis gérez son catalogue d&apos;examens blancs
-          numérotés. Les quotas par sous-module sont mis à l&apos;échelle automatiquement.
-        </p>
-      </header>
+      <PageHeader
+        icon={<ClipboardList className="size-5" />}
+        title="Examens blancs"
+        subtitle="Configurez chaque type d'examen puis gérez son catalogue d'examens blancs numérotés. Les quotas par sous-module sont mis à l'échelle automatiquement."
+      />
 
       {examTypes.length === 0 ? (
         <p className="card p-8 text-center text-sm text-muted">

@@ -41,7 +41,7 @@ export default async function SubmoduleTheoryPage({
   const body = theory ? resolve(theory.body as Localized, lang) : "";
 
   return (
-    <div className="animate-in mx-auto max-w-3xl space-y-6">
+    <div className="animate-in space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
         <Link
           href={`/modules/${mod.code}`}

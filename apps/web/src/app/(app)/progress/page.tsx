@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LineChart } from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
@@ -7,6 +8,7 @@ import { getSettings } from "@/lib/settings";
 import { ModuleIcon } from "@/components/module-icon";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/page-header";
 import { formatRelative } from "@/lib/utils";
 
 export const metadata = { title: "Progression" };
@@ -27,10 +29,11 @@ export default async function ProgressPage() {
 
   return (
     <div className="animate-in space-y-6">
-      <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">{t("progress.title")}</h1>
-        <p className="mt-1 text-sm text-muted">{t("progress.subtitle")}</p>
-      </header>
+      <PageHeader
+        icon={<LineChart className="size-5" />}
+        title={t("progress.title")}
+        subtitle={t("progress.subtitle")}
+      />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Metric label={t("progress.overall")} value={`${overview.overallAccuracy}%`} />
@@ -43,6 +46,7 @@ export default async function ProgressPage() {
         />
       </section>
 
+      <div className="grid gap-6 xl:grid-cols-2 xl:items-start">
       <section className="card overflow-hidden">
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 className="text-sm font-bold text-ink">{t("progress.byModule")}</h2>
@@ -112,6 +116,7 @@ export default async function ProgressPage() {
           </ul>
         )}
       </section>
+      </div>
     </div>
   );
 }

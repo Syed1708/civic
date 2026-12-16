@@ -1,0 +1,35 @@
+import "server-only";
+import { prisma } from "@civic/db";
+
+export const USER_ROLES = ["LEARNER", "EDITOR", "ADMIN"] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export function isUserRole(value: unknown): value is UserRole {
+  return typeof value === "string" && USER_ROLES.includes(value as UserRole);
+}
+
+export async function updateUserRole(actorId: string, userId: string, role: UserRole) {
+  if (actorId === userId) {
+    throw new Error("Vous ne pouvez pas modifier votre propre rôle.");
+  }
+
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, role: true },
+  });
+  if (!target) throw new Error("Utilisateur introuvable.");
+  if (target.role === role) return target;
+
+  if (target.role === "ADMIN" && role !== "ADMIN") {
+    const admins = await prisma.user.count({ where: { role: "ADMIN" } });
+    if (admins <= 1) {
+      throw new Error("Il doit rester au moins un administrateur.");
+    }
+  }
+
+  return prisma.user.update({
+    where: { id: userId },
+    data: { role },
+    select: { id: true, role: true },
+  });
+}

@@ -5,6 +5,7 @@ import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { getPublishedTheoryCatalog } from "@/lib/content";
 import { ModuleIcon } from "@/components/module-icon";
+import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 
 export const metadata = { title: "Théorie" };
@@ -18,24 +19,12 @@ export default async function TheoryPage() {
 
   return (
     <div className="animate-in space-y-6">
-      <header className="card overflow-hidden">
-        <div className="flex items-start gap-4 bg-brand-50/40 p-5 sm:p-6">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-700 text-white">
-            <BookOpen className="size-5" />
-          </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-                {t("theory.title")}
-              </h1>
-              <Badge tone="brand">{t("theory.sheets", { count: total })}</Badge>
-            </div>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
-              {t("theory.subtitle")}
-            </p>
-          </div>
-        </div>
-      </header>
+      <PageHeader
+        icon={<BookOpen className="size-5" />}
+        title={t("theory.title")}
+        subtitle={t("theory.subtitle")}
+        actions={<Badge tone="brand">{t("theory.sheets", { count: total })}</Badge>}
+      />
 
       {modules.length === 0 ? (
         <p className="card p-8 text-center text-sm text-muted">{t("theory.empty")}</p>
@@ -52,7 +41,7 @@ export default async function TheoryPage() {
                 <Badge tone="neutral">{t("theory.sheets", { count: mod.entries.length })}</Badge>
               </div>
 
-              <ul className="grid gap-2.5 p-4 sm:grid-cols-2">
+              <ul className="grid gap-2.5 p-4 sm:grid-cols-2 2xl:grid-cols-3">
                 {mod.entries.map((entry) => (
                   <li key={entry.submoduleCode}>
                     <Link

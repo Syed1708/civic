@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { prisma } from "@civic/db";
@@ -53,6 +54,13 @@ export const auth = betterAuth({
       create: {
         // Promote at creation so the first session already carries the role.
         before: async (user) => {
+          const site = await prisma.siteSetting.findUnique({
+            where: { id: "default" },
+            select: { registrationEnabled: true },
+          });
+          if (site && !site.registrationEnabled && !isAdminEmail(user.email)) {
+            throw new APIError("FORBIDDEN", { message: "Registration is disabled" });
+          }
           if (!isAdminEmail(user.email)) return;
           return { data: { ...user, role: "ADMIN" } };
         },

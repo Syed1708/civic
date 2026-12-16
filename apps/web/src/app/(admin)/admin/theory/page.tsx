@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { PenLine } from "lucide-react";
+import { BookOpen, PenLine } from "lucide-react";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
 import { pickLabel } from "@/lib/labels";
 import { ModuleIcon } from "@/components/module-icon";
+import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 
 export const metadata = { title: "Théorie" };
@@ -36,13 +37,11 @@ export default async function AdminTheoryPage() {
 
   return (
     <div className="animate-in space-y-5">
-      <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">Théorie</h1>
-        <p className="mt-1 text-sm text-muted">
-          Une fiche de théorie par sous-module, rédigée dans l&apos;éditeur riche. {published}{" "}
-          publiée(s) sur {submodules.length} sous-module(s) — {written} rédigée(s).
-        </p>
-      </header>
+      <PageHeader
+        icon={<BookOpen className="size-5" />}
+        title="Théorie"
+        subtitle={`Une fiche de théorie par sous-module, rédigée dans l'éditeur riche. ${published} publiée(s) sur ${submodules.length} sous-module(s) — ${written} rédigée(s).`}
+      />
 
       {modules.map((mod) => (
         <section key={mod.id} className="card overflow-hidden">

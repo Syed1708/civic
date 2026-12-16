@@ -176,7 +176,7 @@ export function ExamRunner({
 
   if (!session) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="w-full">
         <div className="card overflow-hidden">
           <div className="border-b border-line bg-brand-50/40 px-6 py-6">
             <div className="flex items-start gap-4">
@@ -257,7 +257,7 @@ export function ExamRunner({
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <div className="mb-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 text-xs font-bold">
           <span className="hidden rounded-lg bg-white px-2.5 py-1.5 text-ink shadow-sm ring-1 ring-line sm:inline-flex">

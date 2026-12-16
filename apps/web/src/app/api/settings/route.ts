@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@civic/db";
 import { getSession } from "@/lib/session";
+import { getSiteSettings } from "@/lib/site-settings";
 import type { Lang } from "@civic/core";
 
 const LANGS: Lang[] = ["fr", "bn", "en", "ar", "ps"];
@@ -22,8 +23,9 @@ export async function PATCH(request: Request) {
     return typeof value === "string" && LANGS.includes(value as Lang) ? (value as Lang) : fallback;
   };
 
-  const uiLanguage = asLang(body.uiLanguage, "bn");
-  const questionLanguage = asLang(body.questionLanguage, "bn");
+  const site = await getSiteSettings();
+  const uiLanguage = asLang(body.uiLanguage, site.defaultUiLanguage);
+  const questionLanguage = asLang(body.questionLanguage, site.defaultQuestionLanguage);
   const dailyGoal = Math.min(200, Math.max(5, Number(body.dailyGoal) || 20));
   const examDate =
     typeof body.examDate === "string" && body.examDate ? new Date(body.examDate) : null;

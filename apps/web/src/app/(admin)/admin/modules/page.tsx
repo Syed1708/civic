@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Layers, Plus } from "lucide-react";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
 import { pickLabel } from "@/lib/labels";
 import { ModuleIcon } from "@/components/module-icon";
+import { PageHeader } from "@/components/page-header";
 import { ModuleDeleteButton, ModuleOrderButtons } from "@/components/admin/module-actions";
 
 export const metadata = { title: "Modules" };
@@ -20,22 +21,20 @@ export default async function AdminModulesPage() {
 
   return (
     <div className="animate-in space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">Modules</h1>
-          <p className="mt-1 text-sm text-muted">
-            Créez et réorganisez les modules du programme. Les sous-modules seront gérés à
-            l&apos;étape suivante.
-          </p>
-        </div>
-        <Link
-          href="/admin/modules/new"
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
-        >
-          <Plus className="size-4" />
-          Nouveau module
-        </Link>
-      </header>
+      <PageHeader
+        icon={<Layers className="size-5" />}
+        title="Modules"
+        subtitle="Créez et réorganisez les modules du programme."
+        actions={
+          <Link
+            href="/admin/modules/new"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+          >
+            <Plus className="size-4" />
+            Nouveau module
+          </Link>
+        }
+      />
 
       {modules.length === 0 ? (
         <p className="card p-8 text-center text-sm text-muted">

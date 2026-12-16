@@ -30,7 +30,7 @@ export default async function HomePage() {
             aria-hidden
             className="pointer-events-none absolute inset-0 [background:radial-gradient(60%_60%_at_80%_-10%,var(--color-brand-100),transparent_70%),radial-gradient(45%_45%_at_10%_10%,#eef2ff,transparent_70%)]"
           />
-          <div className="relative mx-auto max-w-6xl px-4 pt-14 pb-16 sm:px-6 sm:pt-20">
+          <div className="relative w-full px-4 pt-14 pb-16 sm:px-6 sm:pt-20">
             <div className="max-w-3xl">
               <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/80 px-3 py-1 text-xs font-bold tracking-wide text-brand-800 uppercase">
                 <ShieldCheck className="size-3.5" />
@@ -70,7 +70,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <section className="w-full px-4 py-14 sm:px-6">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
             <div>
               <h2 className="text-2xl font-extrabold tracking-tight text-ink">
@@ -96,7 +96,7 @@ export default async function HomePage() {
       </main>
 
       <footer className="border-t border-line bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex w-full flex-col gap-2 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="text-xs text-muted">{t("landing.disclaimer")}</p>
           <p className="text-xs text-muted">Civic · 2026</p>
         </div>

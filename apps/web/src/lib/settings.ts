@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@civic/db";
 import type { Lang } from "@civic/core";
+import { getSiteSettings } from "@/lib/site-settings";
 
 export interface ResolvedSettings {
   uiLanguage: Lang;
@@ -18,12 +19,13 @@ export async function getSettings(userId: string, fallbackLang: Lang): Promise<R
   const settings = await prisma.userSettings.findUnique({ where: { userId } });
 
   if (!settings) {
+    const site = await getSiteSettings();
     return {
       uiLanguage: fallbackLang,
-      questionLanguage: fallbackLang === "fr" ? "bn" : fallbackLang,
-      showFrench: true,
-      showTranslation: true,
-      dailyGoal: 20,
+      questionLanguage: site.defaultQuestionLanguage,
+      showFrench: site.defaultShowFrench,
+      showTranslation: site.defaultShowTranslation,
+      dailyGoal: site.defaultDailyGoal,
       examDate: null,
       examReminderEnabled: true,
       streakReminderEnabled: true,
@@ -45,13 +47,17 @@ export async function getSettings(userId: string, fallbackLang: Lang): Promise<R
 }
 
 export async function ensureSettings(userId: string, lang: Lang) {
+  const site = await getSiteSettings();
   return prisma.userSettings.upsert({
     where: { userId },
     update: {},
     create: {
       userId,
       uiLanguage: lang,
-      questionLanguage: lang === "fr" ? "bn" : lang,
+      questionLanguage: site.defaultQuestionLanguage,
+      dailyGoal: site.defaultDailyGoal,
+      showFrench: site.defaultShowFrench,
+      showTranslation: site.defaultShowTranslation,
     },
   });
 }

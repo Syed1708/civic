@@ -20,26 +20,29 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { useLang } from "@/components/language-provider";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
+import type { TranslationKey } from "@civic/i18n";
 
 interface NavItem {
   href: string;
-  label: string;
+  labelKey: TranslationKey;
   icon: LucideIcon;
   exact?: boolean;
   soon?: boolean;
+  adminOnly?: boolean;
 }
 
 const NAV: NavItem[] = [
-  { href: "/admin", label: "Tableau de bord", icon: LayoutDashboard, exact: true },
-  { href: "/admin/modules", label: "Modules", icon: Layers },
-  { href: "/admin/submodules", label: "Sous-modules", icon: Box },
-  { href: "/admin/questions", label: "Questions", icon: ListChecks },
-  { href: "/admin/theory", label: "Théorie", icon: BookOpen },
-  { href: "/admin/mock-tests", label: "Examens blancs", icon: ClipboardList },
-  { href: "/admin/users", label: "Utilisateurs", icon: Users, soon: true },
-  { href: "/admin/settings", label: "Paramètres", icon: Settings, soon: true },
+  { href: "/admin", labelKey: "admin.nav.dashboard", icon: LayoutDashboard, exact: true },
+  { href: "/admin/modules", labelKey: "admin.nav.modules", icon: Layers },
+  { href: "/admin/submodules", labelKey: "admin.nav.submodules", icon: Box },
+  { href: "/admin/questions", labelKey: "admin.nav.questions", icon: ListChecks },
+  { href: "/admin/theory", labelKey: "admin.nav.theory", icon: BookOpen },
+  { href: "/admin/mock-tests", labelKey: "admin.nav.mockTests", icon: ClipboardList },
+  { href: "/admin/users", labelKey: "admin.nav.users", icon: Users, adminOnly: true },
+  { href: "/admin/settings", labelKey: "admin.nav.settings", icon: Settings, adminOnly: true },
 ];
 
 export function AdminShell({
@@ -49,6 +52,7 @@ export function AdminShell({
   user: { name?: string | null; email?: string | null; role?: string | null };
   children: React.ReactNode;
 }) {
+  const { t } = useLang();
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -59,17 +63,20 @@ export function AdminShell({
     router.refresh();
   }
 
+  const visibleNav = NAV.filter((item) => !item.adminOnly || user.role === "ADMIN");
+
   const navigation = (
     <nav className="flex flex-col gap-1">
-      {NAV.map((item) => {
+      {visibleNav.map((item) => {
         const active = item.exact
           ? pathname === item.href
           : pathname === item.href || pathname.startsWith(`${item.href}/`);
         const Icon = item.icon;
+        const label = t(item.labelKey);
         const inner = (
           <>
             <Icon className="size-4 shrink-0" />
-            <span className="flex-1 text-left">{item.label}</span>
+            <span className="flex-1 text-left">{label}</span>
             {item.soon ? (
               <span className="rounded-full border border-line px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">
                 Soon
@@ -140,7 +147,7 @@ export function AdminShell({
         <div className="border-b border-line px-4 py-3">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-brand-800">
             <ShieldCheck className="size-3" />
-            Administration
+            {t("admin.title")}
           </span>
         </div>
 
@@ -172,8 +179,8 @@ export function AdminShell({
             <button
               type="button"
               onClick={handleSignOut}
-              title="Se déconnecter"
-              aria-label="Se déconnecter"
+              title={t("nav.signOut")}
+              aria-label={t("nav.signOut")}
               className="grid size-9 place-items-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-bad-500/40 hover:text-bad-700"
             >
               <LogOut className="size-4" />
@@ -181,7 +188,7 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">{children}</main>
+        <main className="w-full px-4 py-8 sm:px-6">{children}</main>
       </div>
     </div>
   );

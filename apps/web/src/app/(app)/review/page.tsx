@@ -6,6 +6,7 @@ import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";
 import { PracticeRunner } from "@/components/practice-runner";
+import { PageHeader } from "@/components/page-header";
 import { toExamQuestion } from "@/lib/content";
 import type { ExamQuestion } from "@civic/core";
 
@@ -37,7 +38,8 @@ export default async function ReviewPage() {
 
   if (questions.length === 0) {
     return (
-      <div className="card mx-auto max-w-lg p-8 text-center">
+      <div className="card w-full p-8 text-center">
+        <div className="mx-auto max-w-md">
         <span className="mx-auto grid size-14 place-items-center rounded-full bg-brand-50 text-brand-700">
           <Repeat2 className="size-7" />
         </span>
@@ -45,19 +47,20 @@ export default async function ReviewPage() {
         <p className="mt-1.5 text-sm text-muted">
           Rien à réviser pour le moment. Faites un entraînement ou un examen blanc.
         </p>
-        <div className="mt-5 grid gap-2">
-          <Link
-            href="/exam"
-            className="inline-flex h-11 items-center justify-center rounded-xl bg-brand-700 text-sm font-bold text-white hover:bg-brand-800"
-          >
-            {t("exam.start")}
-          </Link>
-          <Link
-            href="/modules"
-            className="inline-flex h-11 items-center justify-center rounded-xl border border-line bg-white text-sm font-bold text-ink hover:border-brand-300"
-          >
-            {t("nav.modules")}
-          </Link>
+          <div className="mt-5 grid gap-2">
+            <Link
+              href="/exam"
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-brand-700 text-sm font-bold text-white hover:bg-brand-800"
+            >
+              {t("exam.start")}
+            </Link>
+            <Link
+              href="/modules"
+              className="inline-flex h-11 items-center justify-center rounded-xl border border-line bg-white text-sm font-bold text-ink hover:border-brand-300"
+            >
+              {t("nav.modules")}
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -67,12 +70,11 @@ export default async function ReviewPage() {
 
   return (
     <div className="animate-in space-y-5">
-      <header className="mx-auto max-w-2xl">
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">{t("progress.reviewNow")}</h1>
-        <p className="mt-1 text-sm text-muted">
-          {questions.length} {t("common.questions")}
-        </p>
-      </header>
+      <PageHeader
+        icon={<Repeat2 className="size-5" />}
+        title={t("progress.reviewNow")}
+        subtitle={`${questions.length} ${t("common.questions")}`}
+      />
 
       <PracticeRunner
         questions={questions}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ClipboardCheck } from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
@@ -9,6 +9,7 @@ import { getActiveMockTest } from "@/lib/exam-configs";
 import { getMockTestQuestions } from "@/lib/content";
 import { passMarkFor } from "@/lib/admin-mock-tests-shared";
 import { ExamRunner } from "@/components/exam-runner";
+import { PageHeader } from "@/components/page-header";
 
 export default async function MockTestStartPage({
   params,
@@ -32,21 +33,19 @@ export default async function MockTestStartPage({
 
   return (
     <div className="animate-in space-y-5">
-      <header className="mx-auto max-w-2xl">
-        <Link
-          href="/exam"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink"
-        >
-          <ArrowLeft className="size-3.5" />
-          {t("nav.exam")}
-        </Link>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">{examLabel}</h1>
-        <p className="mt-1 text-sm text-muted">
-          {pickLabel(lang, examConfig.examType)} · {examConfig.questionCount}{" "}
-          {t("common.questions")} · {Math.round(examConfig.durationSec / 60)}{" "}
-          {t("common.minutes")}
-        </p>
-      </header>
+      <Link
+        href="/exam"
+        className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink"
+      >
+        <ArrowLeft className="size-3.5" />
+        {t("nav.exam")}
+      </Link>
+
+      <PageHeader
+        icon={<ClipboardCheck className="size-5" />}
+        title={examLabel}
+        subtitle={`${pickLabel(lang, examConfig.examType)} · ${examConfig.questionCount} ${t("common.questions")} · ${Math.round(examConfig.durationSec / 60)} ${t("common.minutes")}`}
+      />
 
       <ExamRunner
         questions={questions}

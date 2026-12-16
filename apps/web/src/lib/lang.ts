@@ -3,6 +3,7 @@ import type { Lang } from "@civic/core";
 import { prisma } from "@civic/db";
 import { LANG_COOKIE, resolveLang } from "@/lib/i18n";
 import { getSession } from "@/lib/session";
+import { getSiteSettings } from "@/lib/site-settings";
 
 /**
  * Interface language for the current request.
@@ -21,7 +22,11 @@ export async function getLang(): Promise<Lang> {
   }
 
   const cookieStore = await cookies();
-  return resolveLang(cookieStore.get(LANG_COOKIE)?.value);
+  const cookieLang = cookieStore.get(LANG_COOKIE)?.value;
+  if (cookieLang) return resolveLang(cookieLang);
+
+  const site = await getSiteSettings();
+  return resolveLang(site.defaultUiLanguage);
 }
 
 export interface ContentSettings {
@@ -50,10 +55,11 @@ export async function getContentSettings(): Promise<ContentSettings> {
     }
   }
 
+  const site = await getSiteSettings();
   return {
     uiLanguage: lang,
-    questionLanguage: lang === "fr" ? "bn" : lang,
-    showFrench: true,
-    showTranslation: true,
+    questionLanguage: site.defaultQuestionLanguage,
+    showFrench: site.defaultShowFrench,
+    showTranslation: site.defaultShowTranslation,
   };
 }

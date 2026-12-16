@@ -90,7 +90,8 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
   }
 
   return (
-    <div className="animate-in mx-auto max-w-3xl space-y-6">
+    <div className="animate-in space-y-6">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] xl:items-start">
       <section
         className={cn(
           "card overflow-hidden",
@@ -183,10 +184,12 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
           })}
         </ul>
       </section>
+      </div>
 
       <section className="space-y-3">
         <h2 className="text-sm font-bold text-ink">{t("exam.review")}</h2>
 
+        <div className="grid gap-3 xl:grid-cols-2">
         {answers.map((answer, index) => {
           const question = answer.question;
           const correctOptions = question.options.filter((o) => o.isCorrect);
@@ -328,6 +331,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
             </article>
           );
         })}
+        </div>
       </section>
     </div>
   );

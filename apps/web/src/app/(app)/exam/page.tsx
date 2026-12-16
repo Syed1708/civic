@@ -7,6 +7,7 @@ import { pickLabel } from "@/lib/labels";
 import { getActiveMockTestsGrouped, getLatestMockTestAttempts } from "@/lib/exam-configs";
 import { passMarkFor } from "@/lib/admin-mock-tests-shared";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/page-header";
 import { formatPoints } from "@/lib/utils";
 
 export const metadata = { title: "Examen blanc" };
@@ -25,25 +26,16 @@ export default async function ExamPage() {
 
   return (
     <div className="animate-in space-y-6">
-      <header className="card overflow-hidden">
-        <div className="flex items-start gap-4 bg-brand-50/40 p-5 sm:p-6">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-700 text-white">
-            <ClipboardCheck className="size-5" />
-          </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-                {t("exam.title")}
-              </h1>
-              {totalTests > 0 ? (
-                <Badge tone="brand">{t("exam.testsCount", { count: totalTests })}</Badge>
-              ) : null}
-            </div>
-            <p className="mt-1 text-sm text-muted">{t("exam.choose")}</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">{t("exam.skipNote")}</p>
-          </div>
-        </div>
-      </header>
+      <PageHeader
+        icon={<ClipboardCheck className="size-5" />}
+        title={t("exam.title")}
+        subtitle={`${t("exam.choose")} · ${t("exam.skipNote")}`}
+        actions={
+          totalTests > 0 ? (
+            <Badge tone="brand">{t("exam.testsCount", { count: totalTests })}</Badge>
+          ) : null
+        }
+      />
 
       {groups.length === 0 ? (
         <p className="card p-8 text-center text-sm text-muted">{t("exam.empty")}</p>

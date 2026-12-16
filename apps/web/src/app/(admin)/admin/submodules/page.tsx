@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Box, Plus } from "lucide-react";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
 import { pickLabel } from "@/lib/labels";
 import { ModuleIcon } from "@/components/module-icon";
+import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import {
   SubmoduleDeleteButton,
@@ -29,23 +30,20 @@ export default async function AdminSubmodulesPage() {
 
   return (
     <div className="animate-in space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-            Sous-modules <span className="text-base font-bold text-muted">({total})</span>
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            Chaque sous-module appartient à un module et porte le quota utilisé par les examens.
-          </p>
-        </div>
-        <Link
-          href="/admin/submodules/new"
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
-        >
-          <Plus className="size-4" />
-          Nouveau sous-module
-        </Link>
-      </header>
+      <PageHeader
+        icon={<Box className="size-5" />}
+        title={`Sous-modules (${total})`}
+        subtitle="Chaque sous-module appartient à un module et porte le quota utilisé par les examens."
+        actions={
+          <Link
+            href="/admin/submodules/new"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+          >
+            <Plus className="size-4" />
+            Nouveau sous-module
+          </Link>
+        }
+      />
 
       {modules.length === 0 ? (
         <p className="card p-8 text-center text-sm text-muted">

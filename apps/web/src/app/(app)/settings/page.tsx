@@ -1,8 +1,10 @@
+import { SlidersHorizontal } from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";
 import { SettingsForm } from "@/components/settings-form";
+import { PageHeader } from "@/components/page-header";
 
 export const metadata = { title: "Paramètres" };
 
@@ -13,11 +15,12 @@ export default async function SettingsPage() {
   const settings = await getSettings(session.user.id, lang);
 
   return (
-    <div className="animate-in mx-auto max-w-2xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">{t("settings.title")}</h1>
-        <p className="mt-1 text-sm text-muted">{t("settings.subtitle")}</p>
-      </header>
+    <div className="animate-in space-y-6">
+      <PageHeader
+        icon={<SlidersHorizontal className="size-5" />}
+        title={t("settings.title")}
+        subtitle={t("settings.subtitle")}
+      />
 
       <SettingsForm
         initial={{

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ClipboardCheck, Flame, Target, Repeat2 } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Flame, LayoutDashboard, Target, Repeat2 } from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
@@ -13,6 +13,7 @@ import { getSettings } from "@/lib/settings";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { ModuleIcon } from "@/components/module-icon";
+import { PageHeader } from "@/components/page-header";
 import { cn, formatRelative } from "@/lib/utils";
 
 export const metadata = { title: "Tableau de bord" };
@@ -35,21 +36,20 @@ export default async function DashboardPage() {
 
   return (
     <div className="animate-in space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-            {session.user.name || t("nav.dashboard")}
-          </h1>
-          <p className="mt-1 text-sm text-muted">{t("progress.subtitle")}</p>
-        </div>
-        <Link
-          href="/exam"
-          className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800"
-        >
-          <ClipboardCheck className="size-4" />
-          {t("exam.start")}
-        </Link>
-      </header>
+      <PageHeader
+        icon={<LayoutDashboard className="size-5" />}
+        title={session.user.name || t("nav.dashboard")}
+        subtitle={t("progress.subtitle")}
+        actions={
+          <Link
+            href="/exam"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800"
+          >
+            <ClipboardCheck className="size-4" />
+            {t("exam.start")}
+          </Link>
+        }
+      />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard

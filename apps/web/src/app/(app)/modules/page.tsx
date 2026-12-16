@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, BookOpen, Check } from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
@@ -7,6 +7,7 @@ import { getModulesWithCounts } from "@/lib/content";
 import { getProgressOverview, getUserLearningProgress } from "@/lib/progress";
 import { ModuleIcon } from "@/components/module-icon";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/page-header";
 import { Progress } from "@/components/ui/progress";
 
 export const metadata = { title: "Modules" };
@@ -26,12 +27,13 @@ export default async function ModulesPage() {
 
   return (
     <div className="animate-in space-y-6">
-      <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">{t("train.title")}</h1>
-        <p className="mt-1 text-sm text-muted">{t("train.subtitle")}</p>
-      </header>
+      <PageHeader
+        icon={<BookOpen className="size-5" />}
+        title={t("train.title")}
+        subtitle={t("train.subtitle")}
+      />
 
-      <ul className="grid gap-4 stagger sm:grid-cols-2">
+      <ul className="grid gap-4 stagger sm:grid-cols-2 xl:grid-cols-3">
         {modules.map((mod) => {
           const stat = accuracyByCode.get(mod.code);
           const completion = learning.byModule[mod.code] ?? {

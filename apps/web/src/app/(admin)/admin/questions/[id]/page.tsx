@@ -119,7 +119,7 @@ export default async function EditQuestionPage({
   });
 
   return (
-    <div className="animate-in mx-auto max-w-3xl space-y-6">
+    <div className="animate-in space-y-6">
       <header className="space-y-3">
         <Link
           href="/admin/questions"

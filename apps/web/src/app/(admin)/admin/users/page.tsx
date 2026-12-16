@@ -1,0 +1,277 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import {
+  ChevronLeft,
+  ChevronRight,
+  GraduationCap,
+  PenLine,
+  Search,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import { prisma } from "@civic/db";
+import { requireAdmin } from "@/lib/session";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/page-header";
+import { UserRoleSelect } from "@/components/admin/user-role-select";
+import { cn } from "@/lib/utils";
+
+export const metadata = { title: "Utilisateurs" };
+
+const PAGE_SIZE = 20;
+const ROLE_FILTERS = [
+  { value: "", label: "Tous" },
+  { value: "LEARNER", label: "Apprenants" },
+  { value: "EDITOR", label: "Éditeurs" },
+  { value: "ADMIN", label: "Administrateurs" },
+] as const;
+const VALID_ROLES = new Set(["LEARNER", "EDITOR", "ADMIN"]);
+
+const dateFormatter = new Intl.DateTimeFormat("fr-FR", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
+
+function initials(name: string | null, email: string) {
+  const source = (name || email).trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return source.slice(0, 2).toUpperCase();
+}
+
+export default async function AdminUsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; role?: string; page?: string }>;
+}) {
+  const session = await requireAdmin();
+  const actorRole = (session.user as { role?: string }).role;
+  if (actorRole !== "ADMIN") redirect("/admin");
+
+  const params = await searchParams;
+  const q = params.q?.trim() ?? "";
+  const roleFilter = params.role && VALID_ROLES.has(params.role) ? params.role : "";
+  const currentPage = Math.max(1, Number(params.page) || 1);
+
+  const where = {
+    ...(roleFilter ? { role: roleFilter as "LEARNER" | "EDITOR" | "ADMIN" } : {}),
+    ...(q
+      ? {
+          OR: [
+            { name: { contains: q } },
+            { email: { contains: q } },
+          ],
+        }
+      : {}),
+  };
+
+  const [total, roleCounts] = await Promise.all([
+    prisma.user.count({ where }),
+    prisma.user.groupBy({ by: ["role"], _count: { _all: true } }),
+  ]);
+
+  const counts: Record<string, number> = { LEARNER: 0, EDITOR: 0, ADMIN: 0 };
+  for (const row of roleCounts) counts[row.role] = row._count._all;
+  const totalUsers = Object.values(counts).reduce((sum, value) => sum + value, 0);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  const users = await prisma.user.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    skip: (safePage - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+    include: {
+      _count: { select: { attempts: true, progress: true } },
+    },
+  });
+
+  const filterHref = (nextRole: string) => {
+    const query = new URLSearchParams();
+    if (q) query.set("q", q);
+    if (nextRole) query.set("role", nextRole);
+    const suffix = query.toString();
+    return suffix ? `/admin/users?${suffix}` : "/admin/users";
+  };
+
+  const pageHref = (pageNumber: number) => {
+    const query = new URLSearchParams();
+    if (q) query.set("q", q);
+    if (roleFilter) query.set("role", roleFilter);
+    if (pageNumber > 1) query.set("page", String(pageNumber));
+    const suffix = query.toString();
+    return suffix ? `/admin/users?${suffix}` : "/admin/users";
+  };
+
+  const stats = [
+    { label: "Utilisateurs", value: totalUsers, icon: Users, tone: "bg-stone-100 text-ink-soft" },
+    { label: "Apprenants", value: counts.LEARNER, icon: GraduationCap, tone: "bg-brand-50 text-brand-700" },
+    { label: "Éditeurs", value: counts.EDITOR, icon: PenLine, tone: "bg-stone-100 text-ink-soft" },
+    { label: "Administrateurs", value: counts.ADMIN, icon: ShieldCheck, tone: "bg-ok-50 text-ok-700" },
+  ];
+
+  return (
+    <div className="animate-in space-y-5">
+      <PageHeader
+        icon={<Users className="size-5" />}
+        title="Utilisateurs"
+        subtitle="Gérez les rôles des comptes : apprenant, éditeur ou administrateur."
+      />
+
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <div key={stat.label} className="card flex items-center gap-3 p-4">
+              <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", stat.tone)}>
+                <Icon className="size-4" />
+              </span>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
+                  {stat.label}
+                </p>
+                <p className="mt-0.5 text-xl font-extrabold tracking-tight text-ink">
+                  {stat.value}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      <section className="card overflow-hidden">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3.5">
+          <div className="flex flex-wrap gap-1.5">
+            {ROLE_FILTERS.map((filter) => {
+              const active = roleFilter === filter.value;
+              const count = filter.value ? counts[filter.value] : totalUsers;
+              return (
+                <Link
+                  key={filter.value || "all"}
+                  href={filterHref(filter.value)}
+                  className={cn(
+                    "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors",
+                    active
+                      ? "bg-brand-700 text-white"
+                      : "border border-line bg-white text-muted hover:border-brand-300 hover:text-ink",
+                  )}
+                >
+                  {filter.label}
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 text-[10px] font-bold",
+                      active ? "bg-white/20 text-white" : "bg-stone-100 text-muted",
+                    )}
+                  >
+                    {count}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+
+          <form action="/admin/users" className="ml-auto flex items-center gap-2">
+            {roleFilter ? <input type="hidden" name="role" value={roleFilter} /> : null}
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+              <Input
+                name="q"
+                defaultValue={q}
+                placeholder="Nom ou email…"
+                className="h-9 w-52 pl-9 text-xs"
+              />
+            </div>
+            <button
+              type="submit"
+              className="inline-flex h-9 items-center rounded-lg bg-brand-700 px-3.5 text-xs font-bold text-white hover:bg-brand-800"
+            >
+              Rechercher
+            </button>
+            {q || roleFilter ? (
+              <Link
+                href="/admin/users"
+                className="text-xs font-bold text-muted hover:text-ink"
+              >
+                Réinitialiser
+              </Link>
+            ) : null}
+          </form>
+        </div>
+
+        {users.length === 0 ? (
+          <p className="px-5 py-10 text-center text-sm text-muted">
+            Aucun utilisateur ne correspond à cette recherche.
+          </p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {users.map((user) => {
+              const isSelf = user.id === session.user.id;
+              return (
+                <li
+                  key={user.id}
+                  className="flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors hover:bg-stone-50/60"
+                >
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-extrabold uppercase text-brand-800 ring-1 ring-brand-100">
+                    {initials(user.name, user.email)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-bold text-ink">
+                        {user.name || "Sans nom"}
+                      </p>
+                      {isSelf ? (
+                        <Badge tone="brand" className="px-2 py-0 text-[10px]">
+                          Vous
+                        </Badge>
+                      ) : null}
+                    </div>
+                    <p className="truncate text-xs text-muted">{user.email}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-semibold text-muted">
+                      <span>Inscrit le {dateFormatter.format(user.createdAt)}</span>
+                      <span>{user._count.attempts} tentative(s)</span>
+                      <span>{user._count.progress} question(s) suivie(s)</span>
+                    </div>
+                  </div>
+                  <UserRoleSelect userId={user.id} role={user.role} isSelf={isSelf} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {totalPages > 1 ? (
+          <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 text-xs font-semibold text-muted">
+            <span>
+              {safePage} / {totalPages} page(s) · {total} résultat(s)
+            </span>
+            <div className="flex items-center gap-1">
+              <Link
+                href={pageHref(Math.max(1, safePage - 1))}
+                aria-disabled={safePage <= 1}
+                className={cn(
+                  "grid size-8 place-items-center rounded-lg border border-line bg-white hover:border-brand-300 hover:text-ink",
+                  safePage <= 1 && "pointer-events-none opacity-40",
+                )}
+              >
+                <ChevronLeft className="size-4" />
+              </Link>
+              <Link
+                href={pageHref(Math.min(totalPages, safePage + 1))}
+                aria-disabled={safePage >= totalPages}
+                className={cn(
+                  "grid size-8 place-items-center rounded-lg border border-line bg-white hover:border-brand-300 hover:text-ink",
+                  safePage >= totalPages && "pointer-events-none opacity-40",
+                )}
+              >
+                <ChevronRight className="size-4" />
+              </Link>
+            </div>
+          </div>
+        ) : null}
+      </section>
+    </div>
+  );
+}

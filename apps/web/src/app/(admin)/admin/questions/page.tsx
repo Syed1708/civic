@@ -6,6 +6,7 @@ import {
   FileQuestion,
   Image as ImageIcon,
   Layers,
+  ListChecks,
   Music,
   Plus,
   Search,
@@ -14,6 +15,7 @@ import {
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
 import { pickLabel } from "@/lib/labels";
+import { PageHeader } from "@/components/page-header";
 import { cn, formatPoints } from "@/lib/utils";
 
 export const metadata = { title: "Questions" };
@@ -114,29 +116,20 @@ export default async function AdminQuestionsPage({
 
   return (
     <div className="animate-in space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700">
-            Contenu
-          </p>
-          <h1 className="mt-1 flex items-center gap-2 text-2xl font-extrabold tracking-tight text-ink">
-            Questions
-            <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-stone-100 px-2 py-0.5 text-xs font-bold text-ink-soft">
-              {total}
-            </span>
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            Une question peut contenir plusieurs parties notées séparément.
-          </p>
-        </div>
-        <Link
-          href={`/admin/questions/new${moduleCode ? `?module=${moduleCode}` : ""}`}
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-800"
-        >
-          <Plus className="size-4" />
-          Nouvelle question
-        </Link>
-      </div>
+      <PageHeader
+        icon={<ListChecks className="size-5" />}
+        title={`Questions (${total})`}
+        subtitle="Une question peut contenir plusieurs parties notées séparément."
+        actions={
+          <Link
+            href={`/admin/questions/new${moduleCode ? `?module=${moduleCode}` : ""}`}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-800"
+          >
+            <Plus className="size-4" />
+            Nouvelle question
+          </Link>
+        }
+      />
 
       <form
         className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-2 sm:flex-row sm:items-center"

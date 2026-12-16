@@ -47,7 +47,7 @@ export function SiteHeader({
 
   return (
     <header className="sticky top-0 z-30 border-b border-line/80 bg-white/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
+      <div className="flex h-16 w-full items-center gap-6 px-4 sm:px-6">
         <Link href={user ? "/dashboard" : "/"} aria-label="Civic">
           <Logo />
         </Link>
