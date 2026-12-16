@@ -10,7 +10,11 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
 import { formatPoints } from "@/lib/utils";
 
-export const metadata = { title: "Examen blanc" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("nav.exam") };
+}
 
 export default async function ExamPage() {
   const session = await requireAuth();

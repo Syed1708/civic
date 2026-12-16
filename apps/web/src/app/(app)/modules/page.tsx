@@ -10,7 +10,11 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
 import { Progress } from "@/components/ui/progress";
 
-export const metadata = { title: "Modules" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("nav.modules") };
+}
 
 export default async function ModulesPage() {
   const session = await requireAuth();

@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
 
-  const problem = validateGenerateMockTests(payload);
+  const problem = await validateGenerateMockTests(payload);
   if (problem) {
     return NextResponse.json({ error: problem }, { status: 422 });
   }

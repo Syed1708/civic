@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@civic/db";
 import type { Lang } from "@civic/core";
 import { deleteUploadByUrl } from "@/lib/uploads";
+import { getRequestT } from "@/lib/server-i18n";
 
 type TrMap = Partial<Record<Lang, string>>;
 type QuestionType = "SINGLE_CHOICE" | "MULTIPLE_CHOICE";
@@ -106,38 +107,41 @@ function normalizePoints(points: number | undefined): number | null {
   return Math.round(value * 100) / 100;
 }
 
-export function validatePayload(payload: QuestionPayload): string | null {
-  if (!payload.submoduleId) return "submoduleId required";
-  if (!payload.text?.fr?.trim()) return "French question text required";
+export async function validatePayload(payload: QuestionPayload): Promise<string | null> {
+  const t = await getRequestT();
+  if (!payload.submoduleId) return t("error.submoduleRequired");
+  if (!payload.text?.fr?.trim()) return t("admin.needFrench");
 
   const type = payload.type ?? "SINGLE_CHOICE";
-  if (type !== "SINGLE_CHOICE" && type !== "MULTIPLE_CHOICE") return "Invalid question type";
+  if (type !== "SINGLE_CHOICE" && type !== "MULTIPLE_CHOICE") {
+    return t("error.invalidQuestionType");
+  }
 
   if (normalizePoints(payload.points) === null) {
-    return "Points must be between 0.25 and 10 in 0.25 steps";
+    return t("error.pointsRange");
   }
 
   if (!Array.isArray(payload.options) || payload.options.length < 2) {
-    return "At least two options are required";
+    return t("error.atLeastTwoOptions");
   }
   if (!payload.options.every((option) => option.text?.fr?.trim())) {
-    return "Every option needs French text";
+    return t("error.optionFrenchText");
   }
 
   const correct = payload.options.filter((option) => option.isCorrect).length;
   if (type === "SINGLE_CHOICE" && correct !== 1) {
-    return "Exactly one option must be correct";
+    return t("admin.needCorrect");
   }
   if (type === "MULTIPLE_CHOICE" && correct < 2) {
-    return "At least two options must be correct";
+    return t("error.atLeastTwoCorrect");
   }
 
   for (const part of payload.media ?? []) {
     const kind = partKind(part);
     if (kind === "TEXT") {
-      if (!part.text?.fr?.trim()) return "Every text part needs French text";
+      if (!part.text?.fr?.trim()) return t("error.textPartFrench");
     } else if (!part.url?.trim()) {
-      return "Every media part needs a URL";
+      return t("error.mediaUrlRequired");
     }
     if (
       part.kind !== undefined &&
@@ -146,7 +150,7 @@ export function validatePayload(payload: QuestionPayload): string | null {
       part.kind !== "VIDEO" &&
       part.kind !== "AUDIO"
     ) {
-      return "Invalid part kind";
+      return t("error.invalidMediaKind");
     }
   }
 
@@ -199,9 +203,10 @@ export async function createQuestion(payload: QuestionPayload) {
 }
 
 export async function createQuestionGroup(group: QuestionGroupPayload): Promise<string[]> {
-  if (!group.submoduleId) throw new Error("submoduleId required");
+  const t = await getRequestT();
+  if (!group.submoduleId) throw new Error(t("error.submoduleRequired"));
   if (!Array.isArray(group.questions) || group.questions.length === 0) {
-    throw new Error("At least one question is required");
+    throw new Error(t("error.atLeastOneQuestion"));
   }
 
   const groupId = group.groupId ?? randomUUID();
@@ -214,7 +219,7 @@ export async function createQuestionGroup(group: QuestionGroupPayload): Promise<
   }));
 
   for (const question of questions) {
-    const problem = validatePayload(question);
+    const problem = await validatePayload(question);
     if (problem) throw new Error(problem);
   }
 
@@ -327,18 +332,15 @@ export async function updateQuestion(id: string, payload: QuestionPayload) {
 }
 
 export async function deleteQuestion(id: string) {
+  const t = await getRequestT();
   const usedInAttempt = await prisma.attemptQuestion.count({ where: { questionId: id } });
   if (usedInAttempt > 0) {
-    throw new Error(
-      "Cette question fait partie d'un examen passé — retirez-la plutôt que de la supprimer.",
-    );
+    throw new Error(t("error.questionUsedInAttempt"));
   }
 
   const usedInMockTest = await prisma.mockTestQuestion.count({ where: { questionId: id } });
   if (usedInMockTest > 0) {
-    throw new Error(
-      "Cette question fait partie d'un examen blanc — régénérez ou supprimez l'examen blanc avant de la supprimer.",
-    );
+    throw new Error(t("error.questionUsedInMockTest"));
   }
 
   const beforeGroup = await prisma.question.findUnique({

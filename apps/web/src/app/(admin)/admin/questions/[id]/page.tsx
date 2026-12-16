@@ -3,10 +3,15 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
 import { pickLabel } from "@/lib/labels";
 import { QuestionEditor } from "@/components/question-editor";
 
-export const metadata = { title: "Modifier la question" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("admin.editQuestion") };
+}
 
 export default async function EditQuestionPage({
   params,
@@ -15,6 +20,7 @@ export default async function EditQuestionPage({
 }) {
   const { id } = await params;
   const lang = await getLang();
+  const t = getT(lang);
 
   const [question, submodules] = await Promise.all([
     prisma.question.findUnique({
@@ -126,19 +132,19 @@ export default async function EditQuestionPage({
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-ink"
         >
           <ArrowLeft className="size-3.5" />
-          Questions
+          {t("admin.questions")}
         </Link>
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700">
-            Contenu
+            {t("admin.content")}
           </p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">
-            Modifier la question
+            {t("admin.editQuestion")}
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-pretty text-muted">
             {initialBlocks.length > 1
-              ? `${initialBlocks.length} parties, chacune avec son propre barème.`
-              : "Une question avec une seule partie."}
+              ? t("admin.editQuestionMultiParts", { count: initialBlocks.length })
+              : t("admin.editQuestionSinglePart")}
           </p>
         </div>
       </header>

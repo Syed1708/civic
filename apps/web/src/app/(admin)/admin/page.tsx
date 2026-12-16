@@ -8,7 +8,11 @@ import { ModuleIcon } from "@/components/module-icon";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 
-export const metadata = { title: "Administration" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("admin.title") };
+}
 
 export default async function AdminDashboardPage() {
   const lang = await getLang();
@@ -43,7 +47,7 @@ export default async function AdminDashboardPage() {
               className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
             >
               <Plus className="size-4" />
-              Module
+              {t("admin.module")}
             </Link>
             <Link
               href="/admin/questions/new"
@@ -58,21 +62,23 @@ export default async function AdminDashboardPage() {
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Tile label={t("admin.modules")} value={String(modules.length)} href="/admin/modules" />
-        <Tile label="Sous-modules" value={String(totalSubmodules)} />
+        <Tile label={t("admin.nav.submodules")} value={String(totalSubmodules)} />
         <Tile label={t("admin.questions")} value={String(totalQuestions)} href="/admin/questions" />
-        <Tile label="Utilisateurs" value={String(users)} />
+        <Tile label={t("admin.nav.users")} value={String(users)} />
       </section>
 
       <section className="grid gap-4 sm:grid-cols-2">
         <div className="card p-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted">Publiées</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-muted">
+            {t("admin.published")}
+          </p>
           <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-ink">
             {statusCounts.PUBLISHED ?? 0}
           </p>
         </div>
         <div className="card p-4">
           <p className="text-xs font-bold uppercase tracking-wide text-muted">
-            Brouillons / en revue
+            {t("admin.draftsReview")}
           </p>
           <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-ink">
             {(statusCounts.DRAFT ?? 0) + (statusCounts.REVIEW ?? 0)}
@@ -84,11 +90,11 @@ export default async function AdminDashboardPage() {
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 className="text-sm font-bold text-ink">{t("admin.modules")}</h2>
           <Link href="/admin/modules" className="text-xs font-bold text-brand-700 hover:underline">
-            Gérer
+            {t("admin.manage")}
           </Link>
         </div>
         {modules.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-muted">Aucun module.</p>
+          <p className="px-5 py-8 text-center text-sm text-muted">{t("admin.noModules")}</p>
         ) : (
           <ul className="divide-y divide-line">
             {modules.map((mod) => (
@@ -105,7 +111,7 @@ export default async function AdminDashboardPage() {
                     <span className="block font-mono text-[11px] text-muted">{mod.code}</span>
                   </span>
                   <span className="shrink-0 text-xs font-semibold text-muted">
-                    {mod._count.submodules} sous-modules
+                    {t("admin.submodulesCount", { count: mod._count.submodules })}
                   </span>
                 </Link>
               </li>
@@ -117,7 +123,7 @@ export default async function AdminDashboardPage() {
       {reports > 0 ? (
         <section className="card flex items-center justify-between gap-3 p-4">
           <span className="text-sm font-semibold text-ink">
-            {reports} signalement(s) en attente
+            {t("admin.pendingReports", { count: reports })}
           </span>
           <Badge tone="bad">{reports}</Badge>
         </section>

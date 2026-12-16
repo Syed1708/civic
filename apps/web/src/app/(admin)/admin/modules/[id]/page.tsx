@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
 import { pickLabel } from "@/lib/labels";
 import { ModuleForm } from "@/components/admin/module-form";
 import {
@@ -10,7 +11,11 @@ import {
   SubmoduleOrderButtons,
 } from "@/components/admin/submodule-actions";
 
-export const metadata = { title: "Modifier le module" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("admin.editModule") };
+}
 
 export default async function EditModulePage({
   params,
@@ -19,6 +24,7 @@ export default async function EditModulePage({
 }) {
   const { id } = await params;
   const lang = await getLang();
+  const t = getT(lang);
 
   const [mod, examTypes] = await Promise.all([
     prisma.module.findUnique({
@@ -43,8 +49,8 @@ export default async function EditModulePage({
           {pickLabel(lang, mod)}
         </h1>
         <p className="mt-1 text-sm text-muted">
-          Modifiez le module et ses traductions. Le code <span className="font-mono">{mod.code}</span>{" "}
-          est figé.
+          {t("admin.editModuleHintBefore")}{" "}
+          <span className="font-mono">{mod.code}</span> {t("admin.editModuleHintAfter")}
         </p>
       </header>
 
@@ -80,7 +86,7 @@ export default async function EditModulePage({
       <section className="card overflow-hidden">
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 className="text-sm font-bold text-ink">
-            Sous-modules{" "}
+            {t("admin.nav.submodules")}{" "}
             <span className="text-xs font-bold text-muted">({mod.submodules.length})</span>
           </h2>
           <Link
@@ -88,12 +94,12 @@ export default async function EditModulePage({
             className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink hover:border-brand-300"
           >
             <Plus className="size-3.5" />
-            Ajouter
+            {t("admin.add")}
           </Link>
         </div>
         {mod.submodules.length === 0 ? (
           <p className="px-5 py-6 text-center text-sm text-muted">
-            Aucun sous-module dans ce module.
+            {t("admin.noSubmodulesInModule")}
           </p>
         ) : (
           <ul className="divide-y divide-line">
@@ -112,7 +118,10 @@ export default async function EditModulePage({
                   <span className="font-mono text-[11px] text-muted">{sub.code}</span>
                 </div>
                 <span className="hidden text-xs font-semibold text-muted sm:block">
-                  {sub._count.questions} questions · quota {sub.examQuota}
+                  {t("admin.submoduleMeta", {
+                    questions: sub._count.questions,
+                    quota: sub.examQuota,
+                  })}
                 </span>
                 <SubmoduleOrderButtons
                   id={sub.id}
@@ -123,7 +132,7 @@ export default async function EditModulePage({
                   href={`/admin/submodules/${sub.id}`}
                   className="hidden h-8 items-center rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink hover:border-brand-300 sm:inline-flex"
                 >
-                  Modifier
+                  {t("common.edit")}
                 </Link>
                 <SubmoduleDeleteButton id={sub.id} label={pickLabel(lang, sub)} />
               </li>
@@ -134,7 +143,7 @@ export default async function EditModulePage({
 
       <p className="text-xs text-muted">
         <Link href="/admin/modules" className="font-bold text-brand-700 hover:underline">
-          ← Retour aux modules
+          ← {t("admin.backToModules")}
         </Link>
       </p>
     </div>

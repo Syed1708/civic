@@ -1,7 +1,13 @@
 import { requireAdmin } from "@/lib/session";
+import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
 import { AdminShell } from "@/components/admin/admin-shell";
 
-export const metadata = { title: "Administration" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("admin.title") };
+}
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await requireAdmin();

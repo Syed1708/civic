@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@civic/db";
 import { isRichTextEmpty, MODULE_ICONS } from "@/lib/admin-content-shared";
 import { sanitizeRichHtml } from "@/lib/sanitize";
+import { getRequestT } from "@/lib/server-i18n";
 
 export type TrMap = Record<"fr" | "bn" | "en" | "ar" | "ps", string>;
 
@@ -42,32 +43,37 @@ function descriptionColumns(description?: Partial<TrMap>) {
   };
 }
 
-export function validateModule(payload: ModulePayload, mode: "create" | "edit"): string | null {
+export async function validateModule(
+  payload: ModulePayload,
+  mode: "create" | "edit",
+): Promise<string | null> {
+  const t = await getRequestT();
   if (mode === "create") {
     const code = text(payload.code);
-    if (!code) return "Le code du module est requis.";
+    if (!code) return t("error.moduleCodeRequired");
     if (!SLUG.test(code)) {
-      return "Le code doit être en minuscules, chiffres et tirets (ex. « droits-devoirs »).";
+      return t("error.moduleCodeFormat");
     }
   }
-  if (!text(payload.label?.fr)) return "Le libellé en français est requis.";
+  if (!text(payload.label?.fr)) return t("admin.frenchLabelRequired");
   if (payload.order != null && (!Number.isInteger(payload.order) || payload.order < 0)) {
-    return "L'ordre doit être un nombre entier positif.";
+    return t("error.orderPositive");
   }
   if (payload.icon && !MODULE_ICONS.includes(payload.icon as (typeof MODULE_ICONS)[number])) {
-    return "Icône inconnue.";
+    return t("error.unknownIcon");
   }
   if (payload.color && !HEX.test(payload.color)) {
-    return "La couleur doit être au format #rrggbb.";
+    return t("error.colorFormat");
   }
   return null;
 }
 
 export async function createModule(payload: ModulePayload) {
+  const t = await getRequestT();
   const code = text(payload.code);
 
   const existing = await prisma.module.findUnique({ where: { code } });
-  if (existing) throw new Error("Un module avec ce code existe déjà.");
+  if (existing) throw new Error(t("error.moduleCodeExists"));
 
   const last = await prisma.module.findFirst({
     orderBy: { order: "desc" },
@@ -99,8 +105,9 @@ export async function createModule(payload: ModulePayload) {
 }
 
 export async function updateModule(id: string, payload: ModulePayload) {
+  const t = await getRequestT();
   const existing = await prisma.module.findUnique({ where: { id } });
-  if (!existing) throw new Error("Module introuvable.");
+  if (!existing) throw new Error(t("error.moduleNotFound"));
 
   const data = {
     ...(payload.order != null ? { order: payload.order } : {}),
@@ -124,27 +131,27 @@ export async function updateModule(id: string, payload: ModulePayload) {
 }
 
 export async function deleteModule(id: string) {
+  const t = await getRequestT();
   const mod = await prisma.module.findUnique({
     where: { id },
     include: { _count: { select: { submodules: true } } },
   });
-  if (!mod) throw new Error("Module introuvable.");
+  if (!mod) throw new Error(t("error.moduleNotFound"));
   if (mod._count.submodules > 0) {
-    throw new Error(
-      "Ce module contient des sous-modules. Supprimez-les d'abord avant de supprimer le module.",
-    );
+    throw new Error(t("error.moduleHasSubmodules"));
   }
   await prisma.module.delete({ where: { id } });
 }
 
 export async function reorderModule(id: string, direction: "up" | "down") {
+  const t = await getRequestT();
   const modules = await prisma.module.findMany({
     orderBy: [{ order: "asc" }, { id: "asc" }],
     select: { id: true },
   });
 
   const index = modules.findIndex((mod) => mod.id === id);
-  if (index === -1) throw new Error("Module introuvable.");
+  if (index === -1) throw new Error(t("error.moduleNotFound"));
 
   const target = direction === "up" ? index - 1 : index + 1;
   if (target < 0 || target >= modules.length) return false;
@@ -169,37 +176,39 @@ export interface SubmodulePayload {
   description?: string | null;
 }
 
-export function validateSubmodule(
+export async function validateSubmodule(
   payload: SubmodulePayload,
   mode: "create" | "edit",
-): string | null {
+): Promise<string | null> {
+  const t = await getRequestT();
   if (mode === "create") {
-    if (!text(payload.moduleId)) return "Le module parent est requis.";
+    if (!text(payload.moduleId)) return t("error.parentModuleRequired");
     const code = text(payload.code);
-    if (!code) return "Le code du sous-module est requis.";
+    if (!code) return t("error.submoduleCodeRequired");
     if (!SLUG.test(code)) {
-      return "Le code doit être en minuscules, chiffres et tirets (ex. « droits-situations »).";
+      return t("error.submoduleCodeFormat");
     }
   }
-  if (!text(payload.label?.fr)) return "Le libellé en français est requis.";
+  if (!text(payload.label?.fr)) return t("admin.frenchLabelRequired");
   if (payload.order != null && (!Number.isInteger(payload.order) || payload.order < 0)) {
-    return "L'ordre doit être un nombre entier positif.";
+    return t("error.orderPositive");
   }
   if (payload.examQuota != null && (!Number.isInteger(payload.examQuota) || payload.examQuota < 0)) {
-    return "Le quota d'examen doit être un nombre entier positif.";
+    return t("error.examQuotaPositive");
   }
   return null;
 }
 
 export async function createSubmodule(payload: SubmodulePayload) {
+  const t = await getRequestT();
   const moduleId = text(payload.moduleId);
   const code = text(payload.code);
 
   const parent = await prisma.module.findUnique({ where: { id: moduleId } });
-  if (!parent) throw new Error("Module parent introuvable.");
+  if (!parent) throw new Error(t("error.parentModuleNotFound"));
 
   const existing = await prisma.submodule.findUnique({ where: { code } });
-  if (existing) throw new Error("Un sous-module avec ce code existe déjà.");
+  if (existing) throw new Error(t("error.submoduleCodeExists"));
 
   const last = await prisma.submodule.findFirst({
     where: { moduleId },
@@ -225,8 +234,9 @@ export async function createSubmodule(payload: SubmodulePayload) {
 }
 
 export async function updateSubmodule(id: string, payload: SubmodulePayload) {
+  const t = await getRequestT();
   const existing = await prisma.submodule.findUnique({ where: { id } });
-  if (!existing) throw new Error("Sous-module introuvable.");
+  if (!existing) throw new Error(t("error.submoduleNotFound"));
 
   const data = {
     ...(payload.order != null ? { order: payload.order } : {}),
@@ -241,22 +251,22 @@ export async function updateSubmodule(id: string, payload: SubmodulePayload) {
 }
 
 export async function deleteSubmodule(id: string) {
+  const t = await getRequestT();
   const sub = await prisma.submodule.findUnique({
     where: { id },
     include: { _count: { select: { questions: true } } },
   });
-  if (!sub) throw new Error("Sous-module introuvable.");
+  if (!sub) throw new Error(t("error.submoduleNotFound"));
   if (sub._count.questions > 0) {
-    throw new Error(
-      "Ce sous-module contient des questions. Supprimez ou déplacez-les d'abord.",
-    );
+    throw new Error(t("error.submoduleHasQuestions"));
   }
   await prisma.submodule.delete({ where: { id } });
 }
 
 export async function reorderSubmodule(id: string, direction: "up" | "down") {
+  const t = await getRequestT();
   const sub = await prisma.submodule.findUnique({ where: { id }, select: { moduleId: true } });
-  if (!sub) throw new Error("Sous-module introuvable.");
+  if (!sub) throw new Error(t("error.submoduleNotFound"));
 
   const siblings = await prisma.submodule.findMany({
     where: { moduleId: sub.moduleId },
@@ -265,7 +275,7 @@ export async function reorderSubmodule(id: string, direction: "up" | "down") {
   });
 
   const index = siblings.findIndex((row) => row.id === id);
-  if (index === -1) throw new Error("Sous-module introuvable.");
+  if (index === -1) throw new Error(t("error.submoduleNotFound"));
 
   const target = direction === "up" ? index - 1 : index + 1;
   if (target < 0 || target >= siblings.length) return false;
@@ -291,19 +301,20 @@ export interface TheoryPayload {
 
 const CONTENT_STATUS = ["DRAFT", "REVIEW", "PUBLISHED", "RETIRED"] as const;
 
-export function validateTheory(
+export async function validateTheory(
   payload: TheoryPayload,
   mode: "create" | "edit",
-): string | null {
+): Promise<string | null> {
+  const t = await getRequestT();
   if (mode === "create" && !text(payload.submoduleId)) {
-    return "Le sous-module est requis.";
+    return t("error.submoduleRequired");
   }
   if (payload.status && !CONTENT_STATUS.includes(payload.status)) {
-    return "Statut invalide.";
+    return t("error.invalidStatus");
   }
   const status = payload.status ?? "DRAFT";
   if (status !== "DRAFT" && isRichTextEmpty(payload.body?.fr)) {
-    return "Le contenu en français est requis avant de passer en revue ou de publier.";
+    return t("admin.theoryFrenchRequired");
   }
   if (
     payload.readingMinutes != null &&
@@ -311,16 +322,17 @@ export function validateTheory(
       payload.readingMinutes < 0 ||
       payload.readingMinutes > 600)
   ) {
-    return "La durée de lecture doit être comprise entre 0 et 600 minutes.";
+    return t("error.readingMinutesRange");
   }
   return null;
 }
 
 export async function upsertTheory(payload: TheoryPayload) {
+  const t = await getRequestT();
   const submoduleId = text(payload.submoduleId);
 
   const sub = await prisma.submodule.findUnique({ where: { id: submoduleId } });
-  if (!sub) throw new Error("Sous-module introuvable.");
+  if (!sub) throw new Error(t("error.submoduleNotFound"));
 
   const title = payload.title ?? {};
   const body = payload.body ?? {};

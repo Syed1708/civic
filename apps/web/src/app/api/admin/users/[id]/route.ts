@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
+import { getRequestT } from "@/lib/server-i18n";
 import { isUserRole, updateUserRole } from "@/lib/admin-users";
 
 export async function PATCH(
@@ -22,7 +23,8 @@ export async function PATCH(
   }
 
   if (!isUserRole(body.role)) {
-    return NextResponse.json({ error: "Rôle invalide." }, { status: 422 });
+    const t = await getRequestT();
+    return NextResponse.json({ error: t("error.invalidRole") }, { status: 422 });
   }
 
   try {

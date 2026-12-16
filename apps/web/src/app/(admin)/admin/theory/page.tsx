@@ -2,12 +2,18 @@ import Link from "next/link";
 import { BookOpen, PenLine } from "lucide-react";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
 import { pickLabel } from "@/lib/labels";
 import { ModuleIcon } from "@/components/module-icon";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
+import type { TranslationKey } from "@civic/i18n";
 
-export const metadata = { title: "Théorie" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("nav.theory") };
+}
 
 const STATUS_TONE: Record<string, "neutral" | "brand" | "ok" | "bad"> = {
   DRAFT: "neutral",
@@ -16,8 +22,16 @@ const STATUS_TONE: Record<string, "neutral" | "brand" | "ok" | "bad"> = {
   RETIRED: "bad",
 };
 
+const STATUS_KEYS: Record<string, TranslationKey> = {
+  DRAFT: "status.draft",
+  REVIEW: "status.review",
+  PUBLISHED: "status.published",
+  RETIRED: "status.retired",
+};
+
 export default async function AdminTheoryPage() {
   const lang = await getLang();
+  const t = getT(lang);
 
   const modules = await prisma.module.findMany({
     orderBy: [{ order: "asc" }, { id: "asc" }],
@@ -39,8 +53,12 @@ export default async function AdminTheoryPage() {
     <div className="animate-in space-y-5">
       <PageHeader
         icon={<BookOpen className="size-5" />}
-        title="Théorie"
-        subtitle={`Une fiche de théorie par sous-module, rédigée dans l'éditeur riche. ${published} publiée(s) sur ${submodules.length} sous-module(s) — ${written} rédigée(s).`}
+        title={t("nav.theory")}
+        subtitle={t("admin.theorySubtitle", {
+          published,
+          total: submodules.length,
+          written,
+        })}
       />
 
       {modules.map((mod) => (
@@ -58,7 +76,7 @@ export default async function AdminTheoryPage() {
 
           {mod.submodules.length === 0 ? (
             <p className="px-4 py-5 text-center text-xs text-muted">
-              Aucun sous-module dans ce module.
+              {t("admin.noSubmodulesInModule")}
             </p>
           ) : (
             <ul className="divide-y divide-line">
@@ -78,23 +96,23 @@ export default async function AdminTheoryPage() {
                     {theory ? (
                       <>
                         <Badge tone={STATUS_TONE[theory.status] ?? "neutral"}>
-                          {theory.status}
+                          {t(STATUS_KEYS[theory.status] ?? "status.draft")}
                         </Badge>
                         {theory.readingMinutes != null ? (
                           <span className="hidden text-xs font-semibold text-muted sm:block">
-                            {theory.readingMinutes} min
+                            {theory.readingMinutes} {t("common.min")}
                           </span>
                         ) : null}
                       </>
                     ) : (
-                      <Badge tone="neutral">Aucune</Badge>
+                      <Badge tone="neutral">{t("admin.none")}</Badge>
                     )}
                     <Link
                       href={`/admin/theory/${sub.id}`}
                       className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink hover:border-brand-300"
                     >
                       <PenLine className="size-3.5" />
-                      {theory ? "Modifier" : "Rédiger"}
+                      {theory ? t("common.edit") : t("admin.write")}
                     </Link>
                   </li>
                 );
@@ -106,7 +124,7 @@ export default async function AdminTheoryPage() {
 
       {modules.length === 0 ? (
         <p className="card p-8 text-center text-sm text-muted">
-          Créez d&apos;abord un module et ses sous-modules.
+          {t("admin.createModuleAndSubmodulesFirst")}
         </p>
       ) : null}
     </div>

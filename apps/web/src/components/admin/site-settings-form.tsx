@@ -18,7 +18,9 @@ import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useLang } from "@/components/language-provider";
 import { cn } from "@/lib/utils";
+import { localizeApiError } from "@/lib/api-errors";
 
 type QuestionHelpLanguage = "bn" | "en" | "ar" | "ps";
 
@@ -61,6 +63,7 @@ function SectionHeader({
 }
 
 export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues }) {
+  const { t } = useLang();
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [baseline, setBaseline] = useState(initial);
@@ -93,11 +96,11 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
       values.defaultDailyGoal < 5 ||
       values.defaultDailyGoal > 200
     ) {
-      setError("L'objectif quotidien par défaut doit être un entier entre 5 et 200.");
+      setError(t("admin.defaultGoalError"));
       return;
     }
     if (values.announcementEnabled && !values.announcement.trim()) {
-      setError("Rédigez le texte de l'annonce avant de l'activer.");
+      setError(t("admin.announcementRequired"));
       return;
     }
 
@@ -109,12 +112,12 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
         body: JSON.stringify(values),
       });
       const data = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(data.error || "Enregistrement impossible.");
+      if (!response.ok) throw new Error(localizeApiError(data.error, t) || t("admin.saveFailed"));
       setBaseline(values);
       setSaved(true);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Enregistrement impossible.");
+      setError(err instanceof Error ? err.message : t("admin.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -127,13 +130,13 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
           <section className="card overflow-hidden">
             <SectionHeader
               icon={<Globe2 className="size-4" />}
-              title="Valeurs par défaut des apprenants"
-              description="Utilisées pour les nouveaux comptes et les apprenants sans préférences enregistrées."
+              title={t("admin.learnerDefaults")}
+              description={t("admin.learnerDefaultsHint")}
             />
             <div className="space-y-5 px-5 py-5">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <Label htmlFor="site-ui-language">Langue d&apos;interface par défaut</Label>
+                  <Label htmlFor="site-ui-language">{t("admin.defaultUiLanguage")}</Label>
                   <Select
                     id="site-ui-language"
                     value={values.defaultUiLanguage}
@@ -149,7 +152,7 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="site-question-language">Langue d&apos;aide par défaut</Label>
+                  <Label htmlFor="site-question-language">{t("admin.defaultQuestionLanguage")}</Label>
                   <Select
                     id="site-question-language"
                     value={values.defaultQuestionLanguage}
@@ -170,7 +173,7 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
               </div>
 
               <div>
-                <Label htmlFor="site-daily-goal">Objectif quotidien par défaut (questions)</Label>
+                <Label htmlFor="site-daily-goal">{t("admin.defaultDailyGoal")}</Label>
                 <Input
                   id="site-daily-goal"
                   type="number"
@@ -185,21 +188,21 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
                   }
                   className="sm:max-w-40"
                 />
-                <p className="mt-1 text-xs text-muted">Entre 5 et 200 questions par jour.</p>
+                <p className="mt-1 text-xs text-muted">{t("admin.defaultDailyGoalHint")}</p>
               </div>
 
               <div className="divide-y divide-line rounded-xl border border-line px-4">
                 <Switch
                   checked={values.defaultShowFrench}
                   onCheckedChange={(value) => update("defaultShowFrench", value)}
-                  label="Afficher toujours le français"
-                  description="Langue officielle de l'examen, affichée par défaut aux apprenants."
+                  label={t("settings.showFrench")}
+                  description={t("admin.defaultShowFrenchHint")}
                 />
                 <Switch
                   checked={values.defaultShowTranslation}
                   onCheckedChange={(value) => update("defaultShowTranslation", value)}
-                  label="Afficher la langue d'aide"
-                  description="Traduction affichée à côté du français."
+                  label={t("admin.defaultShowTranslation")}
+                  description={t("admin.defaultShowTranslationHint")}
                 />
               </div>
             </div>
@@ -208,28 +211,28 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
           <section className="card overflow-hidden">
             <SectionHeader
               icon={<Bell className="size-4" />}
-              title="Annonce"
-              description="Affichez un message en haut de l'espace apprenant."
+              title={t("admin.announcement")}
+              description={t("admin.announcementHint")}
             />
             <div className="space-y-4 px-5 py-5">
               <div className="rounded-xl border border-line px-4">
                 <Switch
                   checked={values.announcementEnabled}
                   onCheckedChange={(value) => update("announcementEnabled", value)}
-                  label="Afficher une annonce"
-                  description="Visible par tous les apprenants sur les pages de l'espace apprenant."
+                  label={t("admin.showAnnouncement")}
+                  description={t("admin.showAnnouncementHint")}
                 />
               </div>
               {values.announcementEnabled ? (
                 <div>
-                  <Label htmlFor="site-announcement">Texte de l&apos;annonce</Label>
+                  <Label htmlFor="site-announcement">{t("admin.announcementText")}</Label>
                   <Textarea
                     id="site-announcement"
                     rows={4}
                     maxLength={1000}
                     value={values.announcement}
                     onChange={(event) => update("announcement", event.target.value)}
-                    placeholder="Ex. : Nouveaux examens blancs disponibles cette semaine."
+                    placeholder={t("admin.announcementPlaceholder")}
                   />
                   <p className="mt-1 text-right text-[11px] font-semibold text-muted">
                     {values.announcement.length}/1000
@@ -243,36 +246,36 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
         <section className="card overflow-hidden">
           <SectionHeader
             icon={<ShieldCheck className="size-4" />}
-            title="Inscription & maintenance"
-            description="Contrôlez l'accès à la plateforme."
+            title={t("admin.registrationMaintenance")}
+            description={t("admin.registrationMaintenanceHint")}
           />
           <div className="space-y-4 px-5 py-5">
             <div className="rounded-xl border border-line px-4">
               <Switch
                 checked={values.registrationEnabled}
                 onCheckedChange={(value) => update("registrationEnabled", value)}
-                label="Autoriser les nouvelles inscriptions"
-                description="Quand désactivé, la page d'inscription est fermée et l'API refuse les nouveaux comptes."
+                label={t("admin.allowRegistration")}
+                description={t("admin.allowRegistrationHint")}
               />
             </div>
             <div className="rounded-xl border border-line px-4">
               <Switch
                 checked={values.maintenanceMode}
                 onCheckedChange={(value) => update("maintenanceMode", value)}
-                label="Mode maintenance"
-                description="Ferme temporairement l'espace apprenant. Les administrateurs gardent l'accès à l'administration."
+                label={t("admin.maintenanceMode")}
+                description={t("admin.maintenanceModeHint")}
               />
             </div>
             {values.maintenanceMode ? (
               <div>
-                <Label htmlFor="site-maintenance-message">Message de maintenance</Label>
+                <Label htmlFor="site-maintenance-message">{t("admin.maintenanceMessage")}</Label>
                 <Textarea
                   id="site-maintenance-message"
                   rows={4}
                   maxLength={1000}
                   value={values.maintenanceMessage}
                   onChange={(event) => update("maintenanceMessage", event.target.value)}
-                  placeholder="Ex. : Le site sera de retour à 14 h."
+                  placeholder={t("admin.maintenanceMessagePlaceholder")}
                 />
                 <p className="mt-1 text-right text-[11px] font-semibold text-muted">
                   {values.maintenanceMessage.length}/1000
@@ -289,14 +292,14 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
             {error ? (
               <span className="text-bad-700">{error}</span>
             ) : dirty ? (
-              <span className="text-amber-700">Modifications non enregistrées</span>
+              <span className="text-amber-700">{t("settings.unsavedChanges")}</span>
             ) : saved ? (
               <span className="inline-flex items-center gap-1 text-ok-700">
                 <Check className="size-3.5" />
-                Enregistré
+                {t("common.saved")}
               </span>
             ) : (
-              <span className="text-muted">Les réglages s&apos;appliquent immédiatement côté apprenant.</span>
+              <span className="text-muted">{t("admin.settingsImmediateHint")}</span>
             )}
           </div>
 
@@ -304,7 +307,7 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
             {dirty ? (
               <Button type="button" variant="outline" size="sm" onClick={reset} disabled={saving}>
                 <RotateCcw className="size-3.5" />
-                Réinitialiser
+                {t("common.reset")}
               </Button>
             ) : null}
             <Button
@@ -319,7 +322,7 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
               ) : (
                 <Save className="size-4" />
               )}
-              {saving ? "Enregistrement…" : "Enregistrer"}
+              {saving ? t("common.saving") : t("common.save")}
             </Button>
           </div>
         </div>

@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Loader2, Trash2 } from "lucide-react";
+import { useLang } from "@/components/language-provider";
 import { cn } from "@/lib/utils";
+import { localizeApiError } from "@/lib/api-errors";
 
 export function SubmoduleOrderButtons({
   id,
@@ -14,6 +16,7 @@ export function SubmoduleOrderButtons({
   canUp: boolean;
   canDown: boolean;
 }) {
+  const { t } = useLang();
   const router = useRouter();
   const [busy, setBusy] = useState<"up" | "down" | null>(null);
 
@@ -38,7 +41,7 @@ export function SubmoduleOrderButtons({
     <div className="flex items-center gap-1">
       <button
         type="button"
-        aria-label="Monter"
+        aria-label={t("common.moveUp")}
         disabled={!canUp || busy !== null}
         onClick={() => move("up")}
         className={base}
@@ -47,7 +50,7 @@ export function SubmoduleOrderButtons({
       </button>
       <button
         type="button"
-        aria-label="Descendre"
+        aria-label={t("common.moveDown")}
         disabled={!canDown || busy !== null}
         onClick={() => move("down")}
         className={base}
@@ -71,11 +74,12 @@ export function SubmoduleDeleteButton({
   label: string;
   redirectTo?: string;
 }) {
+  const { t } = useLang();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
   async function remove() {
-    if (!window.confirm(`Supprimer le sous-module « ${label} » ? Cette action est définitive.`)) {
+    if (!window.confirm(t("admin.confirmDeleteSubmodule", { label }))) {
       return;
     }
     setBusy(true);
@@ -83,7 +87,7 @@ export function SubmoduleDeleteButton({
       const response = await fetch(`/api/admin/submodules/${id}`, { method: "DELETE" });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        window.alert(data.error || "Suppression impossible.");
+        window.alert(localizeApiError(data.error, t) || t("admin.deleteFailed"));
         return;
       }
       if (redirectTo) router.push(redirectTo);
@@ -98,7 +102,7 @@ export function SubmoduleDeleteButton({
       type="button"
       onClick={remove}
       disabled={busy}
-      aria-label="Supprimer"
+      aria-label={t("common.delete")}
       className={cn(
         "grid size-8 place-items-center rounded-lg border border-line bg-white text-muted transition-colors",
         "hover:border-bad-500/40 hover:text-bad-700 disabled:opacity-40",

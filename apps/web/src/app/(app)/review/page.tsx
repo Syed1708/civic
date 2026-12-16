@@ -10,7 +10,11 @@ import { PageHeader } from "@/components/page-header";
 import { toExamQuestion } from "@/lib/content";
 import type { ExamQuestion } from "@civic/core";
 
-export const metadata = { title: "Révision" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("review.title") };
+}
 
 export default async function ReviewPage() {
   const session = await requireAuth();
@@ -45,7 +49,7 @@ export default async function ReviewPage() {
         </span>
         <h1 className="mt-4 text-lg font-extrabold text-ink">{t("progress.due")}</h1>
         <p className="mt-1.5 text-sm text-muted">
-          Rien à réviser pour le moment. Faites un entraînement ou un examen blanc.
+          {t("review.empty")}
         </p>
           <div className="mt-5 grid gap-2">
             <Link

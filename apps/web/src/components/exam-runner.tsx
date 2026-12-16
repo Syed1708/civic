@@ -29,6 +29,7 @@ import {
 import type { ExamSession } from "@civic/core";
 import { Bilingual } from "@/components/bilingual";
 import { QuestionMedia } from "@/components/question-media";
+import { useLang } from "@/components/language-provider";
 import { Progress } from "@/components/ui/progress";
 import { cn, formatClock } from "@/lib/utils";
 
@@ -65,6 +66,7 @@ export function ExamRunner({
   examLabel: string;
   passMark: number;
 }) {
+  const { t } = useLang();
   const router = useRouter();
   const [session, setSession] = useState<ExamSession | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -185,14 +187,13 @@ export function ExamRunner({
               </span>
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wide text-brand-700">
-                  Examen blanc
+                  {t("exam.title")}
                 </p>
                 <h2 className="mt-0.5 text-xl font-extrabold tracking-tight text-ink">
                   {examLabel}
                 </h2>
                 <p className="mt-1 text-sm leading-relaxed text-muted">
-                  Lisez les consignes puis démarrez l&apos;épreuve. Le chronomètre ne commence
-                  qu&apos;au clic.
+                  {t("exam.introBody")}
                 </p>
               </div>
             </div>
@@ -201,32 +202,26 @@ export function ExamRunner({
           <div className="grid gap-3 p-5 sm:grid-cols-3 sm:p-6">
             <IntroStat
               icon={<ListChecks className="size-3.5" />}
-              label="Questions"
+              label={t("common.questions")}
               value={`${questions.length}`}
             />
             <IntroStat
               icon={<Clock className="size-3.5" />}
-              label="Durée"
-              value={`${durationMin} min`}
+              label={t("exam.duration")}
+              value={`${durationMin} ${t("common.min")}`}
             />
             <IntroStat
               icon={<GraduationCap className="size-3.5" />}
-              label="Réussite"
+              label={t("exam.introPass")}
               value={`${passMark}/${questions.length}`}
             />
           </div>
 
           <div className="border-t border-line bg-stone-50/50 px-6 py-4 text-xs leading-relaxed text-muted">
             <ul className="space-y-1.5">
-              <li>
-                • Les questions et les réponses sont uniquement en français, comme à l&apos;examen
-                officiel.
-              </li>
-              <li>
-                • Une question passée revient une fois à la fin. Une réponse validée ne peut plus
-                être modifiée.
-              </li>
-              <li>• À la fin du temps imparti, l&apos;examen est envoyé automatiquement.</li>
+              <li>• {t("exam.introRuleFrench")}</li>
+              <li>• {t("exam.introRuleSkip")}</li>
+              <li>• {t("exam.introRuleTime")}</li>
             </ul>
           </div>
 
@@ -237,7 +232,7 @@ export function ExamRunner({
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800"
             >
               <Play className="size-4" />
-              Démarrer l&apos;examen
+              {t("exam.start")}
             </button>
           </div>
         </div>
@@ -250,7 +245,7 @@ export function ExamRunner({
       <div className="grid min-h-[50vh] place-items-center">
         <div className="text-center">
           <div className="mx-auto size-10 animate-spin rounded-full border-3 border-brand-200 border-t-brand-700" />
-          <p className="mt-4 text-sm font-semibold text-muted">Correction en cours…</p>
+          <p className="mt-4 text-sm font-semibold text-muted">{t("exam.grading")}</p>
         </div>
       </div>
     );
@@ -285,7 +280,7 @@ export function ExamRunner({
           className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-bold text-ink-soft hover:border-bad-300 hover:text-bad-700"
         >
           <Flag className="size-3.5" />
-          Terminer
+          {t("exam.finish")}
         </button>
       </div>
 
@@ -299,11 +294,13 @@ export function ExamRunner({
                 {progressInfo.answered + 1}
               </span>
               <span className="text-[10px] font-bold uppercase tracking-wide text-muted">
-                {question.kind === "SITUATION" ? "Situation" : "Connaissance"}
+                {question.kind === "SITUATION"
+                  ? t("question.kindSituation")
+                  : t("question.kindKnowledge")}
               </span>
               {isMulti ? (
                 <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">
-                  Choix multiples
+                  {t("question.multipleChoice")}
                 </span>
               ) : null}
             </div>
@@ -355,7 +352,7 @@ export function ExamRunner({
               className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink-soft transition-colors hover:border-brand-300 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <FastForward className="size-3.5" />
-              Passer
+              {t("exam.skip")}
             </button>
 
             {isMulti ? (
@@ -365,12 +362,12 @@ export function ExamRunner({
                 disabled={pending.length === 0}
                 className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Valider
+                {t("exam.validate")}
                 <ChevronRight className="size-4" />
               </button>
             ) : (
               <p className="hidden text-[11px] text-muted sm:block">
-                Une réponse validée ne peut plus être modifiée.
+                {t("exam.lockedNote")}
               </p>
             )}
           </div>
@@ -380,10 +377,11 @@ export function ExamRunner({
       {confirmFinish ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-stone-950/50 px-4 backdrop-blur-sm">
           <div className="card w-full max-w-sm p-6">
-            <h2 className="text-base font-extrabold text-ink">Terminer l'examen ?</h2>
+            <h2 className="text-base font-extrabold text-ink">{t("exam.finishTitle")}</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              {progressInfo.total - progressInfo.answered} question(s) sans réponse
-              compteront comme fausses.
+              {t("exam.unansweredWarning", {
+                count: progressInfo.total - progressInfo.answered,
+              })}
             </p>
             <div className="mt-5 grid gap-2">
               <button
@@ -391,14 +389,14 @@ export function ExamRunner({
                 onClick={finishEarly}
                 className="h-11 rounded-xl bg-brand-700 text-sm font-bold text-white hover:bg-brand-800"
               >
-                Oui, terminer
+                {t("exam.finishYes")}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmFinish(false)}
                 className="h-11 rounded-xl border border-line bg-white text-sm font-bold text-ink-soft"
               >
-                Continuer
+                {t("train.continue")}
               </button>
             </div>
           </div>

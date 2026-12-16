@@ -8,7 +8,11 @@ import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { getSiteSettings } from "@/lib/site-settings";
 
-export const metadata = { title: "Créer un compte" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("auth.registerTitle") };
+}
 
 export default async function RegisterPage() {
   const session = await getSession();
@@ -17,10 +21,11 @@ export default async function RegisterPage() {
     redirect(isAdminRole(role) ? "/admin" : "/dashboard");
   }
 
+  const lang = await getLang();
+  const t = getT(lang);
+
   const site = await getSiteSettings();
   if (!site.registrationEnabled) {
-    const lang = await getLang();
-    const t = getT(lang);
     return (
       <div className="grid min-h-dvh place-items-center bg-stone-50 px-4 py-12">
         <div className="card w-full max-w-md p-6 text-center">
@@ -71,11 +76,10 @@ export default async function RegisterPage() {
           </div>
           <div>
             <p className="text-3xl font-extrabold leading-tight text-balance">
-              Entraînement module par module
+              {t("auth.registerHeroTitle")}
             </p>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-stone-300">
-              Cinq modules officiels, correction immédiate, répétition espacée et suivi
-              détaillé de vos points faibles.
+              {t("auth.registerHeroBody")}
             </p>
           </div>
           <p className="text-xs text-stone-500">Civic · 2026</p>

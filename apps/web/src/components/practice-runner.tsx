@@ -7,6 +7,7 @@ import { gradeAnswer } from "@civic/core";
 import type { ExamQuestion, Lang, LanguageSettings } from "@civic/core";
 import { Bilingual } from "@/components/bilingual";
 import { QuestionMedia } from "@/components/question-media";
+import { useLang } from "@/components/language-provider";
 import { Progress } from "@/components/ui/progress";
 import { cn, percent } from "@/lib/utils";
 
@@ -23,6 +24,7 @@ export function PracticeRunner({
   backHref: string;
   canPersist: boolean;
 }) {
+  const { t } = useLang();
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
@@ -75,13 +77,13 @@ export function PracticeRunner({
             className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white text-sm font-bold text-ink hover:border-brand-300"
           >
             <RotateCcw className="size-4" />
-            Recommencer
+            {t("train.restart")}
           </button>
           <Link
             href={backHref}
             className="inline-flex h-11 items-center justify-center rounded-xl bg-brand-700 text-sm font-bold text-white hover:bg-brand-800"
           >
-            Terminer
+            {t("exam.finish")}
           </Link>
         </div>
       </div>
@@ -210,14 +212,14 @@ export function PracticeRunner({
 
         {isMulti && !isRevealed ? (
           <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
-            <p className="text-[11px] text-muted">Plusieurs réponses possibles.</p>
+            <p className="text-[11px] text-muted">{t("train.multiHint")}</p>
             <button
               type="button"
               onClick={() => reveal(chosen)}
               disabled={busy || chosen.length === 0}
               className="inline-flex h-10 items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Valider
+              {t("exam.validate")}
             </button>
           </div>
         ) : null}
@@ -225,7 +227,7 @@ export function PracticeRunner({
         {isRevealed ? (
           <div className="border-t border-line bg-stone-50/60 px-5 py-4">
             <p className="text-xs font-bold uppercase tracking-wide text-brand-700">
-              Explication
+              {t("exam.explanation")}
             </p>
             <div className="mt-1.5">
               <Bilingual
@@ -240,9 +242,11 @@ export function PracticeRunner({
             <button
               type="button"
               onClick={next}
-              className="mt-4 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-brand-700 text-sm font-bold text-white hover:bg-brand-800"
+              className="mt-4 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
             >
-              {index + 1 >= questions.length ? "Terminer la session" : "Question suivante"}
+              {index + 1 >= questions.length
+                ? t("train.finishSession")
+                : t("train.nextQuestion")}
               <ChevronRight className="size-4" />
             </button>
           </div>

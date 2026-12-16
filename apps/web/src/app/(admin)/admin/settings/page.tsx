@@ -1,25 +1,33 @@
 import { redirect } from "next/navigation";
 import { Settings } from "lucide-react";
 import { requireAdmin } from "@/lib/session";
+import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
 import { getSiteSettings } from "@/lib/site-settings";
 import { SiteSettingsForm } from "@/components/admin/site-settings-form";
 import { PageHeader } from "@/components/page-header";
 
-export const metadata = { title: "Paramètres" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("nav.settings") };
+}
 
 export default async function AdminSettingsPage() {
   const session = await requireAdmin();
   const role = (session.user as { role?: string }).role;
   if (role !== "ADMIN") redirect("/admin");
 
+  const lang = await getLang();
+  const t = getT(lang);
   const settings = await getSiteSettings();
 
   return (
     <div className="animate-in space-y-5">
       <PageHeader
         icon={<Settings className="size-5" />}
-        title="Paramètres"
-        subtitle="Réglages de la plateforme : valeurs par défaut des apprenants, inscriptions, maintenance et annonce."
+        title={t("settings.title")}
+        subtitle={t("admin.settingsSubtitle")}
       />
 
       <SiteSettingsForm

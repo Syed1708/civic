@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { getRequestT } from "@/lib/server-i18n";
 
 type UploadKind = "image" | "video" | "audio";
 
@@ -40,12 +41,15 @@ export interface SavedUpload {
 }
 
 export async function saveUpload(file: File): Promise<SavedUpload> {
+  const t = await getRequestT();
   const spec = MIME[file.type];
-  if (!spec) throw new Error("Type de fichier non pris en charge (image, vidéo ou audio).");
+  if (!spec) throw new Error(t("error.unsupportedFileType"));
 
-  if (file.size <= 0) throw new Error("Le fichier est vide.");
+  if (file.size <= 0) throw new Error(t("error.emptyFile"));
   if (file.size > LIMIT[spec.kind]) {
-    throw new Error(`Fichier trop volumineux (max ${Math.round(LIMIT[spec.kind] / 1024 / 1024)} Mo).`);
+    throw new Error(
+      t("error.fileTooLarge", { max: Math.round(LIMIT[spec.kind] / 1024 / 1024) }),
+    );
   }
 
   const name = `${randomUUID()}.${spec.ext}`;

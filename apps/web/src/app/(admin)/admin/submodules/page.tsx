@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Box, Plus } from "lucide-react";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
 import { pickLabel } from "@/lib/labels";
 import { ModuleIcon } from "@/components/module-icon";
 import { PageHeader } from "@/components/page-header";
@@ -11,10 +12,15 @@ import {
   SubmoduleOrderButtons,
 } from "@/components/admin/submodule-actions";
 
-export const metadata = { title: "Sous-modules" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("admin.nav.submodules") };
+}
 
 export default async function AdminSubmodulesPage() {
   const lang = await getLang();
+  const t = getT(lang);
 
   const modules = await prisma.module.findMany({
     orderBy: [{ order: "asc" }, { id: "asc" }],
@@ -32,22 +38,22 @@ export default async function AdminSubmodulesPage() {
     <div className="animate-in space-y-5">
       <PageHeader
         icon={<Box className="size-5" />}
-        title={`Sous-modules (${total})`}
-        subtitle="Chaque sous-module appartient à un module et porte le quota utilisé par les examens."
+        title={`${t("admin.nav.submodules")} (${total})`}
+        subtitle={t("admin.submodulesSubtitle")}
         actions={
           <Link
             href="/admin/submodules/new"
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
           >
             <Plus className="size-4" />
-            Nouveau sous-module
+            {t("admin.newSubmodule")}
           </Link>
         }
       />
 
       {modules.length === 0 ? (
         <p className="card p-8 text-center text-sm text-muted">
-          Créez d&apos;abord un module.
+          {t("admin.createModuleFirst")}
         </p>
       ) : (
         modules.map((mod) => (
@@ -63,13 +69,13 @@ export default async function AdminSubmodulesPage() {
                 className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink hover:border-brand-300"
               >
                 <Plus className="size-3.5" />
-                Ajouter
+                {t("admin.add")}
               </Link>
             </div>
 
             {mod.submodules.length === 0 ? (
               <p className="px-4 py-5 text-center text-xs text-muted">
-                Aucun sous-module dans ce module.
+                {t("admin.noSubmodulesInModule")}
               </p>
             ) : (
               <ul className="divide-y divide-line">
@@ -87,9 +93,11 @@ export default async function AdminSubmodulesPage() {
                       </Link>
                       <span className="font-mono text-[11px] text-muted">{sub.code}</span>
                     </div>
-                    <Badge tone="neutral">{sub._count.questions} questions</Badge>
+                    <Badge tone="neutral">
+                      {t("admin.questionsCount", { count: sub._count.questions })}
+                    </Badge>
                     <span className="hidden text-xs font-semibold text-muted sm:block">
-                      quota {sub.examQuota}
+                      {t("admin.quota", { quota: sub.examQuota })}
                     </span>
                     <SubmoduleOrderButtons
                       id={sub.id}
@@ -100,7 +108,7 @@ export default async function AdminSubmodulesPage() {
                       href={`/admin/submodules/${sub.id}`}
                       className="hidden h-8 items-center rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink hover:border-brand-300 sm:inline-flex"
                     >
-                      Modifier
+                      {t("common.edit")}
                     </Link>
                     <SubmoduleDeleteButton id={sub.id} label={pickLabel(lang, sub)} />
                   </li>

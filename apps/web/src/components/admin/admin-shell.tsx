@@ -64,6 +64,8 @@ export function AdminShell({
   }
 
   const visibleNav = NAV.filter((item) => !item.adminOnly || user.role === "ADMIN");
+  const roleKey =
+    user.role === "ADMIN" ? "role.admin" : user.role === "EDITOR" ? "role.editor" : "role.learner";
 
   const navigation = (
     <nav className="flex flex-col gap-1">
@@ -79,7 +81,7 @@ export function AdminShell({
             <span className="flex-1 text-left">{label}</span>
             {item.soon ? (
               <span className="rounded-full border border-line px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">
-                Soon
+                {t("admin.soon")}
               </span>
             ) : null}
           </>
@@ -137,7 +139,7 @@ export function AdminShell({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            aria-label="Fermer"
+            aria-label={t("common.close")}
             className="grid size-8 place-items-center rounded-lg border border-line text-muted md:hidden"
           >
             <X className="size-4" />
@@ -158,7 +160,7 @@ export function AdminShell({
             {user.name || user.email}
           </p>
           <p className="truncate px-2 text-[11px] uppercase tracking-wide text-muted">
-            {user.role}
+            {user.role ? t(roleKey) : null}
           </p>
         </div>
       </aside>
@@ -168,7 +170,7 @@ export function AdminShell({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            aria-label="Menu"
+            aria-label={t("common.menu")}
             className="grid size-9 place-items-center rounded-lg border border-line bg-white text-ink-soft md:hidden"
           >
             <Menu className="size-4" />

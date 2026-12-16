@@ -69,7 +69,7 @@ export default async function SubmoduleTheoryPage({
               {theory?.readingMinutes != null ? (
                 <span className="inline-flex items-center gap-1.5">
                   <Clock className="size-3.5" />
-                  {theory.readingMinutes} min
+                  {theory.readingMinutes} {t("common.min")}
                 </span>
               ) : null}
               <span>{mod.label}</span>
@@ -84,7 +84,7 @@ export default async function SubmoduleTheoryPage({
         </article>
       ) : (
         <p className="card p-8 text-center text-sm text-muted">
-          Aucune théorie publiée pour ce sous-module.
+          {t("theory.emptySubmodule")}
         </p>
       )}
 

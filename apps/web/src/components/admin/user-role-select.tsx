@@ -4,13 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Select } from "@/components/ui/select";
+import { useLang } from "@/components/language-provider";
 import { cn } from "@/lib/utils";
+import { localizeApiError } from "@/lib/api-errors";
+import type { TranslationKey } from "@civic/i18n";
 
-const OPTIONS = [
-  { value: "LEARNER", label: "Apprenant" },
-  { value: "EDITOR", label: "Éditeur" },
-  { value: "ADMIN", label: "Administrateur" },
-] as const;
+const OPTIONS: { value: string; labelKey: TranslationKey }[] = [
+  { value: "LEARNER", labelKey: "role.learner" },
+  { value: "EDITOR", labelKey: "role.editor" },
+  { value: "ADMIN", labelKey: "role.admin" },
+];
 
 const ROLE_CLASS: Record<string, string> = {
   LEARNER: "border-line bg-white text-ink",
@@ -28,6 +31,7 @@ export function UserRoleSelect({
   isSelf: boolean;
 }) {
   const router = useRouter();
+  const { t } = useLang();
   const [value, setValue] = useState(role);
   const [saving, setSaving] = useState(false);
 
@@ -42,11 +46,11 @@ export function UserRoleSelect({
         body: JSON.stringify({ role: nextRole }),
       });
       const data = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(data.error || "Modification impossible.");
+      if (!response.ok) throw new Error(localizeApiError(data.error, t) || t("admin.updateFailed"));
       router.refresh();
     } catch (error) {
       setValue(previous);
-      window.alert(error instanceof Error ? error.message : "Modification impossible.");
+      window.alert(error instanceof Error ? error.message : t("admin.updateFailed"));
     } finally {
       setSaving(false);
     }
@@ -58,8 +62,8 @@ export function UserRoleSelect({
         value={value}
         disabled={isSelf || saving}
         onChange={(event) => void change(event.target.value)}
-        aria-label="Rôle"
-        title={isSelf ? "Vous ne pouvez pas modifier votre propre rôle." : undefined}
+        aria-label={t("admin.role")}
+        title={isSelf ? t("admin.cantEditOwnRole") : undefined}
         className={cn(
           "h-9 w-40 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-60",
           ROLE_CLASS[value] ?? ROLE_CLASS.LEARNER,
@@ -67,7 +71,7 @@ export function UserRoleSelect({
       >
         {OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {t(option.labelKey)}
           </option>
         ))}
       </Select>

@@ -212,7 +212,7 @@ export default async function ModuleDetailPage({
                       className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50/40"
                     >
                       <BookOpen className="size-3.5" />
-                      Théorie
+                      {t("nav.theory")}
                     </Link>
                   ) : null}
                   {sub.questionCount > 0 ? (

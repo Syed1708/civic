@@ -2,15 +2,21 @@ import Link from "next/link";
 import { Layers, Plus } from "lucide-react";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
 import { pickLabel } from "@/lib/labels";
 import { ModuleIcon } from "@/components/module-icon";
 import { PageHeader } from "@/components/page-header";
 import { ModuleDeleteButton, ModuleOrderButtons } from "@/components/admin/module-actions";
 
-export const metadata = { title: "Modules" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("admin.nav.modules") };
+}
 
 export default async function AdminModulesPage() {
   const lang = await getLang();
+  const t = getT(lang);
 
   const modules = await prisma.module.findMany({
     orderBy: [{ order: "asc" }, { id: "asc" }],
@@ -23,22 +29,22 @@ export default async function AdminModulesPage() {
     <div className="animate-in space-y-5">
       <PageHeader
         icon={<Layers className="size-5" />}
-        title="Modules"
-        subtitle="Créez et réorganisez les modules du programme."
+        title={t("admin.modules")}
+        subtitle={t("admin.modulesSubtitle")}
         actions={
           <Link
             href="/admin/modules/new"
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
           >
             <Plus className="size-4" />
-            Nouveau module
+            {t("admin.newModule")}
           </Link>
         }
       />
 
       {modules.length === 0 ? (
         <p className="card p-8 text-center text-sm text-muted">
-          Aucun module pour le moment.
+          {t("admin.noModulesYet")}
         </p>
       ) : (
         <ul className="space-y-2.5">
@@ -62,7 +68,10 @@ export default async function AdminModulesPage() {
                     <span className="font-mono text-[11px] text-muted">{mod.code}</span>
                   </div>
                   <p className="mt-0.5 text-xs text-muted">
-                    {mod.submodules.length} sous-module(s) · {questionCount} question(s)
+                    {t("admin.moduleMeta", {
+                      submodules: mod.submodules.length,
+                      questions: questionCount,
+                    })}
                   </p>
                 </div>
 
@@ -76,7 +85,7 @@ export default async function AdminModulesPage() {
                   href={`/admin/modules/${mod.id}`}
                   className="hidden h-8 items-center rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink hover:border-brand-300 sm:inline-flex"
                 >
-                  Modifier
+                  {t("common.edit")}
                 </Link>
 
                 <ModuleDeleteButton id={mod.id} label={pickLabel(lang, mod)} />

@@ -8,19 +8,22 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { RichTextEditor } from "@/components/admin/rich-text-editor";
+import { useLang } from "@/components/language-provider";
 import { isRichTextEmpty } from "@/lib/admin-content-shared";
 import { cn } from "@/lib/utils";
+import { localizeApiError } from "@/lib/api-errors";
+import type { TranslationKey } from "@civic/i18n";
 
 type TheoryLang = "fr" | "bn" | "en" | "ar" | "ps";
 type TheoryStatus = "DRAFT" | "REVIEW" | "PUBLISHED" | "RETIRED";
 
 const LANGS: TheoryLang[] = ["fr", "bn", "en", "ar", "ps"];
 
-const STATUSES: { value: TheoryStatus; label: string }[] = [
-  { value: "DRAFT", label: "Brouillon" },
-  { value: "REVIEW", label: "En revue" },
-  { value: "PUBLISHED", label: "Publié" },
-  { value: "RETIRED", label: "Retiré" },
+const STATUSES: { value: TheoryStatus; labelKey: TranslationKey }[] = [
+  { value: "DRAFT", labelKey: "status.draft" },
+  { value: "REVIEW", labelKey: "status.inReview" },
+  { value: "PUBLISHED", labelKey: "status.published" },
+  { value: "RETIRED", labelKey: "status.retired" },
 ];
 
 export interface TheoryFormInitial {
@@ -39,6 +42,7 @@ export function TheoryForm({
   initial: TheoryFormInitial;
   hasTheory: boolean;
 }) {
+  const { t } = useLang();
   const router = useRouter();
   const [values, setValues] = useState<TheoryFormInitial>(initial);
   const [activeLang, setActiveLang] = useState<TheoryLang>("fr");
@@ -60,7 +64,7 @@ export function TheoryForm({
   async function save() {
     setError(null);
     if (values.status !== "DRAFT" && isRichTextEmpty(values.body.fr)) {
-      setError("Le contenu en français est requis avant de passer en revue ou de publier.");
+      setError(t("admin.theoryFrenchRequired"));
       setActiveLang("fr");
       return;
     }
@@ -78,24 +82,24 @@ export function TheoryForm({
         }),
       });
       const data = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(data.error || "error");
+      if (!response.ok) throw new Error(localizeApiError(data.error, t) || t("common.error"));
       router.push("/admin/theory");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "error");
+      setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setSaving(false);
     }
   }
 
   async function remove() {
-    if (!window.confirm("Supprimer définitivement cette théorie ?")) return;
+    if (!window.confirm(t("admin.confirmDeleteTheory"))) return;
     setDeleting(true);
     try {
       const response = await fetch(`/api/admin/theory/${submoduleId}`, { method: "DELETE" });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        window.alert(data.error || "Suppression impossible.");
+        window.alert(localizeApiError(data.error, t) || t("admin.deleteFailed"));
         return;
       }
       router.push("/admin/theory");
@@ -108,10 +112,10 @@ export function TheoryForm({
   return (
     <div className="space-y-5">
       <section className="card p-5">
-        <h2 className="text-sm font-bold text-ink">Publication</h2>
+        <h2 className="text-sm font-bold text-ink">{t("admin.publication")}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
-            <Label htmlFor="theory-status">Statut</Label>
+            <Label htmlFor="theory-status">{t("admin.status")}</Label>
             <Select
               id="theory-status"
               value={values.status}
@@ -119,13 +123,13 @@ export function TheoryForm({
             >
               {STATUSES.map((status) => (
                 <option key={status.value} value={status.value}>
-                  {status.label}
+                  {t(status.labelKey)}
                 </option>
               ))}
             </Select>
           </div>
           <div>
-            <Label htmlFor="theory-minutes">Durée de lecture (min)</Label>
+            <Label htmlFor="theory-minutes">{t("admin.readingMinutes")}</Label>
             <Input
               id="theory-minutes"
               type="number"
@@ -145,7 +149,7 @@ export function TheoryForm({
 
       <section className="card p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-ink">Titre et contenu</h2>
+          <h2 className="text-sm font-bold text-ink">{t("admin.titleAndContent")}</h2>
           <div className="flex flex-wrap gap-1">
             {LANGS.map((lang) => {
               const filled = !isRichTextEmpty(values.body[lang]);
@@ -178,8 +182,8 @@ export function TheoryForm({
         <div className="mt-4 space-y-4">
           <div>
             <Label htmlFor="theory-title">
-              Titre · {LANG_LABELS[activeLang].native}
-              {activeLang === "fr" ? " (recommandé)" : ""}
+              {t("admin.titleWithLang", { lang: LANG_LABELS[activeLang].native })}
+              {activeLang === "fr" ? ` ${t("admin.recommendedHint")}` : ""}
             </Label>
             <Input
               id="theory-title"
@@ -191,8 +195,8 @@ export function TheoryForm({
 
           <div>
             <Label>
-              Contenu · {LANG_LABELS[activeLang].native}
-              {activeLang === "fr" ? " (obligatoire)" : ""}
+              {t("admin.contentWithLang", { lang: LANG_LABELS[activeLang].native })}
+              {activeLang === "fr" ? ` ${t("admin.requiredHint")}` : ""}
             </Label>
             <RichTextEditor
               key={activeLang}
@@ -209,14 +213,14 @@ export function TheoryForm({
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={save} disabled={saving || deleting}>
           {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-          {saving ? "Enregistrement…" : "Enregistrer"}
+          {saving ? t("common.saving") : t("common.save")}
         </Button>
         <Button
           variant="outline"
           onClick={() => router.push("/admin/theory")}
           disabled={saving || deleting}
         >
-          Annuler
+          {t("common.cancel")}
         </Button>
         {hasTheory ? (
           <Button
@@ -230,7 +234,7 @@ export function TheoryForm({
             ) : (
               <Trash2 className="size-4" />
             )}
-            Supprimer
+            {t("common.delete")}
           </Button>
         ) : null}
       </div>

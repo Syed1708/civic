@@ -21,7 +21,7 @@ export async function PATCH(
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
 
-  const problem = validateModule(payload, "edit");
+  const problem = await validateModule(payload, "edit");
   if (problem) {
     return NextResponse.json({ error: problem }, { status: 422 });
   }

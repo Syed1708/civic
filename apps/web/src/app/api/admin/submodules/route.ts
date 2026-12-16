@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
 
-  const problem = validateSubmodule(payload, "create");
+  const problem = await validateSubmodule(payload, "create");
   if (problem) {
     return NextResponse.json({ error: problem }, { status: 422 });
   }

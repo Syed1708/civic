@@ -7,6 +7,7 @@ import { Loader2, Save } from "lucide-react";
 import { scaleTemplate } from "@civic/core";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
+import { useLang } from "@/components/language-provider";
 import {
   passMarkFor,
   quotaRowsToTemplate,
@@ -14,6 +15,7 @@ import {
   type MockTestQuotaRow,
 } from "@/lib/admin-mock-tests-shared";
 import { cn } from "@/lib/utils";
+import { localizeApiError } from "@/lib/api-errors";
 
 export function MockTestForm({
   examTypeId,
@@ -24,6 +26,7 @@ export function MockTestForm({
   initial: MockTestFormValues;
   quotaRows: MockTestQuotaRow[];
 }) {
+  const { t } = useLang();
   const router = useRouter();
   const [values, setValues] = useState<MockTestFormValues>(initial);
   const [saving, setSaving] = useState(false);
@@ -60,7 +63,7 @@ export function MockTestForm({
       values.questionCount < 1 ||
       values.questionCount > 200
     ) {
-      setError("Le nombre de questions doit être un entier entre 1 et 200.");
+      setError(t("admin.mockTestCountError"));
       return;
     }
     if (
@@ -68,7 +71,7 @@ export function MockTestForm({
       values.durationMin < 1 ||
       values.durationMin > 300
     ) {
-      setError("La durée doit être un entier entre 1 et 300 minutes.");
+      setError(t("admin.mockTestDurationError"));
       return;
     }
     if (
@@ -76,7 +79,7 @@ export function MockTestForm({
       values.passPercent < 1 ||
       values.passPercent > 100
     ) {
-      setError("Le taux de réussite doit être un entier entre 1 et 100.");
+      setError(t("admin.mockTestPassError"));
       return;
     }
 
@@ -93,11 +96,11 @@ export function MockTestForm({
         }),
       });
       const data = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(data.error || "error");
+      if (!response.ok) throw new Error(localizeApiError(data.error, t) || t("common.error"));
       router.push("/admin/mock-tests");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "error");
+      setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setSaving(false);
     }
@@ -106,10 +109,10 @@ export function MockTestForm({
   return (
     <div className="space-y-5">
       <section className="card p-5">
-        <h2 className="text-sm font-bold text-ink">Paramètres de l&apos;examen</h2>
+        <h2 className="text-sm font-bold text-ink">{t("admin.examSettings")}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <div>
-            <Label htmlFor="mock-test-count">Nombre de questions</Label>
+            <Label htmlFor="mock-test-count">{t("admin.questionCountLabel")}</Label>
             <Input
               id="mock-test-count"
               type="number"
@@ -120,7 +123,7 @@ export function MockTestForm({
             />
           </div>
           <div>
-            <Label htmlFor="mock-test-duration">Durée (minutes)</Label>
+            <Label htmlFor="mock-test-duration">{t("admin.durationLabel")}</Label>
             <Input
               id="mock-test-duration"
               type="number"
@@ -131,7 +134,7 @@ export function MockTestForm({
             />
           </div>
           <div>
-            <Label htmlFor="mock-test-pass">Taux de réussite (%)</Label>
+            <Label htmlFor="mock-test-pass">{t("admin.passRatioLabel")}</Label>
             <Input
               id="mock-test-pass"
               type="number"
@@ -153,10 +156,14 @@ export function MockTestForm({
               }
               className="size-4 accent-brand-700"
             />
-            Examen actif (visible par les apprenants)
+            {t("admin.examActiveLabel")}
           </label>
           <p className="text-xs text-muted">
-            Réussite : {passMark}/{questionCount || 0} points ({passPercent || 0} %)
+            {t("admin.passSummary", {
+              pass: passMark,
+              total: questionCount || 0,
+              percent: passPercent || 0,
+            })}
           </p>
         </div>
       </section>
@@ -164,23 +171,22 @@ export function MockTestForm({
       <section className="card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
           <div>
-            <h2 className="text-sm font-bold text-ink">Aperçu des quotas</h2>
+            <h2 className="text-sm font-bold text-ink">{t("admin.quotaPreview")}</h2>
             <p className="mt-0.5 text-xs text-muted">
-              {questionCount} question(s) réparties automatiquement selon les quotas des
-              sous-modules.
+              {t("admin.quotaPreviewHint", { count: questionCount })}
             </p>
           </div>
           <Link
             href="/admin/submodules"
             className="inline-flex h-8 items-center rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink hover:border-brand-300"
           >
-            Modifier les quotas
+            {t("admin.editQuotas")}
           </Link>
         </div>
 
         {quotaRows.length === 0 ? (
           <p className="px-5 py-6 text-center text-sm text-muted">
-            Aucun sous-module n&apos;a de quota d&apos;examen défini.
+            {t("admin.noQuotaDefined")}
           </p>
         ) : (
           <>
@@ -212,7 +218,7 @@ export function MockTestForm({
                       {count}
                     </span>
                     <span className="hidden w-24 text-right text-xs text-muted sm:block">
-                      {row.available} dispo
+                      {t("admin.availableCount", { available: row.available })}
                     </span>
                   </li>
                 );
@@ -220,8 +226,10 @@ export function MockTestForm({
             </ul>
             {totalAvailable < questionCount ? (
               <p className="border-t border-line px-5 py-3 text-xs font-semibold text-amber-700">
-                Seules {totalAvailable} question(s) publiée(s) sont disponibles pour {questionCount}{" "}
-                demandée(s).
+                {t("admin.quotaShortage", {
+                  available: totalAvailable,
+                  requested: questionCount,
+                })}
               </p>
             ) : null}
           </>
@@ -233,10 +241,10 @@ export function MockTestForm({
       <div className="flex items-center gap-3">
         <Button onClick={save} disabled={saving}>
           {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-          {saving ? "Enregistrement…" : "Enregistrer"}
+          {saving ? t("common.saving") : t("common.save")}
         </Button>
         <Button variant="outline" onClick={() => router.push("/admin/mock-tests")} disabled={saving}>
-          Annuler
+          {t("common.cancel")}
         </Button>
       </div>
     </div>

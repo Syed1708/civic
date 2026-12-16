@@ -11,7 +11,11 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
 import { formatRelative } from "@/lib/utils";
 
-export const metadata = { title: "Progression" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("nav.progress") };
+}
 
 export default async function ProgressPage() {
   const session = await requireAuth();

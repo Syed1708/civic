@@ -2,11 +2,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
 import { pickLabel } from "@/lib/labels";
 import { SubmoduleForm } from "@/components/admin/submodule-form";
 import { SubmoduleDeleteButton } from "@/components/admin/submodule-actions";
 
-export const metadata = { title: "Modifier le sous-module" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("admin.editSubmodule") };
+}
 
 export default async function EditSubmodulePage({
   params,
@@ -15,6 +20,7 @@ export default async function EditSubmodulePage({
 }) {
   const { id } = await params;
   const lang = await getLang();
+  const t = getT(lang);
 
   const [sub, modules] = await Promise.all([
     prisma.submodule.findUnique({
@@ -35,7 +41,7 @@ export default async function EditSubmodulePage({
           </h1>
           <p className="mt-1 text-sm text-muted">
             {pickLabel(lang, sub.module)} · <span className="font-mono">{sub.code}</span> ·{" "}
-            {sub._count.questions} question(s)
+            {t("admin.questionsCount", { count: sub._count.questions })}
           </p>
         </div>
         <SubmoduleDeleteButton
@@ -70,7 +76,7 @@ export default async function EditSubmodulePage({
 
       <p className="text-xs text-muted">
         <Link href="/admin/submodules" className="font-bold text-brand-700 hover:underline">
-          ← Retour aux sous-modules
+          ← {t("admin.backToSubmodules")}
         </Link>
       </p>
     </div>

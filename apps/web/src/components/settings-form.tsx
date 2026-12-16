@@ -236,7 +236,7 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
                 checked={values.showFrench}
                 onCheckedChange={(v) => update("showFrench", v)}
                 label={t("settings.showFrench")}
-                description="Français — langue de l'examen"
+                description={t("settings.showFrenchHint")}
               />
               <Switch
                 checked={values.showTranslation}

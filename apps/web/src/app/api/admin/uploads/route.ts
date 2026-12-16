@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession, isAdminRole } from "@/lib/session";
+import { getRequestT } from "@/lib/server-i18n";
 import { saveUpload } from "@/lib/uploads";
 
 export async function POST(request: Request) {
@@ -18,7 +19,8 @@ export async function POST(request: Request) {
 
   const file = form.get("file");
   if (!(file instanceof File)) {
-    return NextResponse.json({ error: "Aucun fichier." }, { status: 400 });
+    const t = await getRequestT();
+    return NextResponse.json({ error: t("api.noFile") }, { status: 400 });
   }
 
   try {

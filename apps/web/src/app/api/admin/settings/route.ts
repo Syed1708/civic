@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
+import { getRequestT } from "@/lib/server-i18n";
 import {
   updateSiteSettings,
   validateSiteSettings,
@@ -20,7 +21,8 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
 
-  const problem = validateSiteSettings(payload);
+  const t = await getRequestT();
+  const problem = validateSiteSettings(payload, t);
   if (problem) {
     return NextResponse.json({ error: problem }, { status: 422 });
   }

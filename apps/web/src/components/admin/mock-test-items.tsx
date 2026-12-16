@@ -17,7 +17,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { MAX_GENERATE_COUNT, type MockTestItemRow } from "@/lib/admin-mock-tests-shared";
+import { useLang } from "@/components/language-provider";
 import { cn } from "@/lib/utils";
+import { localizeApiError } from "@/lib/api-errors";
 
 const iconButton =
   "grid size-8 place-items-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-brand-300 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40";
@@ -33,6 +35,7 @@ export function MockTestItems({
   items: MockTestItemRow[];
   expectedCount: number | null;
 }) {
+  const { t } = useLang();
   const router = useRouter();
   const [count, setCount] = useState(10);
   const [generating, setGenerating] = useState(false);
@@ -48,16 +51,14 @@ export function MockTestItems({
       ...init,
     });
     const data = (await response.json()) as { error?: string };
-    if (!response.ok) throw new Error(data.error || "Une erreur est survenue.");
+    if (!response.ok) throw new Error(localizeApiError(data.error, t) || t("common.error"));
     return data;
   }
 
   async function generate() {
     setError(null);
     if (!Number.isInteger(count) || count < 1 || count > MAX_GENERATE_COUNT) {
-      setError(
-        `Le nombre d'examens à générer doit être un entier entre 1 et ${MAX_GENERATE_COUNT}.`,
-      );
+      setError(t("admin.generateCountError", { max: MAX_GENERATE_COUNT }));
       return;
     }
 
@@ -69,7 +70,7 @@ export function MockTestItems({
       });
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+      setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setGenerating(false);
     }
@@ -77,23 +78,15 @@ export function MockTestItems({
 
   async function runAction(item: MockTestItemRow, action: ItemAction) {
     setError(null);
-    const label = `Examen blanc #${item.order + 1}`;
+    const label = t("exam.mockNumber", { number: item.order + 1 });
 
     if (action === "regenerate") {
-      if (
-        !window.confirm(
-          `Régénérer les questions de « ${label} » ? La série actuelle sera remplacée.`,
-        )
-      ) {
+      if (!window.confirm(t("admin.confirmRegenerate", { label }))) {
         return;
       }
     }
     if (action === "delete") {
-      if (
-        !window.confirm(
-          `Supprimer « ${label} » ? Les tentatives passées restent dans l'historique.`,
-        )
-      ) {
+      if (!window.confirm(t("admin.confirmDeleteMockTest", { label }))) {
         return;
       }
     }
@@ -119,7 +112,7 @@ export function MockTestItems({
       }
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+      setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setBusy(null);
     }
@@ -131,20 +124,19 @@ export function MockTestItems({
     <section className="card overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line bg-brand-50/30 px-5 py-4">
         <div>
-          <h2 className="text-sm font-bold text-ink">Catalogue des examens blancs</h2>
+          <h2 className="text-sm font-bold text-ink">{t("admin.mockTestCatalogue")}</h2>
           <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted">
-            Chaque examen blanc est numéroté et conserve une série de questions fixe. Les apprenants
-            ne voient que les examens actifs.
+            {t("admin.mockTestCatalogueHint")}
           </p>
         </div>
         <div className="flex items-center gap-3 text-[11px] font-bold">
           <span className="inline-flex items-center gap-1.5 text-ok-700">
             <span className="size-1.5 rounded-full bg-ok-500" />
-            {activeCount} actif(s)
+            {t("admin.activeCount", { count: activeCount })}
           </span>
           <span className="inline-flex items-center gap-1.5 text-muted">
             <span className="size-1.5 rounded-full bg-stone-300" />
-            {inactiveCount} inactif(s)
+            {t("admin.inactiveCount", { count: inactiveCount })}
           </span>
         </div>
       </div>
@@ -155,17 +147,15 @@ export function MockTestItems({
             <Sparkles className="size-4" />
           </span>
           <div>
-            <p className="text-sm font-bold text-ink">Générer de nouveaux examens</p>
-            <p className="mt-0.5 text-xs text-muted">
-              Tirage aléatoire selon les quotas des sous-modules et la configuration actuelle.
-            </p>
+            <p className="text-sm font-bold text-ink">{t("admin.generateNewExams")}</p>
+            <p className="mt-0.5 text-xs text-muted">{t("admin.generateHint")}</p>
           </div>
         </div>
 
         <div className="flex items-end gap-2">
           <div>
             <Label htmlFor="mock-test-generate-count" className="mb-1 text-xs">
-              Nombre
+              {t("admin.numberLabel")}
             </Label>
             <Input
               id="mock-test-generate-count"
@@ -192,7 +182,7 @@ export function MockTestItems({
             ) : (
               <Sparkles className="size-4" />
             )}
-            {generating ? "Génération…" : "Générer"}
+            {generating ? t("admin.generating") : t("admin.generate")}
           </Button>
         </div>
       </div>
@@ -208,10 +198,9 @@ export function MockTestItems({
           <span className="grid size-11 place-items-center rounded-2xl bg-stone-100 text-muted">
             <ClipboardList className="size-5" />
           </span>
-          <p className="text-sm font-bold text-ink">Aucun examen blanc généré</p>
+          <p className="text-sm font-bold text-ink">{t("admin.noMockTestsGenerated")}</p>
           <p className="max-w-sm text-xs leading-relaxed text-muted">
-            Choisissez un nombre ci-dessus puis cliquez sur « Générer » pour créer vos premiers
-            examens blancs numérotés.
+            {t("admin.noMockTestsHint")}
           </p>
         </div>
       ) : (
@@ -240,19 +229,23 @@ export function MockTestItems({
 
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-bold text-ink">Examen blanc #{item.order + 1}</p>
+                    <p className="text-sm font-bold text-ink">
+                      {t("exam.mockNumber", { number: item.order + 1 })}
+                    </p>
                     <Badge tone={item.isActive ? "ok" : "neutral"}>
-                      {item.isActive ? "Actif" : "Inactif"}
+                      {item.isActive ? t("common.active") : t("common.inactive")}
                     </Badge>
                     {expectedCount != null && item.questionCount !== expectedCount ? (
                       <Badge tone="bad">
-                        {item.questionCount}/{expectedCount} questions
+                        {t("admin.questionsRatio", {
+                          questions: item.questionCount,
+                          expected: expectedCount,
+                        })}
                       </Badge>
                     ) : null}
                   </div>
                   <p className="mt-0.5 text-xs text-muted">
-                    {item.questionCount} question{item.questionCount > 1 ? "s" : ""} pré-générée
-                    {item.questionCount > 1 ? "s" : ""} · série fixe
+                    {t("admin.pregeneratedNote", { count: item.questionCount })}
                   </p>
                 </div>
 
@@ -261,7 +254,9 @@ export function MockTestItems({
                     type="button"
                     onClick={() => runAction(item, "toggle")}
                     disabled={rowLocked}
-                    title={item.isActive ? "Masquer aux apprenants" : "Afficher aux apprenants"}
+                    title={
+                      item.isActive ? t("admin.hideFromLearners") : t("admin.showToLearners")
+                    }
                     className={cn(
                       "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                       item.isActive
@@ -276,14 +271,14 @@ export function MockTestItems({
                     ) : (
                       <EyeOff className="size-3.5" />
                     )}
-                    {item.isActive ? "Actif" : "Inactif"}
+                    {item.isActive ? t("common.active") : t("common.inactive")}
                   </button>
 
                   <div className="ml-1 flex items-center gap-1">
                     <button
                       type="button"
-                      aria-label="Monter"
-                      title="Monter"
+                      aria-label={t("common.moveUp")}
+                      title={t("common.moveUp")}
                       disabled={rowLocked || index === 0}
                       onClick={() => runAction(item, "up")}
                       className={iconButton}
@@ -296,8 +291,8 @@ export function MockTestItems({
                     </button>
                     <button
                       type="button"
-                      aria-label="Descendre"
-                      title="Descendre"
+                      aria-label={t("common.moveDown")}
+                      title={t("common.moveDown")}
                       disabled={rowLocked || index === items.length - 1}
                       onClick={() => runAction(item, "down")}
                       className={iconButton}
@@ -310,8 +305,8 @@ export function MockTestItems({
                     </button>
                     <button
                       type="button"
-                      aria-label="Régénérer"
-                      title="Régénérer les questions"
+                      aria-label={t("admin.regenerate")}
+                      title={t("admin.regenerateTitle")}
                       disabled={rowLocked}
                       onClick={() => runAction(item, "regenerate")}
                       className={iconButton}
@@ -324,8 +319,8 @@ export function MockTestItems({
                     </button>
                     <button
                       type="button"
-                      aria-label="Supprimer"
-                      title="Supprimer"
+                      aria-label={t("common.delete")}
+                      title={t("common.delete")}
                       disabled={rowLocked}
                       onClick={() => runAction(item, "delete")}
                       className={cn(

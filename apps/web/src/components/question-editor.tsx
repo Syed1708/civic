@@ -18,7 +18,10 @@ import {
 } from "lucide-react";
 import type { Lang } from "@civic/core";
 import { LANG_LABELS } from "@civic/core";
+import { useLang } from "@/components/language-provider";
 import { cn, formatPoints } from "@/lib/utils";
+import { localizeApiError } from "@/lib/api-errors";
+import type { TranslationKey } from "@civic/i18n";
 
 const LANGS: Lang[] = ["fr", "bn", "en", "ar", "ps"];
 
@@ -58,8 +61,16 @@ function formatPointLabel(value: number): string {
   return formatPoints(value).replace(".", ",");
 }
 
-function contentLabel(kind: MediaKind): string {
-  return kind === "IMAGE" ? "Image" : kind === "AUDIO" ? "Audio" : kind === "VIDEO" ? "Vidéo" : "Texte";
+function contentLabel(kind: MediaKind, t: (key: TranslationKey) => string): string {
+  return t(
+    kind === "IMAGE"
+      ? "media.image"
+      : kind === "AUDIO"
+        ? "media.audio"
+        : kind === "VIDEO"
+          ? "media.video"
+          : "media.text",
+  );
 }
 
 function pointOptionsFor(value: number): number[] {
@@ -183,6 +194,7 @@ export function QuestionEditor({
   groupId,
   initialBlocks,
 }: QuestionEditorProps) {
+  const { t } = useLang();
   const router = useRouter();
   const [activeLang, setActiveLang] = useState<Lang>("fr");
   const [kind, setKind] = useState<"KNOWLEDGE" | "SITUATION">(
@@ -332,7 +344,7 @@ export function QuestionEditor({
         error?: string;
       };
       if (!response.ok || !data.url || !data.kind) {
-        throw new Error(data.error || "Envoi impossible.");
+        throw new Error(localizeApiError(data.error, t) || t("admin.uploadFailed"));
       }
       const mediaKind: MediaKind =
         data.kind === "video" ? "VIDEO" : data.kind === "audio" ? "AUDIO" : "IMAGE";
@@ -343,7 +355,7 @@ export function QuestionEditor({
         mediaMimeType: data.mimeType ?? "",
       }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Envoi impossible.");
+      setError(err instanceof Error ? err.message : t("admin.uploadFailed"));
     } finally {
       setUploadingId(null);
     }
@@ -381,7 +393,7 @@ export function QuestionEditor({
       return;
     }
 
-    if (!window.confirm("Supprimer définitivement cette question ?")) return;
+    if (!window.confirm(t("admin.confirmDeleteQuestion"))) return;
 
     setSaving(true);
     setError(null);
@@ -391,7 +403,9 @@ export function QuestionEditor({
         method: "DELETE",
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error ?? "Échec de la suppression");
+      if (!response.ok) {
+        throw new Error(localizeApiError(data.error, t) || t("admin.deleteFailed"));
+      }
 
       if (block.questionId === questionId) {
         const next = blocks.find(
@@ -410,7 +424,7 @@ export function QuestionEditor({
       setBlocks((prev) => prev.filter((item) => item.id !== block.id));
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur");
+      setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setSaving(false);
     }
@@ -466,7 +480,7 @@ export function QuestionEditor({
             body: JSON.stringify(blockPayload(block)),
           });
           const data = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(data.error ?? "Échec de l'enregistrement");
+          if (!response.ok) throw new Error(localizeApiError(data.error, t) || t("admin.saveFailed"));
         }
 
         if (added.length > 0) {
@@ -482,7 +496,7 @@ export function QuestionEditor({
             }),
           });
           const data = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(data.error ?? "Échec de l'enregistrement");
+          if (!response.ok) throw new Error(localizeApiError(data.error, t) || t("admin.saveFailed"));
         }
       } else {
         const response = await fetch("/api/admin/questions/bulk", {
@@ -497,13 +511,13 @@ export function QuestionEditor({
           }),
         });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error ?? "Échec de l'enregistrement");
+        if (!response.ok) throw new Error(localizeApiError(data.error, t) || t("admin.saveFailed"));
       }
 
       router.push("/admin/questions");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur");
+      setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setSaving(false);
     }
@@ -525,11 +539,13 @@ export function QuestionEditor({
         }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error ?? "Échec de la duplication");
+      if (!response.ok) {
+        throw new Error(localizeApiError(data.error, t) || t("admin.duplicateFailed"));
+      }
       router.push("/admin/questions");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur");
+      setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setSaving(false);
     }
@@ -556,9 +572,9 @@ export function QuestionEditor({
             <SlidersHorizontal className="size-4" />
           </span>
           <div>
-            <h2 className="text-sm font-bold text-ink">Réglages de la question</h2>
+            <h2 className="text-sm font-bold text-ink">{t("admin.questionSettings")}</h2>
             <p className="mt-0.5 text-xs text-muted">
-              Communs à toutes les parties de cette question.
+              {t("admin.questionSettingsHint")}
             </p>
           </div>
         </div>
@@ -567,12 +583,12 @@ export function QuestionEditor({
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted">
-                Sous-module
+                {t("admin.submodule")}
               </label>
               <select
                 value={submoduleId}
                 onChange={(event) => setSubmoduleId(event.target.value)}
-                aria-label="Sous-module"
+                aria-label={t("admin.submodule")}
                 className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
               >
                 {submodules.map((sub) => (
@@ -585,35 +601,35 @@ export function QuestionEditor({
 
             <div>
               <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted">
-                Nature
+                {t("admin.nature")}
               </label>
               <select
                 value={kind}
                 onChange={(event) =>
                   setKind(event.target.value as "KNOWLEDGE" | "SITUATION")
                 }
-                aria-label="Nature"
+                aria-label={t("admin.nature")}
                 className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
               >
-                <option value="KNOWLEDGE">Connaissance</option>
-                <option value="SITUATION">Situation</option>
+                <option value="KNOWLEDGE">{t("question.kindKnowledge")}</option>
+                <option value="SITUATION">{t("question.kindSituation")}</option>
               </select>
             </div>
 
             <div>
               <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted">
-                Statut
+                {t("admin.status")}
               </label>
               <select
                 value={status}
                 onChange={(event) => setStatus(event.target.value)}
-                aria-label="Statut"
+                aria-label={t("admin.status")}
                 className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
               >
-                <option value="DRAFT">Brouillon</option>
-                <option value="REVIEW">À vérifier</option>
-                <option value="PUBLISHED">Publié</option>
-                <option value="RETIRED">Retiré</option>
+                <option value="DRAFT">{t("status.draft")}</option>
+                <option value="REVIEW">{t("status.review")}</option>
+                <option value="PUBLISHED">{t("status.published")}</option>
+                <option value="RETIRED">{t("status.retired")}</option>
               </select>
             </div>
           </div>
@@ -622,24 +638,24 @@ export function QuestionEditor({
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-brand-100 bg-brand-50/70 px-3 py-2.5 text-xs text-brand-800">
               <Info className="mt-0.5 size-3.5 shrink-0" />
               <p>
-                <span className="font-bold">2 parties</span> — 0,50 pt chacune, 1 pt au
-                total.
+                <span className="font-bold">{t("admin.twoPartsLabel")}</span>{" "}
+                {t("admin.twoPartsNote")}
               </p>
             </div>
           ) : groupSize > 2 ? (
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-stone-50 px-3 py-2.5 text-xs text-muted">
               <Info className="mt-0.5 size-3.5 shrink-0" />
-              <p>3 parties ou plus : les points sont manuels.</p>
+              <p>{t("admin.threePartsNote")}</p>
             </div>
           ) : null}
 
           <div className="mt-5 border-t border-line pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                Langue d&apos;édition
+                {t("admin.editingLanguage")}
               </p>
               <span className="text-[11px] font-semibold text-muted">
-                {langFilled} / {LANGS.length} langues
+                {t("admin.languagesFilled", { filled: langFilled, total: LANGS.length })}
               </span>
             </div>
             <div className="mt-2 flex flex-wrap gap-1 rounded-xl border border-line bg-stone-50/70 p-1.5">
@@ -696,10 +712,14 @@ export function QuestionEditor({
                   {index + 1}
                 </span>
                 <div>
-                  <h2 className="text-sm font-bold text-ink">Partie {index + 1}</h2>
+                  <h2 className="text-sm font-bold text-ink">
+                    {t("admin.partTitle", { number: index + 1 })}
+                  </h2>
                   <p className="text-[11px] text-muted">
-                    {contentLabel(block.mediaKind)} ·{" "}
-                    {block.type === "MULTIPLE_CHOICE" ? "Choix multiples" : "Choix unique"}
+                    {contentLabel(block.mediaKind, t)} ·{" "}
+                    {block.type === "MULTIPLE_CHOICE"
+                      ? t("question.multipleChoice")
+                      : t("question.singleChoice")}
                   </p>
                 </div>
               </div>
@@ -707,17 +727,17 @@ export function QuestionEditor({
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1.5 rounded-lg border border-line bg-white py-0.5 pl-2 pr-1">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
-                    Barème
+                    {t("admin.scoring")}
                   </span>
                   <select
                     value={pointsFor(block)}
                     onChange={(event) => setPoints(block.id, Number(event.target.value))}
-                    aria-label={`Barème de la partie ${index + 1}`}
+                    aria-label={t("admin.scoringAria", { number: index + 1 })}
                     className="h-7 rounded-md border-0 bg-transparent px-1 text-xs font-bold text-ink focus:outline-none focus:ring-2 focus:ring-brand-200"
                   >
                     {pointOptionsFor(pointsFor(block)).map((value) => (
                       <option key={value} value={value}>
-                        {formatPointLabel(value)} pt
+                        {formatPointLabel(value)} {t("common.pt")}
                       </option>
                     ))}
                   </select>
@@ -729,7 +749,9 @@ export function QuestionEditor({
                     disabled={saving}
                     className="grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-bad-50 hover:text-bad-700 disabled:opacity-40"
                     aria-label={
-                      block.questionId ? "Supprimer cette question" : "Retirer cette question"
+                      block.questionId
+                        ? t("admin.deleteQuestionAria")
+                        : t("admin.removeQuestionAria")
                     }
                   >
                     <Trash2 className="size-3.5" />
@@ -742,44 +764,44 @@ export function QuestionEditor({
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted">
-                    Type de réponse
+                    {t("admin.answerType")}
                   </label>
                   <select
                     value={block.type}
                     onChange={(event) =>
                       changeType(block.id, event.target.value as QuestionType)
                     }
-                    aria-label={`Type de réponse de la partie ${index + 1}`}
+                    aria-label={t("admin.answerTypeAria", { number: index + 1 })}
                     className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
                   >
-                    <option value="SINGLE_CHOICE">Choix unique (1 correcte)</option>
-                    <option value="MULTIPLE_CHOICE">Choix multiples (≥ 2 correctes)</option>
+                    <option value="SINGLE_CHOICE">{t("question.singleChoiceHint")}</option>
+                    <option value="MULTIPLE_CHOICE">{t("question.multipleChoiceHint")}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted">
-                    Type de contenu
+                    {t("admin.contentType")}
                   </label>
                   <select
                     value={block.mediaKind}
                     onChange={(event) =>
                       updateMediaKind(block.id, event.target.value as MediaKind)
                     }
-                    aria-label={`Type de contenu de la partie ${index + 1}`}
+                    aria-label={t("admin.contentTypeAria", { number: index + 1 })}
                     className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
                   >
-                    <option value="TEXT">Texte</option>
-                    <option value="IMAGE">Image</option>
-                    <option value="AUDIO">Audio</option>
-                    <option value="VIDEO">Vidéo</option>
+                    <option value="TEXT">{t("media.text")}</option>
+                    <option value="IMAGE">{t("media.image")}</option>
+                    <option value="AUDIO">{t("media.audio")}</option>
+                    <option value="VIDEO">{t("media.video")}</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  Énoncé ({LANG_LABELS[activeLang].native})
+                  {t("admin.statementWithLang", { lang: LANG_LABELS[activeLang].native })}
                 </label>
                 <textarea
                   value={block.text[activeLang]}
@@ -791,10 +813,12 @@ export function QuestionEditor({
                   }
                   dir={activeLang === "ar" || activeLang === "ps" ? "rtl" : "ltr"}
                   rows={3}
-                  aria-label={`Énoncé de la partie ${index + 1}`}
+                  aria-label={t("admin.statementAria", { number: index + 1 })}
                   className="min-h-24 w-full resize-y rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink leading-relaxed focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
                   placeholder={
-                    activeLang === "fr" ? "Texte officiel de la question…" : "Traduction…"
+                    activeLang === "fr"
+                      ? t("admin.officialTextPlaceholder")
+                      : t("admin.translationPlaceholder")
                   }
                 />
               </div>
@@ -803,10 +827,10 @@ export function QuestionEditor({
                 <div className="rounded-xl border border-line bg-stone-50/60 p-3">
                   <div className="mb-2 flex items-center justify-between">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                      Média
+                      {t("admin.mediaSection")}
                     </p>
                     <span className="text-[11px] text-muted">
-                      {contentLabel(block.mediaKind)}
+                      {contentLabel(block.mediaKind, t)}
                     </span>
                   </div>
                   <div className="flex flex-col gap-2 sm:flex-row">
@@ -823,8 +847,8 @@ export function QuestionEditor({
                       <input
                         value={block.mediaUrl}
                         onChange={(event) => updateMediaUrl(block.id, event.target.value)}
-                        aria-label={`URL du média de la partie ${index + 1}`}
-                        placeholder="URL du média (interne ou externe)"
+                        aria-label={t("admin.mediaUrlAria", { number: index + 1 })}
+                        placeholder={t("admin.mediaUrlPlaceholder")}
                         className="h-10 w-full rounded-lg border border-line bg-white pl-10 pr-3 text-xs text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
                       />
                     </div>
@@ -834,7 +858,7 @@ export function QuestionEditor({
                       ) : (
                         <Upload className="size-3.5" />
                       )}
-                      Importer
+                      {t("admin.import")}
                       <input
                         type="file"
                         accept="image/*,video/*,audio/*"
@@ -853,8 +877,10 @@ export function QuestionEditor({
                       updateMediaAlt(block.id, activeLang, event.target.value)
                     }
                     dir={activeLang === "ar" || activeLang === "ps" ? "rtl" : "ltr"}
-                    aria-label={`Texte alternatif de la partie ${index + 1}`}
-                    placeholder={`Texte alternatif (${LANG_LABELS[activeLang].native})`}
+                    aria-label={t("admin.altTextAria", { number: index + 1 })}
+                    placeholder={t("admin.altTextPlaceholder", {
+                      lang: LANG_LABELS[activeLang].native,
+                    })}
                     className="mt-2 h-10 w-full rounded-lg border border-line bg-white px-3 text-xs text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
                   />
                   {block.mediaUrl.trim() ? (
@@ -891,7 +917,7 @@ export function QuestionEditor({
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                      Réponses
+                      {t("admin.options")}
                     </h3>
                     <span
                       className={cn(
@@ -921,7 +947,7 @@ export function QuestionEditor({
                       <button
                         type="button"
                         onClick={() => setOptionCorrect(block.id, option.id)}
-                        aria-label="Marquer comme correcte"
+                        aria-label={t("admin.markCorrect")}
                         aria-pressed={option.correct}
                         className={cn(
                           "grid size-7 shrink-0 place-items-center border text-[11px] font-bold transition-colors",
@@ -945,7 +971,10 @@ export function QuestionEditor({
                         }
                         dir={activeLang === "ar" || activeLang === "ps" ? "rtl" : "ltr"}
                         rows={1}
-                        aria-label={`Réponse ${optionIndex + 1} de la partie ${index + 1}`}
+                        aria-label={t("admin.optionAria", {
+                          option: optionIndex + 1,
+                          part: index + 1,
+                        })}
                         className="min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-1 text-sm text-ink leading-relaxed focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
                       />
 
@@ -954,7 +983,7 @@ export function QuestionEditor({
                         onClick={() => removeOption(block.id, option.id)}
                         disabled={block.options.length <= 2}
                         className="grid size-7 shrink-0 place-items-center rounded-lg text-muted opacity-100 transition hover:bg-bad-50 hover:text-bad-700 disabled:opacity-30 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-                        aria-label="Supprimer"
+                        aria-label={t("common.delete")}
                       >
                         <Trash2 className="size-3.5" />
                       </button>
@@ -968,13 +997,15 @@ export function QuestionEditor({
                   className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-bold text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-800"
                 >
                   <Plus className="size-3.5" />
-                  Ajouter une réponse
+                  {t("admin.addAnswer")}
                 </button>
               </div>
 
               <div>
                 <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  Explication ({LANG_LABELS[activeLang].native})
+                  {t("admin.explanationWithLang", {
+                    lang: LANG_LABELS[activeLang].native,
+                  })}
                 </label>
                 <textarea
                   value={block.explanation[activeLang]}
@@ -989,16 +1020,15 @@ export function QuestionEditor({
                   }
                   dir={activeLang === "ar" || activeLang === "ps" ? "rtl" : "ltr"}
                   rows={2}
-                  aria-label={`Explication de la partie ${index + 1}`}
+                  aria-label={t("admin.explanationAria", { number: index + 1 })}
                   className="w-full resize-y rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink leading-relaxed focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
-                  placeholder="Pourquoi cette réponse est correcte…"
+                  placeholder={t("admin.explanationPlaceholder")}
                 />
               </div>
 
               {block.legacyMedia.length > 0 ? (
                 <p className="text-[11px] text-muted">
-                  {block.legacyMedia.length} partie(s) existante(s) conservée(s) telle(s)
-                  quelle(s).
+                  {t("admin.legacyMediaNote", { count: block.legacyMedia.length })}
                 </p>
               ) : null}
             </div>
@@ -1015,9 +1045,9 @@ export function QuestionEditor({
           <Plus className="size-4" />
         </span>
         <span className="min-w-0">
-          <span className="block text-sm font-bold text-ink">Ajouter une autre partie</span>
+          <span className="block text-sm font-bold text-ink">{t("admin.addAnotherPart")}</span>
           <span className="block text-xs text-muted">
-            Chaque partie partage le sous-module et la nature, avec son propre barème.
+            {t("admin.addAnotherPartHint")}
           </span>
         </span>
       </button>
@@ -1030,8 +1060,7 @@ export function QuestionEditor({
 
       {!canSave ? (
         <p className="rounded-xl border border-line bg-white/70 px-4 py-3 text-xs leading-relaxed text-muted">
-          Requis pour chaque partie : énoncé en français, au moins 2 réponses, 1 correcte
-          (choix unique) ou 2+ (choix multiples), et une URL pour un média.
+          {t("admin.requiredRules")}
         </p>
       ) : null}
 
@@ -1043,11 +1072,13 @@ export function QuestionEditor({
             </span>
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">
-                Récapitulatif
+                {t("admin.summary")}
               </p>
               <p className="text-sm font-bold text-ink">
-                {blocks.length} partie{blocks.length > 1 ? "s" : ""} ·{" "}
-                {formatPointLabel(totalPoints)} pt
+                {t("admin.partsPointsSummary", {
+                  parts: blocks.length,
+                  points: formatPointLabel(totalPoints),
+                })}
               </p>
             </div>
           </div>
@@ -1058,7 +1089,7 @@ export function QuestionEditor({
               onClick={() => router.back()}
               className="h-10 rounded-xl px-3 text-sm font-semibold text-muted transition-colors hover:text-ink"
             >
-              Annuler
+              {t("common.cancel")}
             </button>
 
             {mode === "edit" ? (
@@ -1069,7 +1100,7 @@ export function QuestionEditor({
                 className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink-soft transition-colors hover:border-brand-300 disabled:opacity-50"
               >
                 <Copy className="size-4" />
-                Dupliquer
+                {t("admin.duplicate")}
               </button>
             ) : null}
 
@@ -1084,7 +1115,7 @@ export function QuestionEditor({
               ) : (
                 <Save className="size-4" />
               )}
-              {mode === "edit" ? "Enregistrer" : "Créer la question"}
+              {mode === "edit" ? t("common.save") : t("admin.createQuestion")}
             </button>
           </div>
         </div>

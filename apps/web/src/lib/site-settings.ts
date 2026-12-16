@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@civic/db";
 import type { Lang } from "@civic/core";
+import type { TranslationKey } from "@civic/i18n";
 
 export const UI_LANGUAGES: Lang[] = ["fr", "bn", "en", "ar", "ps"];
 export const QUESTION_LANGUAGES = ["bn", "en", "ar", "ps"] as const;
@@ -46,14 +47,17 @@ export interface SiteSettingsInput {
   announcement?: unknown;
 }
 
-export function validateSiteSettings(payload: SiteSettingsInput): string | null {
+export function validateSiteSettings(
+  payload: SiteSettingsInput,
+  t: (key: TranslationKey) => string,
+): string | null {
   if (!UI_LANGUAGES.includes(payload.defaultUiLanguage as Lang)) {
-    return "La langue d'interface par défaut est invalide.";
+    return t("error.invalidUiLanguage");
   }
   if (
     !QUESTION_LANGUAGES.includes(payload.defaultQuestionLanguage as QuestionHelpLanguage)
   ) {
-    return "La langue d'aide par défaut est invalide.";
+    return t("error.invalidQuestionLanguage");
   }
   if (
     typeof payload.defaultDailyGoal !== "number" ||
@@ -61,7 +65,7 @@ export function validateSiteSettings(payload: SiteSettingsInput): string | null 
     payload.defaultDailyGoal < 5 ||
     payload.defaultDailyGoal > 200
   ) {
-    return "L'objectif quotidien par défaut doit être un entier entre 5 et 200.";
+    return t("admin.defaultGoalError");
   }
   const booleans: [string, unknown][] = [
     ["defaultShowFrench", payload.defaultShowFrench],
@@ -71,26 +75,26 @@ export function validateSiteSettings(payload: SiteSettingsInput): string | null 
     ["announcementEnabled", payload.announcementEnabled],
   ];
   for (const [, value] of booleans) {
-    if (typeof value !== "boolean") return "Réglage booléen invalide.";
+    if (typeof value !== "boolean") return t("error.booleanSetting");
   }
 
   if (
     payload.maintenanceMessage != null &&
     (typeof payload.maintenanceMessage !== "string" || payload.maintenanceMessage.length > 1000)
   ) {
-    return "Le message de maintenance est trop long (1000 caractères maximum).";
+    return t("error.maintenanceMessageTooLong");
   }
   if (
     payload.announcement != null &&
     (typeof payload.announcement !== "string" || payload.announcement.length > 1000)
   ) {
-    return "L'annonce est trop longue (1000 caractères maximum).";
+    return t("error.announcementTooLong");
   }
   if (
     payload.announcementEnabled === true &&
     (typeof payload.announcement !== "string" || !payload.announcement.trim())
   ) {
-    return "Rédigez le texte de l'annonce avant de l'activer.";
+    return t("admin.announcementRequired");
   }
   return null;
 }

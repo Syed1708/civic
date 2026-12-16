@@ -8,7 +8,11 @@ import { ModuleIcon } from "@/components/module-icon";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 
-export const metadata = { title: "Théorie" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("nav.theory") };
+}
 
 export default async function TheoryPage() {
   await requireAuth();
@@ -61,7 +65,7 @@ export default async function TheoryPage() {
                         {entry.readingMinutes != null ? (
                           <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-muted">
                             <Clock className="size-3" />
-                            {entry.readingMinutes} min
+                            {entry.readingMinutes} {t("common.min")}
                           </span>
                         ) : null}
                       </span>

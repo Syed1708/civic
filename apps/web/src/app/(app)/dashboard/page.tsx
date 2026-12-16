@@ -16,7 +16,11 @@ import { ModuleIcon } from "@/components/module-icon";
 import { PageHeader } from "@/components/page-header";
 import { cn, formatRelative } from "@/lib/utils";
 
-export const metadata = { title: "Tableau de bord" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("nav.dashboard") };
+}
 
 export default async function DashboardPage() {
   const session = await requireAuth();

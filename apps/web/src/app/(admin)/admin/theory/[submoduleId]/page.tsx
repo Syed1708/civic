@@ -3,10 +3,15 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
 import { pickLabel } from "@/lib/labels";
 import { TheoryForm } from "@/components/admin/theory-form";
 
-export const metadata = { title: "Rédiger la théorie" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("admin.writeTheory") };
+}
 
 export default async function EditTheoryPage({
   params,
@@ -15,6 +20,7 @@ export default async function EditTheoryPage({
 }) {
   const { submoduleId } = await params;
   const lang = await getLang();
+  const t = getT(lang);
 
   const sub = await prisma.submodule.findUnique({
     where: { id: submoduleId },
@@ -32,7 +38,7 @@ export default async function EditTheoryPage({
         className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink"
       >
         <ArrowLeft className="size-3.5" />
-        Théorie
+        {t("theory.title")}
       </Link>
 
       <header>

@@ -111,7 +111,7 @@ export function SiteHeader({
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            aria-label="Menu"
+            aria-label={t("common.menu")}
             className="grid size-9 place-items-center rounded-lg border border-line bg-white text-ink-soft md:hidden"
           >
             {open ? <X className="size-4" /> : <Menu className="size-4" />}

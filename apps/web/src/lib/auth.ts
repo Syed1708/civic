@@ -2,7 +2,10 @@ import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
+import { cookies } from "next/headers";
+import { t } from "@civic/i18n";
 import { prisma } from "@civic/db";
+import { LANG_COOKIE, resolveLang } from "@/lib/i18n";
 
 /**
  * Email addresses that get the ADMIN role automatically.
@@ -56,10 +59,18 @@ export const auth = betterAuth({
         before: async (user) => {
           const site = await prisma.siteSetting.findUnique({
             where: { id: "default" },
-            select: { registrationEnabled: true },
+            select: { registrationEnabled: true, defaultUiLanguage: true },
           });
           if (site && !site.registrationEnabled && !isAdminEmail(user.email)) {
-            throw new APIError("FORBIDDEN", { message: "Registration is disabled" });
+            let lang = resolveLang(site.defaultUiLanguage);
+            try {
+              const cookieStore = await cookies();
+              const cookieLang = cookieStore.get(LANG_COOKIE)?.value;
+              if (cookieLang) lang = resolveLang(cookieLang);
+            } catch {
+              // Outside a request context: fall back to the site default.
+            }
+            throw new APIError("FORBIDDEN", { message: t(lang, "auth.registrationClosedBody") });
           }
           if (!isAdminEmail(user.email)) return;
           return { data: { ...user, role: "ADMIN" } };

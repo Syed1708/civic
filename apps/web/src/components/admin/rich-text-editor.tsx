@@ -25,6 +25,8 @@ import {
   Video as VideoIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/components/language-provider";
+import { localizeApiError } from "@/lib/api-errors";
 
 const VideoNode = Node.create({
   name: "video",
@@ -108,6 +110,7 @@ export function RichTextEditor({
   onChange: (value: string) => void;
   dir: "ltr" | "rtl";
 }) {
+  const { t } = useLang();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -138,7 +141,7 @@ export function RichTextEditor({
   function setLink() {
     if (!editor) return;
     const previous = (editor.getAttributes("link").href as string | undefined) ?? "https://";
-    const url = window.prompt("URL du lien", previous);
+    const url = window.prompt(t("admin.linkUrlPrompt"), previous);
     if (url === null) return;
     if (url.trim() === "") {
       editor.chain().focus().extendMarkRange("link").unsetLink().run();
@@ -160,7 +163,9 @@ export function RichTextEditor({
         kind?: "image" | "video" | "audio";
         error?: string;
       };
-      if (!response.ok || !data.url) throw new Error(data.error || "Envoi impossible.");
+      if (!response.ok || !data.url) {
+        throw new Error(localizeApiError(data.error, t) || t("admin.uploadFailed"));
+      }
 
       if (data.kind === "image") {
         editor.chain().focus().setImage({ src: data.url, alt: "" }).run();
@@ -170,7 +175,7 @@ export function RichTextEditor({
         editor.chain().focus().insertContent({ type: "audio", attrs: { src: data.url } }).run();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Envoi impossible.");
+      setError(err instanceof Error ? err.message : t("admin.uploadFailed"));
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -183,21 +188,21 @@ export function RichTextEditor({
         {editor ? (
           <>
             <ToolbarButton
-              title="Gras"
+              title={t("editor.bold")}
               active={editor.isActive("bold")}
               onClick={() => editor.chain().focus().toggleBold().run()}
             >
               <Bold className="size-4" />
             </ToolbarButton>
             <ToolbarButton
-              title="Italique"
+              title={t("editor.italic")}
               active={editor.isActive("italic")}
               onClick={() => editor.chain().focus().toggleItalic().run()}
             >
               <Italic className="size-4" />
             </ToolbarButton>
             <ToolbarButton
-              title="Barré"
+              title={t("editor.strike")}
               active={editor.isActive("strike")}
               onClick={() => editor.chain().focus().toggleStrike().run()}
             >
@@ -207,14 +212,14 @@ export function RichTextEditor({
             <Separator />
 
             <ToolbarButton
-              title="Titre"
+              title={t("editor.heading")}
               active={editor.isActive("heading", { level: 2 })}
               onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
             >
               <Heading2 className="size-4" />
             </ToolbarButton>
             <ToolbarButton
-              title="Sous-titre"
+              title={t("editor.subheading")}
               active={editor.isActive("heading", { level: 3 })}
               onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
             >
@@ -224,28 +229,28 @@ export function RichTextEditor({
             <Separator />
 
             <ToolbarButton
-              title="Liste à puces"
+              title={t("editor.bulletList")}
               active={editor.isActive("bulletList")}
               onClick={() => editor.chain().focus().toggleBulletList().run()}
             >
               <List className="size-4" />
             </ToolbarButton>
             <ToolbarButton
-              title="Liste numérotée"
+              title={t("editor.orderedList")}
               active={editor.isActive("orderedList")}
               onClick={() => editor.chain().focus().toggleOrderedList().run()}
             >
               <ListOrdered className="size-4" />
             </ToolbarButton>
             <ToolbarButton
-              title="Citation"
+              title={t("editor.quote")}
               active={editor.isActive("blockquote")}
               onClick={() => editor.chain().focus().toggleBlockquote().run()}
             >
               <Quote className="size-4" />
             </ToolbarButton>
             <ToolbarButton
-              title="Code"
+              title={t("editor.code")}
               active={editor.isActive("codeBlock")}
               onClick={() => editor.chain().focus().toggleCodeBlock().run()}
             >
@@ -254,11 +259,11 @@ export function RichTextEditor({
 
             <Separator />
 
-            <ToolbarButton title="Lien" active={editor.isActive("link")} onClick={setLink}>
+            <ToolbarButton title={t("editor.link")} active={editor.isActive("link")} onClick={setLink}>
               <Link2 className="size-4" />
             </ToolbarButton>
             <ToolbarButton
-              title="Image"
+              title={t("media.image")}
               onClick={() => {
                 uploadPrompt(fileRef);
               }}
@@ -266,7 +271,7 @@ export function RichTextEditor({
               <ImagePlus className="size-4" />
             </ToolbarButton>
             <ToolbarButton
-              title="Vidéo"
+              title={t("media.video")}
               onClick={() => {
                 uploadPrompt(fileRef);
               }}
@@ -274,7 +279,7 @@ export function RichTextEditor({
               <VideoIcon className="size-4" />
             </ToolbarButton>
             <ToolbarButton
-              title="Audio"
+              title={t("media.audio")}
               onClick={() => {
                 uploadPrompt(fileRef);
               }}
@@ -285,14 +290,14 @@ export function RichTextEditor({
             <Separator />
 
             <ToolbarButton
-              title="Annuler"
+              title={t("editor.undo")}
               disabled={!editor.can().chain().focus().undo().run()}
               onClick={() => editor.chain().focus().undo().run()}
             >
               <Undo2 className="size-4" />
             </ToolbarButton>
             <ToolbarButton
-              title="Rétablir"
+              title={t("editor.redo")}
               disabled={!editor.can().chain().focus().redo().run()}
               onClick={() => editor.chain().focus().redo().run()}
             >
@@ -302,12 +307,12 @@ export function RichTextEditor({
             {uploading ? (
               <span className="ml-2 inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
                 <Loader2 className="size-3.5 animate-spin" />
-                Envoi…
+                {t("admin.uploading")}
               </span>
             ) : null}
           </>
         ) : (
-          <span className="px-2 py-1 text-xs font-semibold text-muted">Chargement…</span>
+          <span className="px-2 py-1 text-xs font-semibold text-muted">{t("common.loading")}</span>
         )}
       </div>
 

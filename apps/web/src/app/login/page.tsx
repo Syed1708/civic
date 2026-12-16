@@ -3,8 +3,14 @@ import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
 import { Logo } from "@/components/logo";
 import { getSession, isAdminRole } from "@/lib/session";
+import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
 
-export const metadata = { title: "Connexion" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("auth.loginTitle") };
+}
 
 export default async function LoginPage() {
   const session = await getSession();
@@ -12,6 +18,9 @@ export default async function LoginPage() {
     const role = (session.user as { role?: string }).role;
     redirect(isAdminRole(role) ? "/admin" : "/dashboard");
   }
+
+  const lang = await getLang();
+  const t = getT(lang);
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
@@ -26,14 +35,13 @@ export default async function LoginPage() {
           </Link>
           <div>
             <p className="text-3xl font-extrabold leading-tight text-balance">
-              40 questions · 45 minutes · 32 pour réussir
+              {t("auth.loginHeroTitle")}
             </p>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-stone-300">
-              Chaque question en français et dans votre langue. Votre progression est
-              synchronisée sur tous vos appareils.
+              {t("auth.loginHeroBody")}
             </p>
           </div>
-          <p className="text-xs text-stone-500">Non affilié au ministère de l'Intérieur.</p>
+          <p className="text-xs text-stone-500">{t("auth.heroDisclaimer")}</p>
         </div>
       </div>
 

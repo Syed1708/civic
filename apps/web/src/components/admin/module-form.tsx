@@ -8,12 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useLang } from "@/components/language-provider";
 import {
   MODULE_ICONS,
   type ModuleFormLang,
   type ModuleFormValues,
 } from "@/lib/admin-content-shared";
 import { cn } from "@/lib/utils";
+import { localizeApiError } from "@/lib/api-errors";
 
 const FORM_LANGS: ModuleFormLang[] = ["fr", "bn", "en", "ar"];
 
@@ -28,6 +30,7 @@ export function ModuleForm({
   initial: ModuleFormValues;
   examTypes: { id: string; code: string; label: string }[];
 }) {
+  const { t } = useLang();
   const router = useRouter();
   const [values, setValues] = useState<ModuleFormValues>(initial);
   const [activeLang, setActiveLang] = useState<ModuleFormLang>("fr");
@@ -55,11 +58,11 @@ export function ModuleForm({
     setError(null);
 
     if (mode === "create" && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(values.code.trim())) {
-      setError("Le code doit être en minuscules, chiffres et tirets.");
+      setError(t("admin.codeFormatError"));
       return;
     }
     if (!values.label.fr.trim()) {
-      setError("Le libellé en français est requis.");
+      setError(t("admin.frenchLabelRequired"));
       return;
     }
 
@@ -82,11 +85,11 @@ export function ModuleForm({
         },
       );
       const data = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(data.error || "error");
+      if (!response.ok) throw new Error(localizeApiError(data.error, t) || t("common.error"));
       router.push("/admin/modules");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "error");
+      setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setSaving(false);
     }
@@ -95,10 +98,10 @@ export function ModuleForm({
   return (
     <div className="space-y-5">
       <section className="card p-5">
-        <h2 className="text-sm font-bold text-ink">Général</h2>
+        <h2 className="text-sm font-bold text-ink">{t("admin.general")}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
-            <Label htmlFor="module-code">Code</Label>
+            <Label htmlFor="module-code">{t("admin.code")}</Label>
             <Input
               id="module-code"
               value={values.code}
@@ -108,14 +111,12 @@ export function ModuleForm({
               className="font-mono"
             />
             <p className="mt-1.5 text-xs text-muted">
-              {mode === "edit"
-                ? "Le code ne peut pas être modifié après création."
-                : "Minuscules, chiffres et tirets. Utilisé dans les URL."}
+              {mode === "edit" ? t("admin.codeLockedHint") : t("admin.codeFormatHint")}
             </p>
           </div>
 
           <div>
-            <Label htmlFor="module-order">Ordre</Label>
+            <Label htmlFor="module-order">{t("admin.order")}</Label>
             <Input
               id="module-order"
               type="number"
@@ -126,7 +127,7 @@ export function ModuleForm({
           </div>
 
           <div>
-            <Label htmlFor="module-icon">Icône</Label>
+            <Label htmlFor="module-icon">{t("admin.icon")}</Label>
             <Select
               id="module-icon"
               value={values.icon}
@@ -141,7 +142,7 @@ export function ModuleForm({
           </div>
 
           <div>
-            <Label htmlFor="module-color">Couleur</Label>
+            <Label htmlFor="module-color">{t("admin.color")}</Label>
             <div className="flex items-center gap-2">
               <input
                 id="module-color"
@@ -162,7 +163,7 @@ export function ModuleForm({
 
       <section className="card p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-ink">Libellés et descriptions</h2>
+          <h2 className="text-sm font-bold text-ink">{t("admin.labelsAndDescriptions")}</h2>
           <div className="flex flex-wrap gap-1">
             {FORM_LANGS.map((lang) => (
               <button
@@ -185,8 +186,8 @@ export function ModuleForm({
         <div className="mt-4 space-y-4">
           <div>
             <Label htmlFor="module-label">
-              Libellé · {LANG_LABELS[activeLang].native}
-              {activeLang === "fr" ? " (obligatoire)" : ""}
+              {t("admin.labelWithLang", { lang: LANG_LABELS[activeLang].native })}
+              {activeLang === "fr" ? ` ${t("admin.requiredHint")}` : ""}
             </Label>
             <Input
               id="module-label"
@@ -197,7 +198,7 @@ export function ModuleForm({
           </div>
           <div>
             <Label htmlFor="module-description">
-              Description · {LANG_LABELS[activeLang].native}
+              {t("admin.descriptionWithLang", { lang: LANG_LABELS[activeLang].native })}
             </Label>
             <Textarea
               id="module-description"
@@ -212,9 +213,9 @@ export function ModuleForm({
 
       {examTypes.length > 0 ? (
         <section className="card p-5">
-          <h2 className="text-sm font-bold text-ink">Examens concernés</h2>
+          <h2 className="text-sm font-bold text-ink">{t("admin.relatedExamTypes")}</h2>
           <p className="mt-1 text-xs text-muted">
-            Sélectionnez les types d&apos;examen pour lesquels ce module est proposé.
+            {t("admin.relatedExamTypesHint")}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {examTypes.map((examType) => {
@@ -244,10 +245,10 @@ export function ModuleForm({
       <div className="flex items-center gap-3">
         <Button onClick={save} disabled={saving}>
           {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-          {saving ? "Enregistrement…" : "Enregistrer"}
+          {saving ? t("common.saving") : t("common.save")}
         </Button>
         <Button variant="outline" onClick={() => router.push("/admin/modules")} disabled={saving}>
-          Annuler
+          {t("common.cancel")}
         </Button>
       </div>
     </div>

@@ -8,6 +8,25 @@ import { authClient } from "@/lib/auth-client";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
+import type { TranslationKey } from "@civic/i18n";
+
+const AUTH_ERROR_KEYS: Record<string, TranslationKey> = {
+  "Invalid email or password": "auth.invalidCredentials",
+  "Invalid email": "auth.invalidEmail",
+  "User already exists.": "auth.emailTaken",
+  "User already exists. Use another email.": "auth.emailTaken",
+  "Password too short": "auth.passwordTooShort",
+  "Password too long": "auth.passwordTooLong",
+};
+
+function authErrorMessage(
+  message: string | undefined,
+  t: (key: TranslationKey) => string,
+): string {
+  if (!message) return t("common.error");
+  const key = AUTH_ERROR_KEYS[message];
+  return key ? t(key) : message;
+}
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const { t } = useLang();
@@ -27,10 +46,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     try {
       if (mode === "register") {
         const result = await authClient.signUp.email({ name, email, password });
-        if (result.error) throw new Error(result.error.message);
+        if (result.error) throw new Error(authErrorMessage(result.error.message, t));
       } else {
         const result = await authClient.signIn.email({ email, password });
-        if (result.error) throw new Error(result.error.message);
+        if (result.error) throw new Error(authErrorMessage(result.error.message, t));
       }
       router.push("/dashboard");
       router.refresh();

@@ -27,7 +27,7 @@ export async function PATCH(
   }
 
   const payload: TheoryPayload = { ...body, submoduleId };
-  const problem = validateTheory(payload, "edit");
+  const problem = await validateTheory(payload, "edit");
   if (problem) {
     return NextResponse.json({ error: problem }, { status: 422 });
   }

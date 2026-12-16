@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
 import { pickLabel } from "@/lib/labels";
 import { getExamQuotaRows, getExamTypeWithMockTests } from "@/lib/exam-configs";
 import { MockTestForm } from "@/components/admin/mock-test-form";
@@ -11,7 +12,11 @@ import {
   mockTestValuesFromConfig,
 } from "@/lib/admin-mock-tests-shared";
 
-export const metadata = { title: "Modifier l'examen blanc" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("admin.editMockTestPage") };
+}
 
 export default async function EditMockTestPage({
   params,
@@ -20,6 +25,7 @@ export default async function EditMockTestPage({
 }) {
   const { examTypeId } = await params;
   const lang = await getLang();
+  const t = getT(lang);
 
   const [examType, quotaRows] = await Promise.all([
     getExamTypeWithMockTests(examTypeId),
@@ -42,20 +48,22 @@ export default async function EditMockTestPage({
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-ink">
-            Examen blanc · {pickLabel(lang, examType)}
+            {t("admin.mockExamHeading", { label: pickLabel(lang, examType) })}
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Configuration commune et catalogue d&apos;examens blancs numérotés.
+            {t("admin.mockExamConfigSubtitle")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="neutral" className="font-mono">
             {examType.code}
           </Badge>
-          <Badge tone="neutral">Niveau {examType.minLevel}</Badge>
+          <Badge tone="neutral">
+            {t("admin.levelBadge", { level: examType.minLevel })}
+          </Badge>
           {config ? (
             <Badge tone={config.isActive ? "ok" : "neutral"}>
-              {config.isActive ? "Config active" : "Config inactive"}
+              {config.isActive ? t("admin.configActive") : t("admin.configInactive")}
             </Badge>
           ) : null}
         </div>
@@ -71,7 +79,7 @@ export default async function EditMockTestPage({
 
       <p className="text-xs text-muted">
         <Link href="/admin/mock-tests" className="font-bold text-brand-700 hover:underline">
-          ← Retour aux examens blancs
+          ← {t("admin.backToMockTests")}
         </Link>
       </p>
     </div>

@@ -6,7 +6,11 @@ import { getSettings } from "@/lib/settings";
 import { SettingsForm } from "@/components/settings-form";
 import { PageHeader } from "@/components/page-header";
 
-export const metadata = { title: "Paramètres" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("nav.settings") };
+}
 
 export default async function SettingsPage() {
   const session = await requireAuth();

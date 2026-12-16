@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 const LANGS: Lang[] = ["bn", "fr", "en", "ar", "ps"];
 
 export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
-  const { lang, setLang } = useLang();
+  const { lang, setLang, t } = useLang();
   const [open, setOpen] = useState(false);
 
   return (
@@ -20,7 +20,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label="Language"
+        aria-label={t("common.language")}
         className={cn(
           "inline-flex items-center gap-2 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-soft",
           "transition-colors hover:border-brand-300 hover:text-ink",

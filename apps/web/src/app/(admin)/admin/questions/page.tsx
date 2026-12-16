@@ -14,23 +14,39 @@ import {
 } from "lucide-react";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
 import { pickLabel } from "@/lib/labels";
 import { PageHeader } from "@/components/page-header";
 import { cn, formatPoints } from "@/lib/utils";
+import type { TranslationKey } from "@civic/i18n";
 
-export const metadata = { title: "Questions" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("admin.questions") };
+}
 
 const PAGE_SIZE = 40;
 
 const STATUS = {
-  PUBLISHED: { dot: "bg-ok-500", label: "Publié" },
-  REVIEW: { dot: "bg-brand-400", label: "À vérifier" },
-  DRAFT: { dot: "bg-stone-300", label: "Brouillon" },
-  RETIRED: { dot: "bg-stone-400", label: "Retiré" },
+  PUBLISHED: { dot: "bg-ok-500", labelKey: "status.published" },
+  REVIEW: { dot: "bg-brand-400", labelKey: "status.review" },
+  DRAFT: { dot: "bg-stone-300", labelKey: "status.draft" },
+  RETIRED: { dot: "bg-stone-400", labelKey: "status.retired" },
 } as const;
 
-function mediaLabel(kind: string | undefined): string {
-  return kind === "IMAGE" ? "Image" : kind === "AUDIO" ? "Audio" : kind === "VIDEO" ? "Vidéo" : "Texte";
+const MEDIA_KEYS: Record<string, TranslationKey> = {
+  IMAGE: "media.image",
+  AUDIO: "media.audio",
+  VIDEO: "media.video",
+  TEXT: "media.text",
+};
+
+function mediaLabel(
+  kind: string | undefined,
+  t: (key: TranslationKey) => string,
+): string {
+  return t(MEDIA_KEYS[kind ?? "TEXT"] ?? "media.text");
 }
 
 export default async function AdminQuestionsPage({
@@ -39,6 +55,7 @@ export default async function AdminQuestionsPage({
   searchParams: Promise<{ module?: string; q?: string; page?: string }>;
 }) {
   const lang = await getLang();
+  const t = getT(lang);
   const { module: moduleCode, q, page } = await searchParams;
   const currentPage = Math.max(1, Number(page) || 1);
 
@@ -118,15 +135,15 @@ export default async function AdminQuestionsPage({
     <div className="animate-in space-y-5">
       <PageHeader
         icon={<ListChecks className="size-5" />}
-        title={`Questions (${total})`}
-        subtitle="Une question peut contenir plusieurs parties notées séparément."
+        title={`${t("admin.questions")} (${total})`}
+        subtitle={t("admin.questionsSubtitle")}
         actions={
           <Link
             href={`/admin/questions/new${moduleCode ? `?module=${moduleCode}` : ""}`}
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-800"
           >
             <Plus className="size-4" />
-            Nouvelle question
+            {t("admin.newQuestion")}
           </Link>
         }
       />
@@ -140,18 +157,18 @@ export default async function AdminQuestionsPage({
           <input
             name="q"
             defaultValue={q ?? ""}
-            placeholder="Rechercher une question…"
-            aria-label="Rechercher une question"
+            placeholder={t("admin.searchQuestionPlaceholder")}
+            aria-label={t("admin.searchQuestion")}
             className="h-10 w-full rounded-xl border-0 bg-transparent pl-9 pr-3 text-sm placeholder:text-muted focus:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-brand-200"
           />
         </div>
         <select
           name="module"
           defaultValue={moduleCode ?? ""}
-          aria-label="Filtrer par module"
+          aria-label={t("admin.filterByModule")}
           className="h-10 rounded-xl border border-line bg-stone-50 px-3 text-sm text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100 sm:border-0"
         >
-          <option value="">Tous les modules</option>
+          <option value="">{t("admin.allModules")}</option>
           {modules.map((mod) => (
             <option key={mod.code} value={mod.code}>
               {pickLabel(lang, mod)}
@@ -162,14 +179,14 @@ export default async function AdminQuestionsPage({
           type="submit"
           className="h-10 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50/40"
         >
-          Filtrer
+          {t("admin.filter")}
         </button>
         {hasFilters ? (
           <Link
             href="/admin/questions"
             className="inline-flex h-10 items-center px-2 text-xs font-semibold text-muted transition-colors hover:text-ink"
           >
-            Réinitialiser
+            {t("common.reset")}
           </Link>
         ) : null}
       </form>
@@ -182,11 +199,12 @@ export default async function AdminQuestionsPage({
           const answerCount = group.reduce((sum, row) => sum + row.options.length, 0);
           const types = new Set(group.map((row) => row.type));
           const mediaKinds = new Set(group.map((row) => row.media[0]?.kind ?? "TEXT"));
-          const status =
-            STATUS[primary.status as keyof typeof STATUS] ?? {
-              dot: "bg-stone-300",
-              label: primary.status,
-            };
+          const statusMeta = STATUS[primary.status as keyof typeof STATUS];
+          const status = statusMeta ?? {
+            dot: "bg-stone-300",
+            label: primary.status,
+          };
+          const statusLabel = statusMeta ? t(statusMeta.labelKey) : primary.status;
           const Icon =
             mediaKinds.size > 1
               ? Layers
@@ -199,17 +217,17 @@ export default async function AdminQuestionsPage({
                     : AlignLeft;
           const meta = [
             types.size > 1
-              ? "Types mixtes"
+              ? t("admin.mixedTypes")
               : primary.type === "MULTIPLE_CHOICE"
-                ? "Choix multiples"
+                ? t("question.multipleChoice")
                 : null,
             group.length === 1
-              ? `${primary.options.length} réponses`
-              : `${answerCount} réponses`,
+              ? t("admin.answersCount", { count: primary.options.length })
+              : t("admin.answersCount", { count: answerCount }),
             mediaKinds.size > 1
-              ? "Médias mixtes"
+              ? t("admin.mixedMedia")
               : primary.media[0]?.kind
-                ? mediaLabel(primary.media[0].kind)
+                ? mediaLabel(primary.media[0].kind, t)
                 : null,
           ].filter(Boolean).join(" · ");
 
@@ -227,17 +245,17 @@ export default async function AdminQuestionsPage({
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold text-muted">
                     <span className="inline-flex items-center gap-1.5">
                       <span className={cn("size-1.5 rounded-full", status.dot)} />
-                      {status.label}
+                      {statusLabel}
                     </span>
                     <span aria-hidden className="text-stone-300">
                       ·
                     </span>
                     <span className="truncate">
-                      {sub ? `${sub.module.code} › ${sub.code}` : "Sans sous-module"}
+                      {sub ? `${sub.module.code} › ${sub.code}` : t("admin.noSubmodule")}
                     </span>
                     {group.length > 1 ? (
                       <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-800 ring-1 ring-brand-100">
-                        {group.length} parties
+                        {t("admin.partsCount", { count: group.length })}
                       </span>
                     ) : null}
                   </div>
@@ -254,7 +272,7 @@ export default async function AdminQuestionsPage({
                           className="line-clamp-1 text-sm font-semibold leading-snug text-ink"
                         >
                           <span className="mr-1.5 text-[10px] font-bold uppercase tracking-wide text-muted">
-                            P{index + 1}
+                            {t("admin.partShort", { number: index + 1 })}
                           </span>
                           {row.textFr}
                         </li>
@@ -269,7 +287,7 @@ export default async function AdminQuestionsPage({
                   <p className="text-sm font-bold tracking-tight text-ink">
                     {formatPoints(totalPoints)}
                     <span className="ml-0.5 text-[10px] font-bold uppercase text-muted">
-                      pt
+                      {t("common.pt")}
                     </span>
                   </p>
                   {group.length > 1 ? (
@@ -290,10 +308,9 @@ export default async function AdminQuestionsPage({
             <FileQuestion className="size-5" />
           </span>
           <div>
-            <p className="text-sm font-bold text-ink">Aucune question</p>
+            <p className="text-sm font-bold text-ink">{t("admin.noQuestions")}</p>
             <p className="mx-auto mt-1 max-w-sm text-sm text-muted">
-              Aucun résultat pour ces filtres. Essayez un autre module ou créez une
-              question.
+              {t("admin.noResultsHint")}
             </p>
           </div>
           <Link
@@ -309,20 +326,15 @@ export default async function AdminQuestionsPage({
       {total > 0 ? (
         <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted">
-            Affichage de{" "}
-            <span className="font-semibold text-ink-soft">
-              {fromIndex}–{toIndex}
-            </span>{" "}
-            sur <span className="font-semibold text-ink-soft">{total}</span>{" "}
-            question{total > 1 ? "s" : ""}
+            {t("admin.showingRange", { from: fromIndex, to: toIndex, total })}
           </p>
 
           {totalPages > 1 ? (
-            <nav className="flex items-center gap-1" aria-label="Pagination">
+            <nav className="flex items-center gap-1" aria-label={t("common.pagination")}>
               {safePage > 1 ? (
                 <Link
                   href={pageHref(safePage - 1)}
-                  aria-label="Page précédente"
+                  aria-label={t("common.previousPage")}
                   className="grid size-8 place-items-center rounded-lg border border-line bg-white text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
                 >
                   <ChevronLeft className="size-4" />
@@ -364,7 +376,7 @@ export default async function AdminQuestionsPage({
               {safePage < totalPages ? (
                 <Link
                   href={pageHref(safePage + 1)}
-                  aria-label="Page suivante"
+                  aria-label={t("common.nextPage")}
                   className="grid size-8 place-items-center rounded-lg border border-line bg-white text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
                 >
                   <ChevronRight className="size-4" />

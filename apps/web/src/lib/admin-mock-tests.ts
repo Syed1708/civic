@@ -8,6 +8,7 @@ import {
   quotaRowsToTemplate,
 } from "@/lib/admin-mock-tests-shared";
 import type { MockTestQuotaRow } from "@/lib/admin-mock-tests-shared";
+import { getRequestT, type ServerT } from "@/lib/server-i18n";
 
 export interface MockTestPayload {
   questionCount?: number;
@@ -16,14 +17,15 @@ export interface MockTestPayload {
   isActive?: boolean;
 }
 
-export function validateMockTest(payload: MockTestPayload): string | null {
+export async function validateMockTest(payload: MockTestPayload): Promise<string | null> {
+  const t = await getRequestT();
   if (
     typeof payload.questionCount !== "number" ||
     !Number.isInteger(payload.questionCount) ||
     payload.questionCount < 1 ||
     payload.questionCount > 200
   ) {
-    return "Le nombre de questions doit être un entier entre 1 et 200.";
+    return t("admin.mockTestCountError");
   }
   if (
     typeof payload.durationMin !== "number" ||
@@ -31,7 +33,7 @@ export function validateMockTest(payload: MockTestPayload): string | null {
     payload.durationMin < 1 ||
     payload.durationMin > 300
   ) {
-    return "La durée doit être un entier entre 1 et 300 minutes.";
+    return t("admin.mockTestDurationError");
   }
   if (
     typeof payload.passPercent !== "number" ||
@@ -39,17 +41,18 @@ export function validateMockTest(payload: MockTestPayload): string | null {
     payload.passPercent < 1 ||
     payload.passPercent > 100
   ) {
-    return "Le taux de réussite doit être un entier entre 1 et 100.";
+    return t("admin.mockTestPassError");
   }
   if (typeof payload.isActive !== "boolean") {
-    return "Le statut actif est requis.";
+    return t("error.activeStatusRequired");
   }
   return null;
 }
 
 export async function upsertExamConfig(examTypeId: string, payload: MockTestPayload) {
+  const t = await getRequestT();
   const examType = await prisma.examType.findUnique({ where: { id: examTypeId } });
-  if (!examType) throw new Error("Type d'examen introuvable.");
+  if (!examType) throw new Error(t("error.examTypeNotFound"));
 
   const data = {
     questionCount: payload.questionCount!,
@@ -70,9 +73,12 @@ export interface GenerateMockTestsPayload {
   count?: number;
 }
 
-export function validateGenerateMockTests(payload: GenerateMockTestsPayload): string | null {
+export async function validateGenerateMockTests(
+  payload: GenerateMockTestsPayload,
+): Promise<string | null> {
+  const t = await getRequestT();
   if (typeof payload.examTypeId !== "string" || !payload.examTypeId) {
-    return "Le type d'examen est requis.";
+    return t("error.examTypeRequired");
   }
   if (
     typeof payload.count !== "number" ||
@@ -80,7 +86,7 @@ export function validateGenerateMockTests(payload: GenerateMockTestsPayload): st
     payload.count < 1 ||
     payload.count > MAX_GENERATE_COUNT
   ) {
-    return `Le nombre d'examens à générer doit être un entier entre 1 et ${MAX_GENERATE_COUNT}.`;
+    return t("admin.generateCountError", { max: MAX_GENERATE_COUNT });
   }
   return null;
 }
@@ -106,10 +112,14 @@ function generateQuestionSet(
   pool: QuestionPool,
   questionCount: number,
   taken: Set<string>,
+  t: ServerT,
 ): string[] {
   if (pool.questions.length < questionCount) {
     throw new Error(
-      `Pas assez de questions publiées (${pool.questions.length}) pour générer un examen de ${questionCount} questions.`,
+      t("error.notEnoughQuestions", {
+        available: pool.questions.length,
+        requested: questionCount,
+      }),
     );
   }
 
@@ -124,7 +134,10 @@ function generateQuestionSet(
     });
     if (exam.length < questionCount) {
       throw new Error(
-        `Impossible de générer ${questionCount} questions (seulement ${exam.length} disponibles).`,
+        t("error.cannotGenerateQuestions", {
+          requested: questionCount,
+          available: exam.length,
+        }),
       );
     }
     const ids = exam.map((question) => question.id);
@@ -141,10 +154,9 @@ function generateQuestionSet(
 }
 
 export async function generateMockTests(examTypeId: string, count: number) {
+  const t = await getRequestT();
   if (!Number.isInteger(count) || count < 1 || count > MAX_GENERATE_COUNT) {
-    throw new Error(
-      `Le nombre d'examens à générer doit être un entier entre 1 et ${MAX_GENERATE_COUNT}.`,
-    );
+    throw new Error(t("admin.generateCountError", { max: MAX_GENERATE_COUNT }));
   }
 
   const examType = await prisma.examType.findUnique({
@@ -163,7 +175,7 @@ export async function generateMockTests(examTypeId: string, count: number) {
     },
   });
   if (!examType?.config) {
-    throw new Error("Configurez d'abord l'examen blanc de ce type.");
+    throw new Error(t("error.configFirst"));
   }
 
   const config = examType.config;
@@ -180,7 +192,7 @@ export async function generateMockTests(examTypeId: string, count: number) {
     async (tx) => {
       const createdIds: string[] = [];
       for (let index = 0; index < count; index++) {
-        const questionIds = generateQuestionSet(pool, config.questionCount, taken);
+        const questionIds = generateQuestionSet(pool, config.questionCount, taken, t);
         const created = await tx.mockTest.create({
           data: {
             examConfigId: config.id,
@@ -206,11 +218,12 @@ export async function generateMockTests(examTypeId: string, count: number) {
 }
 
 export async function regenerateMockTest(id: string) {
+  const t = await getRequestT();
   const mockTest = await prisma.mockTest.findUnique({
     where: { id },
     include: { examConfig: true },
   });
-  if (!mockTest) throw new Error("Examen blanc introuvable.");
+  if (!mockTest) throw new Error(t("error.mockTestNotFound"));
 
   const siblings = await prisma.mockTest.findMany({
     where: { examConfigId: mockTest.examConfigId, id: { not: id } },
@@ -222,7 +235,7 @@ export async function regenerateMockTest(id: string) {
       setSignature(sibling.questions.map((question) => question.questionId)),
     ),
   );
-  const questionIds = generateQuestionSet(pool, mockTest.examConfig.questionCount, taken);
+  const questionIds = generateQuestionSet(pool, mockTest.examConfig.questionCount, taken, t);
 
   await prisma.$transaction(async (tx) => {
     await tx.mockTestQuestion.deleteMany({ where: { mockTestId: id } });
@@ -239,21 +252,23 @@ export async function regenerateMockTest(id: string) {
 }
 
 export async function setMockTestActive(id: string, isActive: boolean) {
+  const t = await getRequestT();
   const existing = await prisma.mockTest.findUnique({
     where: { id },
     select: { id: true },
   });
-  if (!existing) throw new Error("Examen blanc introuvable.");
+  if (!existing) throw new Error(t("error.mockTestNotFound"));
 
   return prisma.mockTest.update({ where: { id }, data: { isActive } });
 }
 
 export async function deleteMockTest(id: string) {
+  const t = await getRequestT();
   const mockTest = await prisma.mockTest.findUnique({
     where: { id },
     select: { id: true, examConfigId: true },
   });
-  if (!mockTest) throw new Error("Examen blanc introuvable.");
+  if (!mockTest) throw new Error(t("error.mockTestNotFound"));
 
   await prisma.$transaction(async (tx) => {
     await tx.mockTest.delete({ where: { id } });
@@ -269,11 +284,12 @@ export async function deleteMockTest(id: string) {
 }
 
 export async function reorderMockTest(id: string, direction: "up" | "down") {
+  const t = await getRequestT();
   const mockTest = await prisma.mockTest.findUnique({
     where: { id },
     select: { id: true, examConfigId: true },
   });
-  if (!mockTest) throw new Error("Examen blanc introuvable.");
+  if (!mockTest) throw new Error(t("error.mockTestNotFound"));
 
   const siblings = await prisma.mockTest.findMany({
     where: { examConfigId: mockTest.examConfigId },
@@ -281,7 +297,7 @@ export async function reorderMockTest(id: string, direction: "up" | "down") {
     select: { id: true },
   });
   const index = siblings.findIndex((item) => item.id === id);
-  if (index === -1) throw new Error("Examen blanc introuvable.");
+  if (index === -1) throw new Error(t("error.mockTestNotFound"));
 
   const target = direction === "up" ? index - 1 : index + 1;
   if (target < 0 || target >= siblings.length) return false;

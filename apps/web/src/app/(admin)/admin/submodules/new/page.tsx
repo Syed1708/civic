@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
 import { pickLabel } from "@/lib/labels";
 import { SubmoduleForm } from "@/components/admin/submodule-form";
 import { emptySubmoduleValues } from "@/lib/admin-content-shared";
 
-export const metadata = { title: "Nouveau sous-module" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("admin.newSubmodule") };
+}
 
 export default async function NewSubmodulePage({
   searchParams,
@@ -13,6 +18,7 @@ export default async function NewSubmodulePage({
   searchParams: Promise<{ module?: string }>;
 }) {
   const lang = await getLang();
+  const t = getT(lang);
   const { module: moduleId } = await searchParams;
 
   const modules = await prisma.module.findMany({
@@ -24,12 +30,14 @@ export default async function NewSubmodulePage({
     return (
       <div className="animate-in space-y-5">
         <header>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">Nouveau sous-module</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+            {t("admin.newSubmodule")}
+          </h1>
         </header>
         <p className="card p-8 text-center text-sm text-muted">
-          Créez d&apos;abord un module avant d&apos;ajouter des sous-modules.{" "}
+          {t("admin.createModuleBeforeSubmodules")}{" "}
           <Link href="/admin/modules/new" className="font-bold text-brand-700 hover:underline">
-            Nouveau module
+            {t("admin.newModule")}
           </Link>
         </p>
       </div>
@@ -41,10 +49,11 @@ export default async function NewSubmodulePage({
   return (
     <div className="animate-in space-y-5">
       <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">Nouveau sous-module</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+          {t("admin.newSubmodule")}
+        </h1>
         <p className="mt-1 text-sm text-muted">
-          Rattaché à {pickLabel(lang, selected)}. Ajoutez le libellé en français puis ses
-          traductions.
+          {t("admin.attachedTo")} {pickLabel(lang, selected)}. {t("admin.newModuleHint")}
         </p>
       </header>
 

@@ -11,28 +11,29 @@ import {
 } from "lucide-react";
 import { prisma } from "@civic/db";
 import { requireAdmin } from "@/lib/session";
+import { getLang } from "@/lib/lang";
+import { getT } from "@/lib/i18n";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/page-header";
 import { UserRoleSelect } from "@/components/admin/user-role-select";
 import { cn } from "@/lib/utils";
+import type { TranslationKey } from "@civic/i18n";
 
-export const metadata = { title: "Utilisateurs" };
+export async function generateMetadata() {
+  const lang = await getLang();
+  const t = getT(lang);
+  return { title: t("admin.nav.users") };
+}
 
 const PAGE_SIZE = 20;
-const ROLE_FILTERS = [
-  { value: "", label: "Tous" },
-  { value: "LEARNER", label: "Apprenants" },
-  { value: "EDITOR", label: "Éditeurs" },
-  { value: "ADMIN", label: "Administrateurs" },
-] as const;
+const ROLE_FILTERS: { value: string; labelKey: TranslationKey }[] = [
+  { value: "", labelKey: "common.all" },
+  { value: "LEARNER", labelKey: "role.learners" },
+  { value: "EDITOR", labelKey: "role.editors" },
+  { value: "ADMIN", labelKey: "role.admins" },
+];
 const VALID_ROLES = new Set(["LEARNER", "EDITOR", "ADMIN"]);
-
-const dateFormatter = new Intl.DateTimeFormat("fr-FR", {
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-});
 
 function initials(name: string | null, email: string) {
   const source = (name || email).trim();
@@ -49,6 +50,24 @@ export default async function AdminUsersPage({
   const session = await requireAdmin();
   const actorRole = (session.user as { role?: string }).role;
   if (actorRole !== "ADMIN") redirect("/admin");
+
+  const lang = await getLang();
+  const t = getT(lang);
+  const dateLocale =
+    lang === "fr"
+      ? "fr-FR"
+      : lang === "ar"
+        ? "ar"
+        : lang === "bn"
+          ? "bn-BD"
+          : lang === "ps"
+            ? "ps-AF"
+            : "en-GB";
+  const dateFormatter = new Intl.DateTimeFormat(dateLocale, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 
   const params = await searchParams;
   const q = params.q?.trim() ?? "";
@@ -107,18 +126,18 @@ export default async function AdminUsersPage({
   };
 
   const stats = [
-    { label: "Utilisateurs", value: totalUsers, icon: Users, tone: "bg-stone-100 text-ink-soft" },
-    { label: "Apprenants", value: counts.LEARNER, icon: GraduationCap, tone: "bg-brand-50 text-brand-700" },
-    { label: "Éditeurs", value: counts.EDITOR, icon: PenLine, tone: "bg-stone-100 text-ink-soft" },
-    { label: "Administrateurs", value: counts.ADMIN, icon: ShieldCheck, tone: "bg-ok-50 text-ok-700" },
+    { label: t("admin.nav.users"), value: totalUsers, icon: Users, tone: "bg-stone-100 text-ink-soft" },
+    { label: t("role.learners"), value: counts.LEARNER, icon: GraduationCap, tone: "bg-brand-50 text-brand-700" },
+    { label: t("role.editors"), value: counts.EDITOR, icon: PenLine, tone: "bg-stone-100 text-ink-soft" },
+    { label: t("role.admins"), value: counts.ADMIN, icon: ShieldCheck, tone: "bg-ok-50 text-ok-700" },
   ];
 
   return (
     <div className="animate-in space-y-5">
       <PageHeader
         icon={<Users className="size-5" />}
-        title="Utilisateurs"
-        subtitle="Gérez les rôles des comptes : apprenant, éditeur ou administrateur."
+        title={t("admin.nav.users")}
+        subtitle={t("admin.usersSubtitle")}
       />
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -159,7 +178,7 @@ export default async function AdminUsersPage({
                       : "border border-line bg-white text-muted hover:border-brand-300 hover:text-ink",
                   )}
                 >
-                  {filter.label}
+                  {t(filter.labelKey)}
                   <span
                     className={cn(
                       "rounded-full px-1.5 text-[10px] font-bold",
@@ -180,7 +199,7 @@ export default async function AdminUsersPage({
               <Input
                 name="q"
                 defaultValue={q}
-                placeholder="Nom ou email…"
+                placeholder={t("admin.searchUsersPlaceholder")}
                 className="h-9 w-52 pl-9 text-xs"
               />
             </div>
@@ -188,14 +207,14 @@ export default async function AdminUsersPage({
               type="submit"
               className="inline-flex h-9 items-center rounded-lg bg-brand-700 px-3.5 text-xs font-bold text-white hover:bg-brand-800"
             >
-              Rechercher
+              {t("common.search")}
             </button>
             {q || roleFilter ? (
               <Link
                 href="/admin/users"
                 className="text-xs font-bold text-muted hover:text-ink"
               >
-                Réinitialiser
+                {t("common.reset")}
               </Link>
             ) : null}
           </form>
@@ -203,7 +222,7 @@ export default async function AdminUsersPage({
 
         {users.length === 0 ? (
           <p className="px-5 py-10 text-center text-sm text-muted">
-            Aucun utilisateur ne correspond à cette recherche.
+            {t("admin.noUsersFound")}
           </p>
         ) : (
           <ul className="divide-y divide-line">
@@ -220,19 +239,23 @@ export default async function AdminUsersPage({
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="truncate text-sm font-bold text-ink">
-                        {user.name || "Sans nom"}
+                        {user.name || t("admin.unnamed")}
                       </p>
                       {isSelf ? (
                         <Badge tone="brand" className="px-2 py-0 text-[10px]">
-                          Vous
+                          {t("admin.you")}
                         </Badge>
                       ) : null}
                     </div>
                     <p className="truncate text-xs text-muted">{user.email}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-semibold text-muted">
-                      <span>Inscrit le {dateFormatter.format(user.createdAt)}</span>
-                      <span>{user._count.attempts} tentative(s)</span>
-                      <span>{user._count.progress} question(s) suivie(s)</span>
+                      <span>
+                        {t("admin.joinedOn", { date: dateFormatter.format(user.createdAt) })}
+                      </span>
+                      <span>{t("admin.attemptsCount", { count: user._count.attempts })}</span>
+                      <span>
+                        {t("admin.trackedQuestionsCount", { count: user._count.progress })}
+                      </span>
                     </div>
                   </div>
                   <UserRoleSelect userId={user.id} role={user.role} isSelf={isSelf} />
@@ -245,7 +268,11 @@ export default async function AdminUsersPage({
         {totalPages > 1 ? (
           <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 text-xs font-semibold text-muted">
             <span>
-              {safePage} / {totalPages} page(s) · {total} résultat(s)
+              {t("admin.usersPageSummary", {
+                page: safePage,
+                pages: totalPages,
+                total,
+              })}
             </span>
             <div className="flex items-center gap-1">
               <Link

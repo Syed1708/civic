@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useLang } from "@/components/language-provider";
 import type { ModuleFormLang, SubmoduleFormValues } from "@/lib/admin-content-shared";
 import { cn } from "@/lib/utils";
+import { localizeApiError } from "@/lib/api-errors";
 
 const FORM_LANGS: ModuleFormLang[] = ["fr", "bn", "en", "ar"];
 
@@ -24,6 +26,7 @@ export function SubmoduleForm({
   initial: SubmoduleFormValues;
   modules: { id: string; code: string; label: string }[];
 }) {
+  const { t } = useLang();
   const router = useRouter();
   const [values, setValues] = useState<SubmoduleFormValues>(initial);
   const [activeLang, setActiveLang] = useState<ModuleFormLang>("fr");
@@ -43,16 +46,16 @@ export function SubmoduleForm({
 
     if (mode === "create") {
       if (!values.moduleId) {
-        setError("Sélectionnez le module parent.");
+        setError(t("admin.selectParentModule"));
         return;
       }
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(values.code.trim())) {
-        setError("Le code doit être en minuscules, chiffres et tirets.");
+        setError(t("admin.codeFormatError"));
         return;
       }
     }
     if (!values.label.fr.trim()) {
-      setError("Le libellé en français est requis.");
+      setError(t("admin.frenchLabelRequired"));
       return;
     }
 
@@ -75,11 +78,11 @@ export function SubmoduleForm({
         },
       );
       const data = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(data.error || "error");
+      if (!response.ok) throw new Error(localizeApiError(data.error, t) || t("common.error"));
       router.push("/admin/submodules");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "error");
+      setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setSaving(false);
     }
@@ -88,10 +91,10 @@ export function SubmoduleForm({
   return (
     <div className="space-y-5">
       <section className="card p-5">
-        <h2 className="text-sm font-bold text-ink">Général</h2>
+        <h2 className="text-sm font-bold text-ink">{t("admin.general")}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <Label htmlFor="submodule-module">Module parent</Label>
+            <Label htmlFor="submodule-module">{t("admin.parentModule")}</Label>
             <Select
               id="submodule-module"
               value={values.moduleId}
@@ -107,7 +110,7 @@ export function SubmoduleForm({
           </div>
 
           <div>
-            <Label htmlFor="submodule-code">Code</Label>
+            <Label htmlFor="submodule-code">{t("admin.code")}</Label>
             <Input
               id="submodule-code"
               value={values.code}
@@ -117,15 +120,13 @@ export function SubmoduleForm({
               className="font-mono"
             />
             <p className="mt-1.5 text-xs text-muted">
-              {mode === "edit"
-                ? "Le code ne peut pas être modifié après création."
-                : "Minuscules, chiffres et tirets. Utilisé dans les URL."}
+              {mode === "edit" ? t("admin.codeLockedHint") : t("admin.codeFormatHint")}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="submodule-order">Ordre</Label>
+              <Label htmlFor="submodule-order">{t("admin.order")}</Label>
               <Input
                 id="submodule-order"
                 type="number"
@@ -135,7 +136,7 @@ export function SubmoduleForm({
               />
             </div>
             <div>
-              <Label htmlFor="submodule-quota">Quota examen</Label>
+              <Label htmlFor="submodule-quota">{t("admin.examQuota")}</Label>
               <Input
                 id="submodule-quota"
                 type="number"
@@ -150,7 +151,7 @@ export function SubmoduleForm({
 
       <section className="card p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-ink">Libellés</h2>
+          <h2 className="text-sm font-bold text-ink">{t("admin.labels")}</h2>
           <div className="flex flex-wrap gap-1">
             {FORM_LANGS.map((lang) => (
               <button
@@ -173,8 +174,8 @@ export function SubmoduleForm({
         <div className="mt-4 space-y-4">
           <div>
             <Label htmlFor="submodule-label">
-              Libellé · {LANG_LABELS[activeLang].native}
-              {activeLang === "fr" ? " (obligatoire)" : ""}
+              {t("admin.labelWithLang", { lang: LANG_LABELS[activeLang].native })}
+              {activeLang === "fr" ? ` ${t("admin.requiredHint")}` : ""}
             </Label>
             <Input
               id="submodule-label"
@@ -184,7 +185,7 @@ export function SubmoduleForm({
             />
           </div>
           <div>
-            <Label htmlFor="submodule-description">Description</Label>
+            <Label htmlFor="submodule-description">{t("admin.description")}</Label>
             <Textarea
               id="submodule-description"
               rows={3}
@@ -192,7 +193,7 @@ export function SubmoduleForm({
               onChange={(e) => update("description", e.target.value)}
             />
             <p className="mt-1.5 text-xs text-muted">
-              Description affichée sur la page publique du module.
+              {t("admin.descriptionHint")}
             </p>
           </div>
         </div>
@@ -203,14 +204,14 @@ export function SubmoduleForm({
       <div className="flex items-center gap-3">
         <Button onClick={save} disabled={saving}>
           {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-          {saving ? "Enregistrement…" : "Enregistrer"}
+          {saving ? t("common.saving") : t("common.save")}
         </Button>
         <Button
           variant="outline"
           onClick={() => router.push("/admin/submodules")}
           disabled={saving}
         >
-          Annuler
+          {t("common.cancel")}
         </Button>
       </div>
     </div>

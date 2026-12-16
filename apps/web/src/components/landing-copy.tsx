@@ -1,44 +1,48 @@
 import type { Lang } from "@civic/core";
+import type { TranslationKey } from "@civic/i18n";
+import { getT } from "@/lib/i18n";
 
 const THEMES: {
   quota: number;
-  label: Record<Lang, string>;
+  labelKey: TranslationKey;
   color: string;
 }[] = [
-  { quota: 11, color: "var(--color-brand-600)", label: { fr: "Principes et valeurs", bn: "নীতি ও মূল্যবোধ", en: "Principles and values", ar: "المبادئ والقيم", ps: "اصول او ارزښتونه" } },
-  { quota: 11, color: "var(--color-ok-600)", label: { fr: "Droits et devoirs", bn: "অধিকার ও কর্তব্য", en: "Rights and duties", ar: "الحقوق والواجبات", ps: "حقونه او واجبات" } },
-  { quota: 8, color: "#7c3aed", label: { fr: "Histoire et culture", bn: "ইতিহাস ও সংস্কৃতি", en: "History and culture", ar: "التاريخ والثقافة", ps: "تاریخ او کلتور" } },
-  { quota: 6, color: "#1d4ed8", label: { fr: "Institutions", bn: "প্রতিষ্ঠান", en: "Institutions", ar: "المؤسسات", ps: "مؤسسې" } },
-  { quota: 4, color: "#db2777", label: { fr: "Vie en France", bn: "ফ্রান্সে জীবন", en: "Life in France", ar: "الحياة في فرنسا", ps: "په فرانسه کې ژوند" } },
+  { quota: 11, color: "var(--color-brand-600)", labelKey: "landing.themePrinciples" },
+  { quota: 11, color: "var(--color-ok-600)", labelKey: "landing.themeRights" },
+  { quota: 8, color: "#7c3aed", labelKey: "landing.themeHistory" },
+  { quota: 6, color: "#1d4ed8", labelKey: "landing.themeInstitutions" },
+  { quota: 4, color: "#db2777", labelKey: "landing.themeLife" },
 ];
 
 export function LandingCopy({ lang }: { lang: Lang }) {
+  const t = getT(lang);
+
   return (
     <div className="mt-6 card p-5">
       <p className="text-xs font-bold uppercase tracking-wider text-muted">
-        {lang === "bn" ? "৪০টি প্রশ্নের বণ্টন" : lang === "ar" ? "توزيع 40 سؤالًا" : lang === "en" ? "The 40-question split" : "Répartition des 40 questions"}
+        {t("landing.splitTitle")}
       </p>
 
       <div className="mt-3.5 flex h-3 overflow-hidden rounded-full">
         {THEMES.map((theme) => (
           <div
-            key={theme.label[lang]}
+            key={theme.labelKey}
             style={{ width: `${(theme.quota / 40) * 100}%`, background: theme.color }}
-            title={`${theme.label[lang]} — ${theme.quota}`}
+            title={`${t(theme.labelKey)} — ${theme.quota}`}
           />
         ))}
       </div>
 
       <ul className="mt-4 grid gap-2">
         {THEMES.map((theme) => (
-          <li key={theme.label[lang]} className="flex items-center justify-between gap-3 text-sm">
+          <li key={theme.labelKey} className="flex items-center justify-between gap-3 text-sm">
             <span className="flex min-w-0 items-center gap-2">
               <span
                 className="size-2.5 shrink-0 rounded-full"
                 style={{ background: theme.color }}
                 aria-hidden
               />
-              <span className="truncate text-ink-soft">{theme.label[lang]}</span>
+              <span className="truncate text-ink-soft">{t(theme.labelKey)}</span>
             </span>
             <span className="font-bold text-ink">{theme.quota}</span>
           </li>

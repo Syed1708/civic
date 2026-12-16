@@ -25,7 +25,7 @@ export async function PATCH(
     return NextResponse.json({ error: "invalid body" }, { status: 400 });
   }
 
-  const problem = validateMockTest(payload);
+  const problem = await validateMockTest(payload);
   if (problem) {
     return NextResponse.json({ error: problem }, { status: 422 });
   }
