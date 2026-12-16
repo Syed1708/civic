@@ -81,6 +81,7 @@ export async function POST(request: Request) {
 
   // Update per-question progress for the SRS queue.
   for (const answer of result.answers) {
+    if (answer.optionIds.length === 0) continue;
     const question = examQuestions.find((q) => q.id === answer.questionId);
     if (!question) continue;
 

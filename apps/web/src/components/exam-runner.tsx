@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronRight, Clock, Flag, FastForward, X } from "lucide-react";
-import type { ExamQuestion, Lang, LanguageSettings } from "@civic/core";
+import type { ExamQuestion } from "@civic/core";
 import {
   createSession,
   currentQuestionId,
@@ -23,14 +23,10 @@ import { cn, formatClock } from "@/lib/utils";
 
 export function ExamRunner({
   questions,
-  lang,
-  settings,
   mockTestId,
   durationSec,
 }: {
   questions: ExamQuestion[];
-  lang: Lang;
-  settings: LanguageSettings;
   mockTestId: string;
   durationSec: number;
 }) {
@@ -189,14 +185,8 @@ export function ExamRunner({
                 </span>
               ) : null}
             </div>
-            <Bilingual
-              text={question.text}
-              lang={settings.questionLanguage}
-              showFrench={settings.showFrench}
-              showTranslation={settings.showTranslation}
-              size="lg"
-            />
-            <QuestionMedia media={question.media} lang={settings.questionLanguage} />
+            <Bilingual text={question.text} lang="fr" showFrench showTranslation={false} size="lg" />
+            <QuestionMedia media={question.media} lang="fr" />
           </div>
 
           <ul className="grid gap-2.5 p-4">
@@ -224,9 +214,9 @@ export function ExamRunner({
                     </span>
                     <Bilingual
                       text={option.text}
-                      lang={settings.questionLanguage}
-                      showFrench={settings.showFrench}
-                      showTranslation={settings.showTranslation}
+                      lang="fr"
+                      showFrench
+                      showTranslation={false}
                       size="sm"
                     />
                   </button>

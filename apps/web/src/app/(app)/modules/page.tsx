@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { getModulesWithCounts } from "@/lib/content";
-import { getProgressOverview } from "@/lib/progress";
+import { getProgressOverview, getUserLearningProgress } from "@/lib/progress";
 import { ModuleIcon } from "@/components/module-icon";
+import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 
 export const metadata = { title: "Modules" };
@@ -15,9 +16,10 @@ export default async function ModulesPage() {
   const lang = await getLang();
   const t = getT(lang);
 
-  const [modules, overview] = await Promise.all([
+  const [modules, overview, learning] = await Promise.all([
     getModulesWithCounts(lang),
     getProgressOverview(session.user.id, lang),
+    getUserLearningProgress(session.user.id),
   ]);
 
   const accuracyByCode = new Map(overview.moduleStats.map((s) => [s.code, s]));
@@ -32,34 +34,74 @@ export default async function ModulesPage() {
       <ul className="grid gap-4 stagger sm:grid-cols-2">
         {modules.map((mod) => {
           const stat = accuracyByCode.get(mod.code);
+          const completion = learning.byModule[mod.code] ?? {
+            total: mod.questionCount,
+            seen: 0,
+            mastered: 0,
+            percent: 0,
+            completedSubmodules: 0,
+            totalSubmodules: mod.submodules.length,
+            completed: false,
+          };
+          const accuracy = stat?.accuracy ?? 0;
+
           return (
             <li key={mod.code}>
-              <Link href={`/modules/${mod.code}`} className="card lift block p-5">
+              <Link
+                href={`/modules/${mod.code}`}
+                className="card lift group flex h-full flex-col p-5"
+              >
                 <div className="flex items-start gap-3.5">
                   <ModuleIcon icon={mod.icon} color={mod.color} />
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-[15px] font-bold leading-snug text-ink">{mod.label}</h2>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-[15px] font-bold leading-snug text-ink">{mod.label}</h2>
+                      {completion.completed ? (
+                        <Badge tone="ok" className="gap-1 px-2 py-0 text-[10px]">
+                          <Check className="size-3" />
+                          {t("train.completed")}
+                        </Badge>
+                      ) : completion.seen > 0 ? (
+                        <Badge tone="brand" className="px-2 py-0 text-[10px]">
+                          {t("train.inProgress")}
+                        </Badge>
+                      ) : null}
+                    </div>
                     <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted">
                       {mod.description}
                     </p>
                   </div>
-                  <ArrowRight className="mt-1 size-4 shrink-0 text-stone-300" />
+                  <ArrowRight className="mt-1 size-4 shrink-0 text-stone-300 transition-all group-hover:translate-x-0.5 group-hover:text-brand-600" />
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-3 text-xs font-semibold">
-                  <span className="text-muted">
-                    {mod.questionCount} {t("common.questions")} · {mod.submodules.length}{" "}
-                    {t("train.chooseSubmodule").toLowerCase()}
-                  </span>
-                  <span className="text-ink">{stat?.accuracy ?? 0}%</span>
+                <div className="mt-5 space-y-2">
+                  <div className="flex items-center justify-between gap-3 text-xs font-semibold">
+                    <span className="text-muted">
+                      {t("train.submodulesCompleted", {
+                        done: completion.completedSubmodules,
+                        total: completion.totalSubmodules,
+                      })}
+                    </span>
+                    <span className={completion.completed ? "text-ok-700" : "text-ink"}>
+                      {completion.percent}%
+                    </span>
+                  </div>
+                  <Progress
+                    value={completion.percent}
+                    tone={completion.completed ? "ok" : "brand"}
+                  />
+                  <div className="flex items-center justify-between gap-3 text-[11px] font-semibold text-muted">
+                    <span>
+                      {t("train.questionsMastered", {
+                        done: completion.mastered,
+                        total: completion.total,
+                      })}
+                    </span>
+                    <span>
+                      {t("progress.accuracy")} {accuracy}%
+                    </span>
+                  </div>
                 </div>
-                <Progress
-                  value={stat?.accuracy ?? 0}
-                  className="mt-1.5"
-                  tone={
-                    (stat?.accuracy ?? 0) >= 80 ? "ok" : (stat?.accuracy ?? 0) >= 50 ? "brand" : "bad"
-                  }
-                />
               </Link>
             </li>
           );

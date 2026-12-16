@@ -3,12 +3,17 @@ import { ArrowRight, ClipboardCheck, Flame, Target, Repeat2 } from "lucide-react
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
-import { getProgressOverview, getStreak, getDailyCount } from "@/lib/progress";
+import {
+  getProgressOverview,
+  getUserLearningProgress,
+  getStreak,
+  getDailyCount,
+} from "@/lib/progress";
 import { getSettings } from "@/lib/settings";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { ModuleIcon } from "@/components/module-icon";
-import { formatRelative } from "@/lib/utils";
+import { cn, formatRelative } from "@/lib/utils";
 
 export const metadata = { title: "Tableau de bord" };
 
@@ -18,11 +23,12 @@ export default async function DashboardPage() {
   const t = getT(lang);
   const userId = session.user.id;
 
-  const [overview, streak, dailyCount, settings] = await Promise.all([
+  const [overview, streak, dailyCount, settings, learning] = await Promise.all([
     getProgressOverview(userId, lang),
     getStreak(userId),
     getDailyCount(userId),
     getSettings(userId, lang),
+    getUserLearningProgress(userId),
   ]);
 
   const goalPct = Math.min(100, Math.round((dailyCount / Math.max(1, settings.dailyGoal)) * 100));
@@ -87,29 +93,53 @@ export default async function DashboardPage() {
             </Link>
           </div>
           <ul className="divide-y divide-line">
-            {overview.moduleStats.map((stat) => (
-              <li key={stat.code}>
-                <Link
-                  href={`/modules/${stat.code}`}
-                  className="flex items-center gap-3.5 px-5 py-3 transition-colors hover:bg-brand-50/40"
-                >
-                  <ModuleIcon icon={stat.icon} color={stat.color} />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline justify-between gap-3">
-                      <span className="truncate text-sm font-semibold text-ink">{stat.label}</span>
-                      <span className="shrink-0 text-xs font-bold text-muted">
-                        {stat.accuracy}%
+            {overview.moduleStats.map((stat) => {
+              const completion = learning.byModule[stat.code] ?? {
+                total: stat.totalQuestions,
+                seen: 0,
+                mastered: 0,
+                percent: 0,
+                completedSubmodules: 0,
+                totalSubmodules: 0,
+                completed: false,
+              };
+
+              return (
+                <li key={stat.code}>
+                  <Link
+                    href={`/modules/${stat.code}`}
+                    className="flex items-center gap-3.5 px-5 py-3 transition-colors hover:bg-brand-50/40"
+                  >
+                    <ModuleIcon icon={stat.icon} color={stat.color} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="truncate text-sm font-semibold text-ink">{stat.label}</span>
+                        <span
+                          className={cn(
+                            "shrink-0 text-xs font-bold",
+                            completion.completed ? "text-ok-700" : "text-muted",
+                          )}
+                        >
+                          {completion.percent}%
+                        </span>
+                      </span>
+                      <Progress
+                        value={completion.percent}
+                        className="mt-1.5"
+                        tone={completion.completed ? "ok" : "brand"}
+                      />
+                      <span className="mt-1 block text-[11px] font-semibold text-muted">
+                        {t("train.questionsMastered", {
+                          done: completion.mastered,
+                          total: completion.total,
+                        })}{" "}
+                        · {t("progress.accuracy")} {stat.accuracy}%
                       </span>
                     </span>
-                    <Progress
-                      value={stat.accuracy}
-                      className="mt-1.5"
-                      tone={stat.accuracy >= 80 ? "ok" : stat.accuracy >= 50 ? "brand" : "bad"}
-                    />
-                  </span>
-                </Link>
-              </li>
-            ))}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
 

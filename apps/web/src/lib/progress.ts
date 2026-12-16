@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@civic/db";
 import type { Lang } from "@civic/core";
 import { pickLabel } from "@/lib/labels";
+import { percent } from "@/lib/utils";
 
 export interface ModuleStat {
   code: string;
@@ -12,6 +13,30 @@ export interface ModuleStat {
   correct: number;
   totalQuestions: number;
   accuracy: number;
+}
+
+export interface SubmoduleProgressStat {
+  total: number;
+  seen: number;
+  mastered: number;
+  percent: number;
+  completed: boolean;
+  accuracy: number;
+}
+
+export interface ModuleProgressStat {
+  total: number;
+  seen: number;
+  mastered: number;
+  percent: number;
+  completedSubmodules: number;
+  totalSubmodules: number;
+  completed: boolean;
+}
+
+export interface UserLearningProgress {
+  byModule: Record<string, ModuleProgressStat>;
+  bySubmodule: Record<string, SubmoduleProgressStat>;
 }
 
 export async function getProgressOverview(userId: string, lang: Lang) {
@@ -86,6 +111,102 @@ export async function getProgressOverview(userId: string, lang: Lang) {
       examType: pickLabel(lang, attempt.examType),
     })),
   };
+}
+
+/**
+ * Completion progress per submodule and module, based on published questions
+ * answered correctly at least once (Progress.correctCount > 0). Seen counts
+ * are kept separately to distinguish "in progress" from "not started".
+ */
+export async function getUserLearningProgress(userId: string): Promise<UserLearningProgress> {
+  const [modules, questions, progressRows] = await Promise.all([
+    prisma.module.findMany({
+      select: {
+        code: true,
+        submodules: { select: { id: true, code: true } },
+      },
+    }),
+    prisma.question.findMany({
+      where: { status: "PUBLISHED" },
+      select: { id: true, submodules: { select: { submoduleId: true } } },
+    }),
+    prisma.progress.findMany({
+      where: { userId, seenCount: { gt: 0 } },
+      select: { questionId: true, seenCount: true, correctCount: true },
+    }),
+  ]);
+
+  const progressByQuestion = new Map(progressRows.map((row) => [row.questionId, row]));
+  const totals = new Map<
+    string,
+    { total: number; seen: number; mastered: number; attempts: number; correct: number }
+  >();
+
+  for (const mod of modules) {
+    for (const sub of mod.submodules) {
+      totals.set(sub.id, { total: 0, seen: 0, mastered: 0, attempts: 0, correct: 0 });
+    }
+  }
+
+  for (const question of questions) {
+    const progress = progressByQuestion.get(question.id);
+    for (const link of question.submodules) {
+      const acc = totals.get(link.submoduleId);
+      if (!acc) continue;
+      acc.total += 1;
+      if (progress) {
+        acc.seen += 1;
+        if (progress.correctCount > 0) acc.mastered += 1;
+        acc.attempts += progress.seenCount;
+        acc.correct += progress.correctCount;
+      }
+    }
+  }
+
+  const bySubmodule: Record<string, SubmoduleProgressStat> = {};
+  const byModule: Record<string, ModuleProgressStat> = {};
+
+  for (const mod of modules) {
+    let total = 0;
+    let seen = 0;
+    let mastered = 0;
+    let completedSubmodules = 0;
+
+    for (const sub of mod.submodules) {
+      const acc = totals.get(sub.id) ?? {
+        total: 0,
+        seen: 0,
+        mastered: 0,
+        attempts: 0,
+        correct: 0,
+      };
+      const stat: SubmoduleProgressStat = {
+        total: acc.total,
+        seen: acc.seen,
+        mastered: acc.mastered,
+        percent: percent(acc.mastered, acc.total),
+        completed: acc.total > 0 && acc.mastered >= acc.total,
+        accuracy: percent(acc.correct, acc.attempts),
+      };
+      bySubmodule[sub.code] = stat;
+      total += acc.total;
+      seen += acc.seen;
+      mastered += acc.mastered;
+      if (stat.completed) completedSubmodules += 1;
+    }
+
+    byModule[mod.code] = {
+      total,
+      seen,
+      mastered,
+      percent: percent(mastered, total),
+      completedSubmodules,
+      totalSubmodules: mod.submodules.length,
+      completed: total > 0 && mastered >= total,
+    };
+  }
+
+  return { byModule, bySubmodule };
 }
 
 /** Consecutive days with at least one activity. */

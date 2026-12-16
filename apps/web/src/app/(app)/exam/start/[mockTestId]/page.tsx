@@ -3,7 +3,6 @@ import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { pickLabel } from "@/lib/labels";
-import { getSettings } from "@/lib/settings";
 import { getActiveMockTest } from "@/lib/exam-configs";
 import { getMockTestQuestions } from "@/lib/content";
 import { passMarkFor } from "@/lib/admin-mock-tests-shared";
@@ -16,7 +15,7 @@ export default async function ExamStartPage({
 }: {
   params: Promise<{ mockTestId: string }>;
 }) {
-  const session = await requireAuth();
+  await requireAuth();
   const { mockTestId } = await params;
   const lang = await getLang();
   const t = getT(lang);
@@ -24,10 +23,7 @@ export default async function ExamStartPage({
   const mockTest = await getActiveMockTest(mockTestId);
   if (!mockTest) notFound();
 
-  const [questions, settings] = await Promise.all([
-    getMockTestQuestions(mockTest.id),
-    getSettings(session.user.id, lang),
-  ]);
+  const questions = await getMockTestQuestions(mockTest.id);
   if (questions.length === 0) notFound();
 
   const { examConfig } = mockTest;
@@ -57,13 +53,6 @@ export default async function ExamStartPage({
 
       <ExamRunner
         questions={questions}
-        lang={lang}
-        settings={{
-          uiLanguage: settings.uiLanguage,
-          questionLanguage: settings.questionLanguage,
-          showFrench: settings.showFrench,
-          showTranslation: settings.showTranslation,
-        }}
         mockTestId={mockTest.id}
         durationSec={examConfig.durationSec}
       />

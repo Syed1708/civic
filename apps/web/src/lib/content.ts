@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@civic/db";
 import type { Lang } from "@civic/core";
-import type { ExamQuestion } from "@civic/core";
+import type { ExamOption, ExamQuestion } from "@civic/core";
 import { sanitizeRichHtml } from "@/lib/sanitize";
 
 function pick(lang: Lang, row: Record<string, string | null>) {
@@ -140,7 +140,16 @@ export async function getPublishedTheory(submoduleCode: string) {
   };
 }
 
-function toExamQuestion(row: {
+function randomizeOptions(options: ExamOption[]): ExamOption[] {
+  const shuffled = [...options];
+  for (let index = shuffled.length - 1; index > 0; index--) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled.map((option, index) => ({ ...option, ord: index + 1 }));
+}
+
+export function toExamQuestion(row: {
   id: string;
   kind: "KNOWLEDGE" | "SITUATION";
   type: "SINGLE_CHOICE" | "MULTIPLE_CHOICE";
@@ -208,20 +217,23 @@ function toExamQuestion(row: {
       ar: row.explanationAr,
       ps: row.explanationPs,
     },
-    options: row.options
-      .sort((a, b) => a.ord - b.ord)
-      .map((opt) => ({
-        id: opt.id,
-        ord: opt.ord,
-        isCorrect: opt.isCorrect,
-        text: {
-          fr: opt.textFr,
-          bn: opt.textBn,
-          en: opt.textEn,
-          ar: opt.textAr,
-          ps: opt.textPs,
-        },
-      })),
+    options: randomizeOptions(
+      row.options
+        .slice()
+        .sort((a, b) => a.ord - b.ord)
+        .map((opt) => ({
+          id: opt.id,
+          ord: opt.ord,
+          isCorrect: opt.isCorrect,
+          text: {
+            fr: opt.textFr,
+            bn: opt.textBn,
+            en: opt.textEn,
+            ar: opt.textAr,
+            ps: opt.textPs,
+          },
+        })),
+    ),
     media: row.media
       .slice()
       .sort((a, b) => a.position - b.position)

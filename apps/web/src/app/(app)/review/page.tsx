@@ -6,6 +6,7 @@ import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";
 import { PracticeRunner } from "@/components/practice-runner";
+import { toExamQuestion } from "@/lib/content";
 import type { ExamQuestion } from "@civic/core";
 
 export const metadata = { title: "Révision" };
@@ -32,58 +33,7 @@ export default async function ReviewPage() {
 
   const questions: ExamQuestion[] = due
     .filter((row) => row.question.status === "PUBLISHED")
-    .map(({ question: row }) => {
-      const sub = row.submodules[0]?.submodule;
-      return {
-        id: row.id,
-        kind: row.kind,
-        type: row.type,
-        moduleCode: sub?.module.code ?? "",
-        submoduleCode: sub?.code ?? "",
-        text: { fr: row.textFr, bn: row.textBn, en: row.textEn, ar: row.textAr, ps: row.textPs },
-        explanation: {
-          fr: row.explanationFr ?? "",
-          bn: row.explanationBn,
-          en: row.explanationEn,
-          ar: row.explanationAr,
-          ps: row.explanationPs,
-        },
-        options: row.options
-          .sort((a, b) => a.ord - b.ord)
-          .map((option) => ({
-            id: option.id,
-            ord: option.ord,
-            isCorrect: option.isCorrect,
-            text: {
-              fr: option.textFr,
-              bn: option.textBn,
-              en: option.textEn,
-              ar: option.textAr,
-              ps: option.textPs,
-            },
-          })),
-        media: row.media.map((asset) => ({
-          id: asset.id,
-          kind: asset.kind,
-          url: asset.url,
-          mimeType: asset.mimeType,
-          alt: {
-            fr: asset.altFr ?? "",
-            bn: asset.altBn,
-            en: asset.altEn,
-            ar: asset.altAr,
-            ps: asset.altPs,
-          },
-          text: {
-            fr: asset.textFr ?? "",
-            bn: asset.textBn,
-            en: asset.textEn,
-            ar: asset.textAr,
-            ps: asset.textPs,
-          },
-        })),
-      };
-    });
+    .map(({ question: row }) => toExamQuestion(row));
 
   if (questions.length === 0) {
     return (

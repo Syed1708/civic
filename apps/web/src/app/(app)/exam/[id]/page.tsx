@@ -57,6 +57,9 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
   const total = attempt.total;
   const passRatio = readPassRatio(attempt.config);
   const mockTestNumber = readMockTestNumber(attempt.config);
+  const contentSettings = mockTestNumber
+    ? { questionLanguage: "fr" as const, showFrench: true, showTranslation: false }
+    : settings;
   const passed = attempt.passed ?? (total > 0 && score / total >= passRatio);
 
   const byModule: Record<
@@ -237,12 +240,12 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                       ar: question.textAr,
                       ps: question.textPs,
                     }}
-                    lang={settings.questionLanguage}
-                    showFrench={settings.showFrench}
-                    showTranslation={settings.showTranslation}
+                    lang={contentSettings.questionLanguage}
+                    showFrench={contentSettings.showFrench}
+                    showTranslation={contentSettings.showTranslation}
                     size="md"
                   />
-                  <QuestionMedia media={media} lang={settings.questionLanguage} />
+                  <QuestionMedia media={media} lang={contentSettings.questionLanguage} />
                 </div>
               </div>
 
@@ -262,9 +265,9 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                           ar: option.textAr,
                           ps: option.textPs,
                         }}
-                        lang={settings.questionLanguage}
-                        showFrench={settings.showFrench}
-                        showTranslation={settings.showTranslation}
+                        lang={contentSettings.questionLanguage}
+                        showFrench={contentSettings.showFrench}
+                        showTranslation={contentSettings.showTranslation}
                         size="sm"
                       />
                     ))}
@@ -288,9 +291,9 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                               ar: option.textAr,
                               ps: option.textPs,
                             }}
-                            lang={settings.questionLanguage}
-                            showFrench={settings.showFrench}
-                            showTranslation={settings.showTranslation}
+                            lang={contentSettings.questionLanguage}
+                            showFrench={contentSettings.showFrench}
+                            showTranslation={contentSettings.showTranslation}
                             size="sm"
                           />
                         ))}
@@ -314,9 +317,9 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                         ar: question.explanationAr,
                         ps: question.explanationPs,
                       }}
-                      lang={settings.questionLanguage}
-                      showFrench={settings.showFrench}
-                      showTranslation={settings.showTranslation}
+                      lang={contentSettings.questionLanguage}
+                      showFrench={contentSettings.showFrench}
+                      showTranslation={contentSettings.showTranslation}
                       size="sm"
                     />
                   </div>
