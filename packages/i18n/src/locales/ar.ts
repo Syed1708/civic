@@ -7,6 +7,7 @@ export const ar: Dict = {
   "nav.home": "الرئيسية",
   "nav.dashboard": "لوحة التحكم",
   "nav.modules": "الوحدات",
+  "nav.theory": "النظريات",
   "nav.exam": "امتحان تجريبي",
   "nav.progress": "التقدم",
   "nav.settings": "الإعدادات",
@@ -71,6 +72,7 @@ export const ar: Dict = {
 
   "exam.title": "امتحان تجريبي",
   "exam.mockNumber": "امتحان تجريبي #{number}",
+  "exam.testsCount": "{count} امتحان",
   "exam.start": "ابدأ الامتحان",
   "exam.choose": "اختر امتحانًا تجريبيًا",
   "exam.passMark": "النجاح: {pass}/{total} ({percent}٪)",
@@ -119,6 +121,14 @@ export const ar: Dict = {
   "train.empty": "لا توجد أسئلة منشورة لهذه الوحدة بعد.",
   "train.sessionDone": "انتهت الجلسة",
   "train.sessionScore": "{correct} صحيحة من {total}",
+
+  "theory.title": "النظريات",
+  "theory.subtitle": "بطاقات مراجعة حسب الوحدة الفرعية لفهم المفاهيم الأساسية.",
+  "theory.empty": "لم تُنشر أي بطاقات نظرية بعد.",
+  "theory.sheets": "{count} بطاقة",
+  "theory.back": "كل النظريات",
+  "theory.previous": "البطاقة السابقة",
+  "theory.next": "البطاقة التالية",
 
   "progress.title": "التقدم",
   "progress.subtitle": "تحضيرك في لمحة",

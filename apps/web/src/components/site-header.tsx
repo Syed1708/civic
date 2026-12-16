@@ -6,6 +6,7 @@ import { useState } from "react";
 import {
   BookOpen,
   ClipboardCheck,
+  FileText,
   LayoutDashboard,
   LineChart,
   Settings,
@@ -32,6 +33,7 @@ export function SiteHeader({
   const links = [
     { href: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard, auth: true },
     { href: "/modules", label: t("nav.modules"), icon: BookOpen, auth: true },
+    { href: "/theory", label: t("nav.theory"), icon: FileText, auth: true },
     { href: "/exam", label: t("nav.exam"), icon: ClipboardCheck, auth: true },
     { href: "/progress", label: t("nav.progress"), icon: LineChart, auth: true },
     { href: "/settings", label: t("nav.settings"), icon: Settings, auth: true },

@@ -5,6 +5,7 @@ export const fr = {
   "nav.home": "Accueil",
   "nav.dashboard": "Tableau de bord",
   "nav.modules": "Modules",
+  "nav.theory": "Théorie",
   "nav.exam": "Examen blanc",
   "nav.progress": "Progression",
   "nav.settings": "Paramètres",
@@ -69,6 +70,7 @@ export const fr = {
 
   "exam.title": "Examen blanc",
   "exam.mockNumber": "Examen blanc #{number}",
+  "exam.testsCount": "{count} examen(s)",
   "exam.start": "Démarrer l'examen",
   "exam.choose": "Choisissez un examen blanc",
   "exam.passMark": "Réussite : {pass}/{total} ({percent} %)",
@@ -117,6 +119,14 @@ export const fr = {
   "train.empty": "Aucune question publiée pour ce module pour le moment.",
   "train.sessionDone": "Session terminée",
   "train.sessionScore": "{correct} bonnes réponses sur {total}",
+
+  "theory.title": "Théorie",
+  "theory.subtitle": "Fiches de révision par sous-module pour comprendre les notions clés.",
+  "theory.empty": "Aucune fiche de théorie publiée pour le moment.",
+  "theory.sheets": "{count} fiche(s)",
+  "theory.back": "Toutes les théories",
+  "theory.previous": "Fiche précédente",
+  "theory.next": "Fiche suivante",
 
   "progress.title": "Progression",
   "progress.subtitle": "Votre préparation en un coup d'œil",

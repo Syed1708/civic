@@ -7,6 +7,7 @@ export const en: Dict = {
   "nav.home": "Home",
   "nav.dashboard": "Dashboard",
   "nav.modules": "Modules",
+  "nav.theory": "Theory",
   "nav.exam": "Mock exam",
   "nav.progress": "Progress",
   "nav.settings": "Settings",
@@ -71,6 +72,7 @@ export const en: Dict = {
 
   "exam.title": "Mock exam",
   "exam.mockNumber": "Mock exam #{number}",
+  "exam.testsCount": "{count} exam(s)",
   "exam.start": "Start the exam",
   "exam.choose": "Choose a mock exam",
   "exam.passMark": "To pass: {pass}/{total} ({percent}%)",
@@ -119,6 +121,14 @@ export const en: Dict = {
   "train.empty": "No questions published for this module yet.",
   "train.sessionDone": "Session complete",
   "train.sessionScore": "{correct} correct out of {total}",
+
+  "theory.title": "Theory",
+  "theory.subtitle": "Revision sheets by submodule to understand the key concepts.",
+  "theory.empty": "No theory sheets published yet.",
+  "theory.sheets": "{count} sheet(s)",
+  "theory.back": "All theory sheets",
+  "theory.previous": "Previous sheet",
+  "theory.next": "Next sheet",
 
   "progress.title": "Progress",
   "progress.subtitle": "Your preparation at a glance",

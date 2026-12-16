@@ -71,6 +71,28 @@ export async function getActiveMockTestsGrouped() {
   });
 }
 
+export async function getLatestMockTestAttempts(userId: string) {
+  const attempts = await prisma.attempt.findMany({
+    where: { userId, mockTestId: { not: null }, finishedAt: { not: null } },
+    orderBy: { startedAt: "desc" },
+    select: { mockTestId: true, score: true, total: true, passed: true },
+  });
+
+  const latest = new Map<
+    string,
+    { score: number | null; total: number; passed: boolean | null }
+  >();
+  for (const attempt of attempts) {
+    if (!attempt.mockTestId || latest.has(attempt.mockTestId)) continue;
+    latest.set(attempt.mockTestId, {
+      score: attempt.score,
+      total: attempt.total,
+      passed: attempt.passed,
+    });
+  }
+  return latest;
+}
+
 export async function getActiveExamConfig(code: string) {
   if (code !== "CSP" && code !== "CR" && code !== "NAT") return null;
 

@@ -8,6 +8,7 @@ export const ps: Dict = {
     "nav.home": "کور",
     "nav.dashboard": "ډشبورډ",
     "nav.modules": "ماډلونه",
+    "nav.theory": "تیوري",
     "nav.exam": "آزمایي ازموینه",
     "nav.progress": "پرمختګ",
     "nav.settings": "تنظیمات",
@@ -72,6 +73,7 @@ export const ps: Dict = {
 
     "exam.title": "آزمایي ازموینه",
     "exam.mockNumber": "آزمایي ازموینه #{number}",
+    "exam.testsCount": "{count} ازموینې",
     "exam.start": "ازموینه پیل کړئ",
     "exam.choose": "یوه آزمایي ازموینه وټاکه",
     "exam.passMark": "د بریا لپاره: {pass}/{total} ({percent}%)",
@@ -120,6 +122,14 @@ export const ps: Dict = {
     "train.empty": "د دې ماډل لپاره لا پوښتنې نه دي خپرې شوې.",
     "train.sessionDone": "غونډه پای ته ورسېده",
     "train.sessionScore": "له {total} څخه {correct} سمې",
+
+    "theory.title": "تیوري",
+    "theory.subtitle": "د مهمو مفاهیمو د پوهېدو لپاره د فرعي ماډل له مخې د بیاکتنې پاڼې.",
+    "theory.empty": "لا تر اوسه د تیورۍ کومه پاڼه نه ده خپره شوې.",
+    "theory.sheets": "{count} پاڼې",
+    "theory.back": "ټولې تیورۍ",
+    "theory.previous": "مخکینۍ پاڼه",
+    "theory.next": "بلې پاڼې",
 
     "progress.title": "پرمختګ",
     "progress.subtitle": "ستاسو چمتووالی په یوه کتنه",

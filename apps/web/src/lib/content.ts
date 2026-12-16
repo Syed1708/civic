@@ -140,6 +140,75 @@ export async function getPublishedTheory(submoduleCode: string) {
   };
 }
 
+export async function getPublishedTheoryCatalog(lang: Lang) {
+  const modules = await prisma.module.findMany({
+    orderBy: [{ order: "asc" }, { id: "asc" }],
+    include: {
+      submodules: {
+        orderBy: [{ order: "asc" }, { id: "asc" }],
+        include: {
+          theory: {
+            select: {
+              status: true,
+              titleFr: true,
+              titleBn: true,
+              titleEn: true,
+              titleAr: true,
+              titlePs: true,
+              readingMinutes: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const localize = localizeModule(lang);
+
+  return modules.flatMap((mod) => {
+    const entries = mod.submodules.flatMap((sub) => {
+      const theory = sub.theory;
+      if (!theory || theory.status !== "PUBLISHED") return [];
+
+      const submoduleLabel = pick(lang, {
+        fr: sub.labelFr,
+        bn: sub.labelBn,
+        en: sub.labelEn,
+        ar: sub.labelAr,
+        ps: null,
+      });
+      const title = pick(lang, {
+        fr: theory.titleFr,
+        bn: theory.titleBn,
+        en: theory.titleEn,
+        ar: theory.titleAr,
+        ps: theory.titlePs,
+      });
+
+      return [
+        {
+          submoduleCode: sub.code,
+          submoduleLabel,
+          title: title || submoduleLabel,
+          readingMinutes: theory.readingMinutes,
+        },
+      ];
+    });
+
+    if (entries.length === 0) return [];
+    return [
+      {
+        id: mod.id,
+        code: mod.code,
+        icon: mod.icon,
+        color: mod.color,
+        ...localize(mod),
+        entries,
+      },
+    ];
+  });
+}
+
 function randomizeOptions(options: ExamOption[]): ExamOption[] {
   const shuffled = [...options];
   for (let index = shuffled.length - 1; index > 0; index--) {

@@ -7,6 +7,7 @@ export const bn: Dict = {
   "nav.home": "হোম",
   "nav.dashboard": "ড্যাশবোর্ড",
   "nav.modules": "মডিউল",
+  "nav.theory": "তত্ত্ব",
   "nav.exam": "মক পরীক্ষা",
   "nav.progress": "অগ্রগতি",
   "nav.settings": "সেটিংস",
@@ -71,6 +72,7 @@ export const bn: Dict = {
 
   "exam.title": "মক পরীক্ষা",
   "exam.mockNumber": "মক পরীক্ষা #{number}",
+  "exam.testsCount": "{count}টি পরীক্ষা",
   "exam.start": "পরীক্ষা শুরু করুন",
   "exam.choose": "একটি মক পরীক্ষা বেছে নিন",
   "exam.passMark": "উত্তীর্ণ হতে: {pass}/{total} ({percent}%)",
@@ -119,6 +121,14 @@ export const bn: Dict = {
   "train.empty": "এই মডিউলে এখনো কোনো প্রশ্ন প্রকাশিত হয়নি।",
   "train.sessionDone": "সেশন শেষ",
   "train.sessionScore": "{total}টির মধ্যে {correct}টি সঠিক",
+
+  "theory.title": "তত্ত্ব",
+  "theory.subtitle": "মূল ধারণাগুলো বুঝতে উপ-মডিউলভিত্তিক রিভিশন শিট।",
+  "theory.empty": "এখনো কোনো তত্ত্বের শিট প্রকাশিত হয়নি।",
+  "theory.sheets": "{count}টি শিট",
+  "theory.back": "সব তত্ত্ব",
+  "theory.previous": "আগের শিট",
+  "theory.next": "পরের শিট",
 
   "progress.title": "অগ্রগতি",
   "progress.subtitle": "এক নজরে আপনার প্রস্তুতি",

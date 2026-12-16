@@ -1,8 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, Clock, Flag, FastForward, X } from "lucide-react";
+import {
+  Check,
+  ChevronRight,
+  ClipboardCheck,
+  Clock,
+  Flag,
+  FastForward,
+  GraduationCap,
+  ListChecks,
+  Play,
+  X,
+} from "lucide-react";
 import type { ExamQuestion } from "@civic/core";
 import {
   createSession,
@@ -21,22 +32,41 @@ import { QuestionMedia } from "@/components/question-media";
 import { Progress } from "@/components/ui/progress";
 import { cn, formatClock } from "@/lib/utils";
 
+function IntroStat({
+  icon,
+  label,
+  value,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="rounded-xl border border-line bg-white p-3.5">
+      <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-muted">
+        {icon}
+        {label}
+      </p>
+      <p className="mt-1 text-lg font-extrabold tracking-tight text-ink">{value}</p>
+    </div>
+  );
+}
+
 export function ExamRunner({
   questions,
   mockTestId,
   durationSec,
+  examLabel,
+  passMark,
 }: {
   questions: ExamQuestion[];
   mockTestId: string;
   durationSec: number;
+  examLabel: string;
+  passMark: number;
 }) {
   const router = useRouter();
-  const [session, setSession] = useState<ExamSession>(() =>
-    createSession(
-      questions.map((q) => q.id),
-      { durationSec },
-    ),
-  );
+  const [session, setSession] = useState<ExamSession | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [submitting, setSubmitting] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);
@@ -45,12 +75,14 @@ export function ExamRunner({
   const submitted = useRef(false);
 
   const byId = useMemo(() => new Map(questions.map((q) => [q.id, q])), [questions]);
-  const activeId = currentQuestionId(session);
+  const activeId = session ? currentQuestionId(session) : null;
   const question = activeId ? byId.get(activeId) : undefined;
   const isMulti = question?.type === "MULTIPLE_CHOICE";
-  const progressInfo = sessionProgress(session);
-  const left = remainingMs(session, now);
-  const finished = session.finishedAt !== null;
+  const progressInfo = session
+    ? sessionProgress(session)
+    : { answered: 0, total: questions.length, position: 1 };
+  const left = session ? remainingMs(session, now) : durationSec * 1000;
+  const finished = session ? session.finishedAt !== null : false;
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -59,11 +91,11 @@ export function ExamRunner({
 
   // Auto-submit when the clock runs out.
   useEffect(() => {
-    if (left <= 0 && !finished && !submitted.current) {
+    if (session && left <= 0 && !finished && !submitted.current) {
       void submit(sessionAnswerMap(session));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [left, finished]);
+  }, [left, finished, session]);
 
   async function submit(answers: Record<string, string[]>) {
     if (submitted.current) return;
@@ -88,8 +120,22 @@ export function ExamRunner({
     }
   }
 
+  function start() {
+    const timestamp = Date.now();
+    setPending([]);
+    setNow(timestamp);
+    questionStart.current = timestamp;
+    submitted.current = false;
+    setSession(
+      createSession(
+        questions.map((q) => q.id),
+        { durationSec, now: timestamp },
+      ),
+    );
+  }
+
   function choose(optionIds: string[]) {
-    if (finished) return;
+    if (!session || finished) return;
     const next = advance(answerCurrent(session, optionIds), Date.now());
     questionStart.current = Date.now();
     setPending([]);
@@ -110,7 +156,7 @@ export function ExamRunner({
   }
 
   function skip() {
-    if (!canSkip(session)) return;
+    if (!session || !canSkip(session)) return;
     const next = advance(skipCurrent(session), Date.now());
     questionStart.current = Date.now();
     setPending([]);
@@ -118,6 +164,7 @@ export function ExamRunner({
   }
 
   function finishEarly() {
+    if (!session) return;
     const next = advance({ ...session, queue: [] }, Date.now());
     setSession(next);
     void submit(sessionAnswerMap(next));
@@ -125,6 +172,78 @@ export function ExamRunner({
   }
 
   const urgent = left < 5 * 60 * 1000;
+  const durationMin = Math.round(durationSec / 60);
+
+  if (!session) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <div className="card overflow-hidden">
+          <div className="border-b border-line bg-brand-50/40 px-6 py-6">
+            <div className="flex items-start gap-4">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-700 text-white">
+                <ClipboardCheck className="size-5" />
+              </span>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wide text-brand-700">
+                  Examen blanc
+                </p>
+                <h2 className="mt-0.5 text-xl font-extrabold tracking-tight text-ink">
+                  {examLabel}
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted">
+                  Lisez les consignes puis démarrez l&apos;épreuve. Le chronomètre ne commence
+                  qu&apos;au clic.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-3 p-5 sm:grid-cols-3 sm:p-6">
+            <IntroStat
+              icon={<ListChecks className="size-3.5" />}
+              label="Questions"
+              value={`${questions.length}`}
+            />
+            <IntroStat
+              icon={<Clock className="size-3.5" />}
+              label="Durée"
+              value={`${durationMin} min`}
+            />
+            <IntroStat
+              icon={<GraduationCap className="size-3.5" />}
+              label="Réussite"
+              value={`${passMark}/${questions.length}`}
+            />
+          </div>
+
+          <div className="border-t border-line bg-stone-50/50 px-6 py-4 text-xs leading-relaxed text-muted">
+            <ul className="space-y-1.5">
+              <li>
+                • Les questions et les réponses sont uniquement en français, comme à l&apos;examen
+                officiel.
+              </li>
+              <li>
+                • Une question passée revient une fois à la fin. Une réponse validée ne peut plus
+                être modifiée.
+              </li>
+              <li>• À la fin du temps imparti, l&apos;examen est envoyé automatiquement.</li>
+            </ul>
+          </div>
+
+          <div className="flex justify-end border-t border-line p-4">
+            <button
+              type="button"
+              onClick={start}
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800"
+            >
+              <Play className="size-4" />
+              Démarrer l&apos;examen
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (submitting) {
     return (
@@ -141,6 +260,9 @@ export function ExamRunner({
     <div className="mx-auto max-w-2xl">
       <div className="mb-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 text-xs font-bold">
+          <span className="hidden rounded-lg bg-white px-2.5 py-1.5 text-ink shadow-sm ring-1 ring-line sm:inline-flex">
+            {examLabel}
+          </span>
           <span className="rounded-lg bg-white px-2.5 py-1.5 text-ink shadow-sm ring-1 ring-line">
             {progressInfo.answered}/{progressInfo.total}
           </span>
