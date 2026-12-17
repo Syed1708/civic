@@ -48,7 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     : null;
 
   return (
-    <div className="min-h-dvh">
+    <div className="mx-auto min-h-dvh w-full sm:w-[90%] lg:w-[85%]">
       <SiteHeader user={user} />
       {site.announcementEnabled && site.announcement?.trim() ? (
         <div className="border-b border-brand-200 bg-brand-50/60">

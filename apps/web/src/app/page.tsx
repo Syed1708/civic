@@ -19,7 +19,7 @@ export default async function HomePage() {
   ];
 
   return (
-    <div className="min-h-dvh">
+    <div className="mx-auto min-h-dvh w-full sm:w-[90%] lg:w-[85%]">
       <SiteHeader
         user={session?.user ? { name: session.user.name, email: session.user.email, role: (session.user as { role?: string }).role } : null}
       />

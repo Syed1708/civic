@@ -23,6 +23,18 @@ export function isAdminEmail(email?: string | null): boolean {
   return Boolean(email && ADMIN_EMAILS.has(email.trim().toLowerCase()));
 }
 
+async function requestLang(fallback?: string | null) {
+  let lang = resolveLang(fallback);
+  try {
+    const cookieStore = await cookies();
+    const cookieLang = cookieStore.get(LANG_COOKIE)?.value;
+    if (cookieLang) lang = resolveLang(cookieLang);
+  } catch {
+    // Outside a request context: fall back to the provided default.
+  }
+  return lang;
+}
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "mysql" }),
   secret: process.env.BETTER_AUTH_SECRET,
@@ -62,14 +74,7 @@ export const auth = betterAuth({
             select: { registrationEnabled: true, defaultUiLanguage: true },
           });
           if (site && !site.registrationEnabled && !isAdminEmail(user.email)) {
-            let lang = resolveLang(site.defaultUiLanguage);
-            try {
-              const cookieStore = await cookies();
-              const cookieLang = cookieStore.get(LANG_COOKIE)?.value;
-              if (cookieLang) lang = resolveLang(cookieLang);
-            } catch {
-              // Outside a request context: fall back to the site default.
-            }
+            const lang = await requestLang(site.defaultUiLanguage);
             throw new APIError("FORBIDDEN", { message: t(lang, "auth.registrationClosedBody") });
           }
           if (!isAdminEmail(user.email)) return;
@@ -79,14 +84,32 @@ export const auth = betterAuth({
     },
     session: {
       create: {
-        // Covers accounts that existed before ADMIN_EMAILS was configured.
         before: async (session) => {
-          if (ADMIN_EMAILS.size === 0) return;
           const user = await prisma.user.findUnique({
             where: { id: session.userId },
-            select: { email: true, role: true },
+            select: { email: true, role: true, status: true },
           });
-          if (!user || user.role === "ADMIN" || !isAdminEmail(user.email)) return;
+
+          if (user && user.status !== "ACTIVE") {
+            const site = await prisma.siteSetting.findUnique({
+              where: { id: "default" },
+              select: { defaultUiLanguage: true },
+            });
+            const lang = await requestLang(site?.defaultUiLanguage);
+            const messageKey =
+              user.status === "SUSPENDED" ? "auth.accountSuspended" : "auth.accountInactive";
+            throw new APIError("FORBIDDEN", { message: t(lang, messageKey) });
+          }
+
+          // Covers accounts that existed before ADMIN_EMAILS was configured.
+          if (
+            ADMIN_EMAILS.size === 0 ||
+            !user ||
+            user.role === "ADMIN" ||
+            !isAdminEmail(user.email)
+          ) {
+            return;
+          }
           await prisma.user.update({
             where: { id: session.userId },
             data: { role: "ADMIN" },

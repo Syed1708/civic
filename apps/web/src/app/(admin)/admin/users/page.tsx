@@ -13,10 +13,13 @@ import { prisma } from "@civic/db";
 import { requireAdmin } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
+import { USER_STATUSES, isUserStatus, type UserStatus } from "@/lib/admin-users";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { PageHeader } from "@/components/page-header";
 import { UserRoleSelect } from "@/components/admin/user-role-select";
+import { UserStatusSelect } from "@/components/admin/user-status-select";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@civic/i18n";
 
@@ -33,6 +36,11 @@ const ROLE_FILTERS: { value: string; labelKey: TranslationKey }[] = [
   { value: "EDITOR", labelKey: "role.editors" },
   { value: "ADMIN", labelKey: "role.admins" },
 ];
+const STATUS_KEYS: Record<UserStatus, TranslationKey> = {
+  ACTIVE: "userStatus.active",
+  INACTIVE: "userStatus.inactive",
+  SUSPENDED: "userStatus.suspended",
+};
 const VALID_ROLES = new Set(["LEARNER", "EDITOR", "ADMIN"]);
 
 function initials(name: string | null, email: string) {
@@ -45,7 +53,7 @@ function initials(name: string | null, email: string) {
 export default async function AdminUsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; role?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; role?: string; status?: string; page?: string }>;
 }) {
   const session = await requireAdmin();
   const actorRole = (session.user as { role?: string }).role;
@@ -72,10 +80,13 @@ export default async function AdminUsersPage({
   const params = await searchParams;
   const q = params.q?.trim() ?? "";
   const roleFilter = params.role && VALID_ROLES.has(params.role) ? params.role : "";
+  const statusFilter: UserStatus | "" =
+    params.status && isUserStatus(params.status) ? params.status : "";
   const currentPage = Math.max(1, Number(params.page) || 1);
 
   const where = {
     ...(roleFilter ? { role: roleFilter as "LEARNER" | "EDITOR" | "ADMIN" } : {}),
+    ...(statusFilter ? { status: statusFilter } : {}),
     ...(q
       ? {
           OR: [
@@ -112,6 +123,7 @@ export default async function AdminUsersPage({
     const query = new URLSearchParams();
     if (q) query.set("q", q);
     if (nextRole) query.set("role", nextRole);
+    if (statusFilter) query.set("status", statusFilter);
     const suffix = query.toString();
     return suffix ? `/admin/users?${suffix}` : "/admin/users";
   };
@@ -120,6 +132,7 @@ export default async function AdminUsersPage({
     const query = new URLSearchParams();
     if (q) query.set("q", q);
     if (roleFilter) query.set("role", roleFilter);
+    if (statusFilter) query.set("status", statusFilter);
     if (pageNumber > 1) query.set("page", String(pageNumber));
     const suffix = query.toString();
     return suffix ? `/admin/users?${suffix}` : "/admin/users";
@@ -192,8 +205,21 @@ export default async function AdminUsersPage({
             })}
           </div>
 
-          <form action="/admin/users" className="ml-auto flex items-center gap-2">
+          <form action="/admin/users" className="ml-auto flex flex-wrap items-center gap-2">
             {roleFilter ? <input type="hidden" name="role" value={roleFilter} /> : null}
+            <Select
+              name="status"
+              defaultValue={statusFilter}
+              aria-label={t("admin.status")}
+              className="h-9 w-36 text-xs"
+            >
+              <option value="">{t("admin.allStatuses")}</option>
+              {USER_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {t(STATUS_KEYS[status])}
+                </option>
+              ))}
+            </Select>
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
               <Input
@@ -209,7 +235,7 @@ export default async function AdminUsersPage({
             >
               {t("common.search")}
             </button>
-            {q || roleFilter ? (
+            {q || roleFilter || statusFilter ? (
               <Link
                 href="/admin/users"
                 className="text-xs font-bold text-muted hover:text-ink"
@@ -258,7 +284,10 @@ export default async function AdminUsersPage({
                       </span>
                     </div>
                   </div>
-                  <UserRoleSelect userId={user.id} role={user.role} isSelf={isSelf} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <UserRoleSelect userId={user.id} role={user.role} isSelf={isSelf} />
+                    <UserStatusSelect userId={user.id} status={user.status} isSelf={isSelf} />
+                  </div>
                 </li>
               );
             })}

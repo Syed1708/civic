@@ -1,12 +1,28 @@
 import Link from "next/link";
-import { LayoutDashboard, Plus } from "lucide-react";
+import type { ReactNode } from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  ClipboardList,
+  GraduationCap,
+  Layers,
+  LayoutDashboard,
+  ListChecks,
+  Plus,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { prisma } from "@civic/db";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { pickLabel } from "@/lib/labels";
+import { getSiteSettings } from "@/lib/site-settings";
 import { ModuleIcon } from "@/components/module-icon";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { cn, formatPoints, formatRelative } from "@/lib/utils";
 
 export async function generateMetadata() {
   const lang = await getLang();
@@ -14,40 +30,252 @@ export async function generateMetadata() {
   return { title: t("admin.title") };
 }
 
+const STAT_TONES = {
+  brand: "bg-brand-50 text-brand-700",
+  ok: "bg-ok-50 text-ok-700",
+  neutral: "bg-stone-100 text-ink-soft",
+  amber: "bg-amber-50 text-amber-700",
+} as const;
+
+function roleKey(role: string) {
+  return role === "ADMIN"
+    ? ("role.admin" as const)
+    : role === "EDITOR"
+      ? ("role.editor" as const)
+      : ("role.learner" as const);
+}
+
+function roleTone(role: string): "ok" | "brand" | "neutral" {
+  return role === "ADMIN" ? "ok" : role === "EDITOR" ? "brand" : "neutral";
+}
+
+function initials(name: string | null, email: string) {
+  const source = (name || email).trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return source.slice(0, 2).toUpperCase();
+}
+
+function StatCard({
+  href,
+  icon,
+  label,
+  value,
+  meta,
+  tone,
+}: {
+  href: string;
+  icon: ReactNode;
+  label: string;
+  value: string;
+  meta: ReactNode;
+  tone: keyof typeof STAT_TONES;
+}) {
+  return (
+    <Link href={href} className="group block h-full">
+      <div className="card lift flex h-full flex-col p-5">
+        <div className="flex items-start justify-between gap-3">
+          <span
+            className={cn(
+              "grid size-10 shrink-0 place-items-center rounded-xl",
+              STAT_TONES[tone],
+            )}
+          >
+            {icon}
+          </span>
+          <ArrowUpRight className="size-4 text-stone-300 transition-colors group-hover:text-brand-600" />
+        </div>
+        <p className="mt-4 text-3xl font-extrabold tracking-tight text-ink">{value}</p>
+        <p className="mt-1 text-sm font-bold text-ink-soft">{label}</p>
+        <div className="mt-1.5 text-xs font-medium leading-relaxed text-muted">{meta}</div>
+      </div>
+    </Link>
+  );
+}
+
+function PanelHeader({
+  icon,
+  title,
+  action,
+}: {
+  icon: ReactNode;
+  title: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
+      <div className="flex items-center gap-2.5">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700">
+          {icon}
+        </span>
+        <h2 className="text-sm font-bold text-ink">{title}</h2>
+      </div>
+      {action ? <div className="flex items-center gap-2">{action}</div> : null}
+    </div>
+  );
+}
+
+function ManageLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:underline"
+    >
+      {label}
+      <ArrowRight className="size-3.5" />
+    </Link>
+  );
+}
+
+function StatusRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <li className="flex items-center justify-between gap-3 px-5 py-3">
+      <span className="text-sm font-semibold text-ink-soft">{label}</span>
+      {children}
+    </li>
+  );
+}
+
 export default async function AdminDashboardPage() {
   const lang = await getLang();
   const t = getT(lang);
 
-  const [questions, modules, users, reports] = await Promise.all([
+  const weekAgo = new Date();
+  weekAgo.setDate(weekAgo.getDate() - 7);
+
+  const dateLocale =
+    lang === "fr"
+      ? "fr-FR"
+      : lang === "ar"
+        ? "ar"
+        : lang === "bn"
+          ? "bn-BD"
+          : lang === "ps"
+            ? "ps-AF"
+            : "en-GB";
+  const dateFormatter = new Intl.DateTimeFormat(dateLocale, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+
+  const [
+    questions,
+    modules,
+    roleCounts,
+    newUsersThisWeek,
+    recentUsers,
+    totalAttempts,
+    passedAttempts,
+    recentAttempts,
+    theoryStatuses,
+    totalMockTests,
+    activeMockTests,
+    openReports,
+    site,
+  ] = await Promise.all([
     prisma.question.groupBy({ by: ["status"], _count: { _all: true } }),
     prisma.module.findMany({
       orderBy: [{ order: "asc" }, { id: "asc" }],
-      include: { _count: { select: { submodules: true } } },
+      include: {
+        submodules: {
+          select: { _count: { select: { questions: true } } },
+        },
+      },
     }),
-    prisma.user.count(),
+    prisma.user.groupBy({ by: ["role"], _count: { _all: true } }),
+    prisma.user.count({ where: { createdAt: { gte: weekAgo } } }),
+    prisma.user.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      select: { id: true, name: true, email: true, role: true, createdAt: true },
+    }),
+    prisma.attempt.count({ where: { finishedAt: { not: null } } }),
+    prisma.attempt.count({ where: { finishedAt: { not: null }, passed: true } }),
+    prisma.attempt.findMany({
+      where: { finishedAt: { not: null } },
+      orderBy: { startedAt: "desc" },
+      take: 5,
+      include: {
+        user: { select: { name: true, email: true } },
+        examType: true,
+      },
+    }),
+    prisma.theory.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.mockTest.count(),
+    prisma.mockTest.count({ where: { isActive: true } }),
     prisma.report.count({ where: { status: "OPEN" } }),
+    getSiteSettings(),
   ]);
 
   const statusCounts = Object.fromEntries(
     questions.map((row) => [row.status, row._count._all]),
   ) as Record<string, number>;
   const totalQuestions = questions.reduce((sum, row) => sum + row._count._all, 0);
-  const totalSubmodules = modules.reduce((sum, mod) => sum + mod._count.submodules, 0);
+
+  const counts: Record<string, number> = { LEARNER: 0, EDITOR: 0, ADMIN: 0 };
+  for (const row of roleCounts) counts[row.role] = row._count._all;
+  const totalUsers = Object.values(counts).reduce((sum, value) => sum + value, 0);
+
+  const totalSubmodules = modules.reduce((sum, mod) => sum + mod.submodules.length, 0);
+
+  const theoryWritten = theoryStatuses.reduce((sum, row) => sum + row._count._all, 0);
+  const theoryPublished =
+    theoryStatuses.find((row) => row.status === "PUBLISHED")?._count._all ?? 0;
+  const theoryCoverage =
+    totalSubmodules === 0 ? 0 : Math.round((theoryPublished / totalSubmodules) * 100);
+
+  const passRate =
+    totalAttempts === 0 ? 0 : Math.round((passedAttempts / totalAttempts) * 100);
+
+  const pipeline = [
+    {
+      key: "PUBLISHED",
+      label: t("status.published"),
+      count: statusCounts.PUBLISHED ?? 0,
+      bar: "bg-ok-500",
+    },
+    {
+      key: "REVIEW",
+      label: t("status.review"),
+      count: statusCounts.REVIEW ?? 0,
+      bar: "bg-brand-400",
+    },
+    {
+      key: "DRAFT",
+      label: t("status.draft"),
+      count: statusCounts.DRAFT ?? 0,
+      bar: "bg-stone-300",
+    },
+    {
+      key: "RETIRED",
+      label: t("status.retired"),
+      count: statusCounts.RETIRED ?? 0,
+      bar: "bg-stone-400",
+    },
+  ];
 
   return (
     <div className="animate-in space-y-6">
       <PageHeader
         icon={<LayoutDashboard className="size-5" />}
         title={t("admin.title")}
-        subtitle={t("admin.subtitle")}
+        subtitle={t("admin.dashboardSubtitle")}
         actions={
           <>
+            <Link
+              href="/admin/users"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
+            >
+              <Users className="size-4" />
+              {t("admin.nav.users")}
+            </Link>
             <Link
               href="/admin/modules/new"
               className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
             >
               <Plus className="size-4" />
-              {t("admin.module")}
+              {t("admin.newModule")}
             </Link>
             <Link
               href="/admin/questions/new"
@@ -60,84 +288,302 @@ export default async function AdminDashboardPage() {
         }
       />
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile label={t("admin.modules")} value={String(modules.length)} href="/admin/modules" />
-        <Tile label={t("admin.nav.submodules")} value={String(totalSubmodules)} />
-        <Tile label={t("admin.questions")} value={String(totalQuestions)} href="/admin/questions" />
-        <Tile label={t("admin.nav.users")} value={String(users)} />
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          href="/admin/questions"
+          icon={<ListChecks className="size-5" />}
+          label={t("admin.questions")}
+          value={String(totalQuestions)}
+          tone="brand"
+          meta={t("admin.questionsBreakdown", {
+            published: statusCounts.PUBLISHED ?? 0,
+            drafts: (statusCounts.DRAFT ?? 0) + (statusCounts.REVIEW ?? 0),
+          })}
+        />
+        <StatCard
+          href="/admin/users"
+          icon={<Users className="size-5" />}
+          label={t("admin.nav.users")}
+          value={String(totalUsers)}
+          tone="ok"
+          meta={
+            <>
+              <span className="block">
+                {t("admin.userBreakdown", {
+                  learners: counts.LEARNER,
+                  editors: counts.EDITOR,
+                  admins: counts.ADMIN,
+                })}
+              </span>
+              <span className="block font-semibold text-brand-700">
+                {t("admin.newThisWeek", { count: newUsersThisWeek })}
+              </span>
+            </>
+          }
+        />
+        <StatCard
+          href="/admin/modules"
+          icon={<Layers className="size-5" />}
+          label={t("admin.modules")}
+          value={String(modules.length)}
+          tone="neutral"
+          meta={t("admin.submodulesCount", { count: totalSubmodules })}
+        />
+        <StatCard
+          href="/admin/mock-tests"
+          icon={<ClipboardList className="size-5" />}
+          label={t("admin.nav.mockTests")}
+          value={String(totalMockTests)}
+          tone="amber"
+          meta={t("admin.mockTestCardMeta", {
+            active: activeMockTests,
+            total: totalMockTests,
+          })}
+        />
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2">
-        <div className="card p-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted">
-            {t("admin.published")}
-          </p>
-          <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-ink">
-            {statusCounts.PUBLISHED ?? 0}
-          </p>
-        </div>
-        <div className="card p-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted">
-            {t("admin.draftsReview")}
-          </p>
-          <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-ink">
-            {(statusCounts.DRAFT ?? 0) + (statusCounts.REVIEW ?? 0)}
-          </p>
-        </div>
-      </section>
-
-      <section className="card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 className="text-sm font-bold text-ink">{t("admin.modules")}</h2>
-          <Link href="/admin/modules" className="text-xs font-bold text-brand-700 hover:underline">
-            {t("admin.manage")}
-          </Link>
-        </div>
-        {modules.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-muted">{t("admin.noModules")}</p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {modules.map((mod) => (
-              <li key={mod.id}>
-                <Link
-                  href={`/admin/modules/${mod.id}`}
-                  className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-brand-50/40"
-                >
-                  <ModuleIcon icon={mod.icon} color={mod.color} size="sm" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-ink">
-                      {pickLabel(lang, mod)}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:items-start">
+        <div className="space-y-6">
+          <section className="card overflow-hidden">
+            <PanelHeader
+              icon={<ListChecks className="size-4" />}
+              title={t("admin.questionPipeline")}
+              action={<ManageLink href="/admin/questions" label={t("admin.manage")} />}
+            />
+            <div className="space-y-4 p-5">
+              <div className="flex h-2.5 overflow-hidden rounded-full bg-stone-100">
+                {pipeline.map((row) =>
+                  row.count > 0 ? (
+                    <div
+                      key={row.key}
+                      className={cn("h-full transition-[width] duration-500", row.bar)}
+                      style={{
+                        width: `${(row.count / Math.max(1, totalQuestions)) * 100}%`,
+                      }}
+                      title={`${row.label} — ${row.count}`}
+                    />
+                  ) : null,
+                )}
+              </div>
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {pipeline.map((row) => (
+                  <li
+                    key={row.key}
+                    className="rounded-xl border border-line bg-stone-50/60 px-3 py-2.5"
+                  >
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">
+                      <span className={cn("size-1.5 rounded-full", row.bar)} />
+                      {row.label}
                     </span>
-                    <span className="block font-mono text-[11px] text-muted">{mod.code}</span>
-                  </span>
-                  <span className="shrink-0 text-xs font-semibold text-muted">
-                    {t("admin.submodulesCount", { count: mod._count.submodules })}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                    <p className="mt-1 text-lg font-extrabold tracking-tight text-ink">
+                      {row.count}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
 
-      {reports > 0 ? (
-        <section className="card flex items-center justify-between gap-3 p-4">
-          <span className="text-sm font-semibold text-ink">
-            {t("admin.pendingReports", { count: reports })}
-          </span>
-          <Badge tone="bad">{reports}</Badge>
-        </section>
-      ) : null}
+          <section className="card overflow-hidden">
+            <PanelHeader
+              icon={<GraduationCap className="size-4" />}
+              title={t("progress.recent")}
+              action={
+                <>
+                  <span className="text-xs font-semibold text-muted">
+                    {t("admin.attemptsCount", { count: totalAttempts })}
+                  </span>
+                  {totalAttempts > 0 ? (
+                    <Badge
+                      tone={passRate >= 80 ? "ok" : passRate >= 50 ? "brand" : "bad"}
+                    >
+                      {t("admin.passRate", { rate: passRate })}
+                    </Badge>
+                  ) : null}
+                </>
+              }
+            />
+            {recentAttempts.length === 0 ? (
+              <p className="px-5 py-8 text-center text-sm text-muted">{t("progress.none")}</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {recentAttempts.map((attempt) => {
+                  const passed = attempt.passed === true;
+                  const userName =
+                    attempt.user?.name || attempt.user?.email || t("admin.deletedUser");
+                  return (
+                    <li key={attempt.id} className="flex items-center gap-3 px-5 py-3">
+                      <span
+                        className={cn(
+                          "grid h-9 min-w-14 shrink-0 place-items-center rounded-xl px-2 text-xs font-extrabold tabular-nums",
+                          passed ? "bg-ok-50 text-ok-700" : "bg-bad-50 text-bad-700",
+                        )}
+                      >
+                        {formatPoints(attempt.score ?? 0)}/{formatPoints(attempt.total)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-ink">{userName}</p>
+                        <p className="mt-0.5 truncate text-xs text-muted">
+                          {pickLabel(lang, attempt.examType)} ·{" "}
+                          {formatRelative(attempt.startedAt, dateLocale)}
+                        </p>
+                      </div>
+                      <Badge tone={passed ? "ok" : "bad"}>
+                        {passed ? t("exam.passed") : t("exam.failed")}
+                      </Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className="card overflow-hidden">
+            <PanelHeader
+              icon={<Layers className="size-4" />}
+              title={t("admin.modules")}
+              action={<ManageLink href="/admin/modules" label={t("admin.manage")} />}
+            />
+            {modules.length === 0 ? (
+              <p className="px-5 py-8 text-center text-sm text-muted">{t("admin.noModules")}</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {modules.map((mod) => {
+                  const questionCount = mod.submodules.reduce(
+                    (sum, sub) => sum + sub._count.questions,
+                    0,
+                  );
+                  return (
+                    <li key={mod.id}>
+                      <Link
+                        href={`/admin/modules/${mod.id}`}
+                        className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-brand-50/40"
+                      >
+                        <ModuleIcon icon={mod.icon} color={mod.color} size="sm" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold text-ink">
+                            {pickLabel(lang, mod)}
+                          </span>
+                          <span className="block font-mono text-[11px] text-muted">
+                            {mod.code}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-end text-xs font-semibold text-muted">
+                          <span className="block">
+                            {t("admin.submodulesCount", { count: mod.submodules.length })}
+                          </span>
+                          <span className="block text-[11px]">
+                            {t("admin.questionsCount", { count: questionCount })}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <div className="space-y-6">
+          <section className="card overflow-hidden">
+            <PanelHeader
+              icon={<Users className="size-4" />}
+              title={t("admin.recentUsers")}
+              action={<ManageLink href="/admin/users" label={t("admin.manage")} />}
+            />
+            {recentUsers.length === 0 ? (
+              <p className="px-5 py-8 text-center text-sm text-muted">
+                {t("admin.noUsersYet")}
+              </p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {recentUsers.map((user) => (
+                  <li key={user.id}>
+                    <Link
+                      href={`/admin/users?q=${encodeURIComponent(user.email)}`}
+                      className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-brand-50/40"
+                    >
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-extrabold uppercase text-brand-800 ring-1 ring-brand-100">
+                        {initials(user.name, user.email)}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-ink">
+                          {user.name || t("admin.unnamed")}
+                        </span>
+                        <span className="block truncate text-xs text-muted">{user.email}</span>
+                        <span className="mt-0.5 block text-[11px] font-semibold text-muted">
+                          {t("admin.joinedOn", {
+                            date: dateFormatter.format(user.createdAt),
+                          })}
+                        </span>
+                      </span>
+                      <Badge tone={roleTone(user.role)}>{t(roleKey(user.role))}</Badge>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="card overflow-hidden">
+            <PanelHeader
+              icon={<BookOpen className="size-4" />}
+              title={t("admin.theoryCoverage")}
+              action={<ManageLink href="/admin/theory" label={t("admin.manage")} />}
+            />
+            <div className="p-5">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <p className="text-3xl font-extrabold tracking-tight text-ink">
+                  {theoryCoverage}%
+                </p>
+                <p className="text-xs font-semibold text-muted">
+                  {t("admin.theoryCoverageMeta", {
+                    published: theoryPublished,
+                    total: totalSubmodules,
+                  })}
+                </p>
+              </div>
+              <Progress
+                value={theoryCoverage}
+                tone={theoryCoverage >= 80 ? "ok" : theoryCoverage >= 40 ? "brand" : "bad"}
+                className="mt-3"
+              />
+              <p className="mt-2 text-xs font-semibold text-muted">
+                {t("admin.theoryWritten", { count: theoryWritten })}
+              </p>
+            </div>
+          </section>
+
+          <section className="card overflow-hidden">
+            <PanelHeader
+              icon={<ShieldCheck className="size-4" />}
+              title={t("admin.platformStatus")}
+              action={<ManageLink href="/admin/settings" label={t("admin.manage")} />}
+            />
+            <ul className="divide-y divide-line">
+              <StatusRow label={t("admin.registrationStatus")}>
+                <Badge tone={site.registrationEnabled ? "ok" : "bad"}>
+                  {site.registrationEnabled ? t("admin.statusOpen") : t("admin.statusClosed")}
+                </Badge>
+              </StatusRow>
+              <StatusRow label={t("admin.maintenanceStatus")}>
+                <Badge tone={site.maintenanceMode ? "bad" : "neutral"}>
+                  {site.maintenanceMode ? t("admin.statusOn") : t("admin.statusOff")}
+                </Badge>
+              </StatusRow>
+              <StatusRow label={t("admin.announcement")}>
+                <Badge tone={site.announcementEnabled ? "brand" : "neutral"}>
+                  {site.announcementEnabled ? t("admin.statusOn") : t("admin.statusOff")}
+                </Badge>
+              </StatusRow>
+              <StatusRow label={t("admin.pendingReportsLabel")}>
+                <Badge tone={openReports > 0 ? "bad" : "neutral"}>{openReports}</Badge>
+              </StatusRow>
+            </ul>
+          </section>
+        </div>
+      </div>
     </div>
   );
-}
-
-function Tile({ label, value, href }: { label: string; value: string; href?: string }) {
-  const content = (
-    <div className="card h-full p-4 transition-colors hover:border-brand-200">
-      <p className="text-xs font-bold uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-ink">{value}</p>
-    </div>
-  );
-  return href ? <Link href={href}>{content}</Link> : content;
 }
