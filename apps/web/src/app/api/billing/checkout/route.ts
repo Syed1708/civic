@@ -1,0 +1,51 @@
+import { NextResponse } from "next/server";
+import { getSession } from "@/lib/session";
+import { getLang } from "@/lib/lang";
+import { isStripeConfigured } from "@/lib/stripe";
+import { createPremiumCheckout } from "@/lib/billing";
+
+export async function POST(request: Request) {
+  const session = await getSession();
+  if (!session?.user) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  if (!isStripeConfigured()) {
+    return NextResponse.json({ error: "stripe_unavailable" }, { status: 503 });
+  }
+
+  let payload: { acceptTerms?: unknown; waiveWithdrawal?: unknown };
+  try {
+    payload = await request.json();
+  } catch {
+    return NextResponse.json({ error: "invalid body" }, { status: 400 });
+  }
+
+  if (payload.acceptTerms !== true) {
+    return NextResponse.json({ error: "terms required" }, { status: 422 });
+  }
+  if (payload.waiveWithdrawal !== true) {
+    return NextResponse.json({ error: "withdrawal waiver required" }, { status: 422 });
+  }
+
+  try {
+    const now = new Date();
+    const lang = await getLang();
+    const url = await createPremiumCheckout({
+      userId: session.user.id,
+      email: session.user.email,
+      lang,
+      termsAcceptedAt: now,
+      withdrawalWaivedAt: now,
+    });
+    if (!url) return NextResponse.json({ error: "stripe_unavailable" }, { status: 503 });
+    return NextResponse.json({ url });
+  } catch (error) {
+    console.error("Stripe checkout error", error);
+    const message = error instanceof Error && error.message === "stripe_unavailable"
+      ? "stripe_unavailable"
+      : "error";
+    const status = message === "stripe_unavailable" ? 503 : 400;
+    return NextResponse.json({ error: message }, { status });
+  }
+}

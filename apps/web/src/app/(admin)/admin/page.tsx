@@ -172,6 +172,7 @@ export default async function AdminDashboardPage() {
     totalMockTests,
     activeMockTests,
     openReports,
+    pendingAccessRequests,
     site,
   ] = await Promise.all([
     prisma.question.groupBy({ by: ["status"], _count: { _all: true } }),
@@ -205,6 +206,7 @@ export default async function AdminDashboardPage() {
     prisma.mockTest.count(),
     prisma.mockTest.count({ where: { isActive: true } }),
     prisma.report.count({ where: { status: "OPEN" } }),
+    prisma.accessRequest.count({ where: { status: "PENDING" } }),
     getSiteSettings(),
   ]);
 
@@ -579,6 +581,11 @@ export default async function AdminDashboardPage() {
               </StatusRow>
               <StatusRow label={t("admin.pendingReportsLabel")}>
                 <Badge tone={openReports > 0 ? "bad" : "neutral"}>{openReports}</Badge>
+              </StatusRow>
+              <StatusRow label={t("admin.pendingAccessRequestsLabel")}>
+                <Badge tone={pendingAccessRequests > 0 ? "brand" : "neutral"}>
+                  {pendingAccessRequests}
+                </Badge>
               </StatusRow>
             </ul>
           </section>

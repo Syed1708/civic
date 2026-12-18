@@ -153,6 +153,36 @@ ADMIN_EMAILS="you@example.com,other@example.com"
 
 The form refuses to save unless: French text present, exactly 4 options, exactly 1 correct.
 
+## Premium access and Stripe
+
+- **Free vs Premium**: `valeurs` (Principes et valeurs de la République) is free; the other
+  modules (`institutions`, `droits`, `histoire`, `vivre`) and the mock exams are Premium.
+  The free/premium status is an admin toggle on each module (`/admin/modules` → « Module premium »).
+- **Offer**: “Accès Premium 3 mois — 6,99 € TTC”, one-time payment, no auto-renewal. Renewal is
+  manual and extends from the current expiry when still active. Entitlements live in `Entitlement`;
+  payments are recorded in `Payment` (no card data on our servers).
+- **Single-device rule**: a learner account has one active session; a new sign-in deletes older
+  learner sessions (admins/editors are exempt). Current device info is shown in `/settings`.
+- **Free-access requests**: learners who cannot pay submit a request on `/premium`; an admin
+  reviews/approves (30 days, 90 days, 1 year, or unlimited) or denies it at
+  `/admin/access-requests`.
+- **Legal pages**: `/legal/mentions-legales`, `/legal/cgv`, `/legal/confidentialite`. Publisher,
+  host and consumer-mediator details are configured in `/admin/settings` → « Informations légales »
+  (empty fields show a clearly marked placeholder until filled).
+
+### Stripe setup
+
+1. In the Stripe Dashboard, create a product **“Civic — Accès Premium 3 mois”** with a one-time
+   price of **6,99 EUR** (tax configuration per your VAT regime) and enable receipts/invoices.
+2. Set env vars in `apps/web/.env` (see `apps/web/.env.example`):
+   `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PREMIUM_3M`.
+3. Create a webhook endpoint `https://<your-domain>/api/webhooks/stripe` for
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`.
+4. Local testing: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
+5. Before going live: fill Administration → Paramètres → Informations légales (publisher,
+   address, SIRET, publication director, contact email, host, consumer mediator) and have the
+   legal documents reviewed by a qualified French professional.
+
 ## Verification
 
 ```bash
@@ -161,8 +191,10 @@ npm run test         # core engine tests
 npm run db:check     # exam distribution (40 + scaled 20/30) + flow/permission tests
 ```
 
-`db:check` calls `check-flows.ts`, which needs the dev server running on port 3000,
-so start `npm run dev` in another terminal first.
+`db:check` calls `check-flows.ts` and `check-premium.ts`, which need the dev server running on
+port 3000, so start `npm run dev` in another terminal first. To run only the premium/session
+checks: `npm run db:check-premium --workspace=@civic/db` (or `npm run db:check-premium` from the
+repo root).
 
 ## Content notes
 

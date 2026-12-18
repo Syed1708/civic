@@ -9,6 +9,7 @@ export interface ModuleFormValues {
   order: number;
   icon: string;
   color: string;
+  isPremium: boolean;
   label: Record<ModuleFormLang, string>;
   description: Record<ModuleFormLang, string>;
   examTypeIds: string[];
@@ -22,6 +23,7 @@ export function emptyModuleValues(order: number): ModuleFormValues {
     order,
     icon: "BookOpen",
     color: "#c2410c",
+    isPremium: false,
     label: { ...EMPTY_LANG },
     description: { ...EMPTY_LANG },
     examTypeIds: [],

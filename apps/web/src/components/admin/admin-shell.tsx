@@ -7,6 +7,7 @@ import {
   BookOpen,
   Box,
   ClipboardList,
+  Inbox,
   Layers,
   LayoutDashboard,
   ListChecks,
@@ -42,6 +43,7 @@ const NAV: NavItem[] = [
   { href: "/admin/theory", labelKey: "admin.nav.theory", icon: BookOpen },
   { href: "/admin/mock-tests", labelKey: "admin.nav.mockTests", icon: ClipboardList },
   { href: "/admin/users", labelKey: "admin.nav.users", icon: Users, adminOnly: true },
+  { href: "/admin/access-requests", labelKey: "admin.nav.accessRequests", icon: Inbox, adminOnly: true },
   { href: "/admin/settings", labelKey: "admin.nav.settings", icon: Settings, adminOnly: true },
 ];
 

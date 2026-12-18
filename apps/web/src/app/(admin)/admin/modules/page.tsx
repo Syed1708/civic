@@ -66,6 +66,15 @@ export default async function AdminModulesPage() {
                       {pickLabel(lang, mod)}
                     </Link>
                     <span className="font-mono text-[11px] text-muted">{mod.code}</span>
+                    <span
+                      className={
+                        mod.isPremium
+                          ? "rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-700"
+                          : "rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-stone-600"
+                      }
+                    >
+                      {mod.isPremium ? t("admin.premiumBadge") : t("admin.freeBadge")}
+                    </span>
                   </div>
                   <p className="mt-0.5 text-xs text-muted">
                     {t("admin.moduleMeta", {

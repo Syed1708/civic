@@ -4,6 +4,7 @@ import { prisma } from "@civic/db";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
+import { getModuleAccessMap } from "@/lib/access";
 import { getSettings } from "@/lib/settings";
 import { PracticeRunner } from "@/components/practice-runner";
 import { PageHeader } from "@/components/page-header";
@@ -21,20 +22,36 @@ export default async function ReviewPage() {
   const lang = await getLang();
   const t = getT(lang);
 
-  const due = await prisma.progress.findMany({
-    where: { userId: session.user.id, nextReviewAt: { lte: new Date() } },
-    orderBy: { nextReviewAt: "asc" },
-    take: 30,
-    include: {
-      question: {
-        include: {
-          options: true,
-          media: { orderBy: { position: "asc" } },
-          submodules: { include: { submodule: { include: { module: true } } } },
-        },
-      },
-    },
-  });
+  const role = (session.user as { role?: string }).role;
+  const access = await getModuleAccessMap(session.user.id, role);
+  const allowedCodes = Object.entries(access.accessible)
+    .filter(([, allowed]) => allowed)
+    .map(([code]) => code);
+
+  const due =
+    allowedCodes.length === 0
+      ? []
+      : await prisma.progress.findMany({
+          where: {
+            userId: session.user.id,
+            nextReviewAt: { lte: new Date() },
+            question: {
+              status: "PUBLISHED",
+              submodules: { some: { submodule: { module: { code: { in: allowedCodes } } } } },
+            },
+          },
+          orderBy: { nextReviewAt: "asc" },
+          take: 30,
+          include: {
+            question: {
+              include: {
+                options: true,
+                media: { orderBy: { position: "asc" } },
+                submodules: { include: { submodule: { include: { module: true } } } },
+              },
+            },
+          },
+        });
 
   const questions: ExamQuestion[] = due
     .filter((row) => row.question.status === "PUBLISHED")

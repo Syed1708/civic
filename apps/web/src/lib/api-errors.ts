@@ -11,6 +11,11 @@ const API_ERROR_KEYS: Record<string, TranslationKey> = {
   "no questions": "api.noQuestions",
   "questionId required": "api.questionIdRequired",
   "question not found": "api.questionNotFound",
+  premium_required: "api.premiumRequired",
+  request_pending: "api.requestPending",
+  stripe_unavailable: "api.stripeUnavailable",
+  "terms required": "api.termsRequired",
+  "withdrawal waiver required": "api.withdrawalWaiverRequired",
   error: "api.generalError",
 };
 

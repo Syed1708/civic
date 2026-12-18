@@ -39,10 +39,20 @@ export interface UserLearningProgress {
   bySubmodule: Record<string, SubmoduleProgressStat>;
 }
 
-export async function getProgressOverview(userId: string, lang: Lang) {
+export async function getProgressOverview(
+  userId: string,
+  lang: Lang,
+  allowedModuleCodes?: readonly string[] | null,
+) {
+  const allowed = allowedModuleCodes ? new Set(allowedModuleCodes) : null;
+  const allowedList = allowed ? [...allowed] : null;
+
   const [progress, modules, attempts, dueCount] = await Promise.all([
     prisma.progress.findMany({ where: { userId } }),
-    prisma.module.findMany({ orderBy: { order: "asc" } }),
+    prisma.module.findMany({
+      orderBy: { order: "asc" },
+      ...(allowedList ? { where: { code: { in: allowedList } } } : {}),
+    }),
     prisma.attempt.findMany({
       where: { userId, finishedAt: { not: null } },
       orderBy: { startedAt: "desc" },
@@ -50,7 +60,20 @@ export async function getProgressOverview(userId: string, lang: Lang) {
       include: { examType: true },
     }),
     prisma.progress.count({
-      where: { userId, nextReviewAt: { lte: new Date() } },
+      where: {
+        userId,
+        nextReviewAt: { lte: new Date() },
+        ...(allowedList
+          ? {
+              question: {
+                status: "PUBLISHED",
+                submodules: {
+                  some: { submodule: { module: { code: { in: allowedList } } } },
+                },
+              },
+            }
+          : {}),
+      },
     }),
   ]);
 
@@ -63,12 +86,19 @@ export async function getProgressOverview(userId: string, lang: Lang) {
   for (const q of subtotals) {
     const code = q.submodules[0]?.submodule.module.code;
     if (!code) continue;
+    if (allowed && !allowed.has(code)) continue;
     totalsByModule[code] = (totalsByModule[code] ?? 0) + 1;
   }
 
   const moduleCodeById = new Map(modules.map((m) => [m.id, m.code]));
+  const scopedProgress = allowed
+    ? progress.filter((row) => {
+        const code = row.moduleId ? moduleCodeById.get(row.moduleId) : undefined;
+        return Boolean(code && allowed.has(code));
+      })
+    : progress;
   const byModule: Record<string, { answered: number; correct: number }> = {};
-  for (const row of progress) {
+  for (const row of scopedProgress) {
     const code = row.moduleId ? moduleCodeById.get(row.moduleId) : undefined;
     if (!code) continue;
     byModule[code] ??= { answered: 0, correct: 0 };
@@ -90,9 +120,9 @@ export async function getProgressOverview(userId: string, lang: Lang) {
     };
   });
 
-  const totalAnswered = progress.reduce((sum, row) => sum + row.seenCount, 0);
-  const totalCorrect = progress.reduce((sum, row) => sum + row.correctCount, 0);
-  const distinctSeen = progress.length;
+  const totalAnswered = scopedProgress.reduce((sum, row) => sum + row.seenCount, 0);
+  const totalCorrect = scopedProgress.reduce((sum, row) => sum + row.correctCount, 0);
+  const distinctSeen = scopedProgress.length;
 
   return {
     totalAnswered,
@@ -118,9 +148,15 @@ export async function getProgressOverview(userId: string, lang: Lang) {
  * answered correctly at least once (Progress.correctCount > 0). Seen counts
  * are kept separately to distinguish "in progress" from "not started".
  */
-export async function getUserLearningProgress(userId: string): Promise<UserLearningProgress> {
+export async function getUserLearningProgress(
+  userId: string,
+  allowedModuleCodes?: readonly string[] | null,
+): Promise<UserLearningProgress> {
+  const allowed = allowedModuleCodes ? new Set(allowedModuleCodes) : null;
+  const allowedList = allowed ? [...allowed] : null;
   const [modules, questions, progressRows] = await Promise.all([
     prisma.module.findMany({
+      where: allowedList ? { code: { in: allowedList } } : undefined,
       select: {
         code: true,
         submodules: { select: { id: true, code: true } },

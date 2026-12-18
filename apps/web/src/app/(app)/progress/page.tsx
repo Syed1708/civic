@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { LineChart } from "lucide-react";
+import { Crown, LineChart } from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
+import { getModuleAccessMap } from "@/lib/access";
 import { getProgressOverview, getStreak, getDailyCount } from "@/lib/progress";
 import { getSettings } from "@/lib/settings";
 import { ModuleIcon } from "@/components/module-icon";
@@ -22,8 +23,14 @@ export default async function ProgressPage() {
   const lang = await getLang();
   const t = getT(lang);
 
+  const role = (session.user as { role?: string }).role;
+  const access = await getModuleAccessMap(session.user.id, role);
+  const allowedCodes = Object.entries(access.accessible)
+    .filter(([, allowed]) => allowed)
+    .map(([code]) => code);
+
   const [overview, streak, dailyCount, settings] = await Promise.all([
-    getProgressOverview(session.user.id, lang),
+    getProgressOverview(session.user.id, lang, allowedCodes),
     getStreak(session.user.id),
     getDailyCount(session.user.id),
     getSettings(session.user.id, lang),
@@ -38,6 +45,19 @@ export default async function ProgressPage() {
         title={t("progress.title")}
         subtitle={t("progress.subtitle")}
       />
+
+      {!access.hasPremium ? (
+        <section className="card flex flex-wrap items-center justify-between gap-3 border-brand-200 bg-brand-50/40 p-4">
+          <p className="text-sm font-semibold text-ink">{t("premium.upsellShort")}</p>
+          <Link
+            href="/premium"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-800"
+          >
+            <Crown className="size-3.5" />
+            {t("premium.cta")}
+          </Link>
+        </section>
+      ) : null}
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Metric label={t("progress.overall")} value={`${overview.overallAccuracy}%`} />

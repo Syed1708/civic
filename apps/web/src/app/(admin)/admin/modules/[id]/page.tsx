@@ -62,6 +62,7 @@ export default async function EditModulePage({
           order: mod.order,
           icon: mod.icon ?? "BookOpen",
           color: mod.color ?? "#c2410c",
+          isPremium: mod.isPremium,
           label: {
             fr: mod.labelFr,
             bn: mod.labelBn,

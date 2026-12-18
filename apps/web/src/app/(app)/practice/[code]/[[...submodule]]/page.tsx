@@ -4,9 +4,11 @@ import { ArrowLeft } from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
+import { getModuleAccessMap } from "@/lib/access";
 import { getQuestionsForModule, getQuestionsForSubmodule, getModuleByCode } from "@/lib/content";
 import { getSettings } from "@/lib/settings";
 import { PracticeRunner } from "@/components/practice-runner";
+import { PremiumLock } from "@/components/premium-lock";
 
 export default async function PracticePage({
   params,
@@ -22,6 +24,27 @@ export default async function PracticePage({
   if (!mod) notFound();
 
   const submoduleCode = submodule?.[0];
+  if (submoduleCode && !mod.submodules.some((sub) => sub.code === submoduleCode)) {
+    notFound();
+  }
+
+  const role = (session.user as { role?: string }).role;
+  const access = await getModuleAccessMap(session.user.id, role);
+  if (!access.accessible[mod.code]) {
+    return (
+      <div className="animate-in space-y-5">
+        <Link
+          href={`/modules/${code}`}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink"
+        >
+          <ArrowLeft className="size-3.5" />
+          {mod.label}
+        </Link>
+        <PremiumLock title={mod.label} />
+      </div>
+    );
+  }
+
   const questions = submoduleCode
     ? await getQuestionsForSubmodule(submoduleCode)
     : await getQuestionsForModule(code);

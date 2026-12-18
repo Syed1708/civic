@@ -6,6 +6,7 @@ import { useState } from "react";
 import {
   BookOpen,
   ClipboardCheck,
+  Crown,
   FileText,
   LayoutDashboard,
   LineChart,
@@ -22,8 +23,10 @@ import { cn } from "@/lib/utils";
 
 export function SiteHeader({
   user,
+  premiumActive,
 }: {
   user?: { name?: string | null; email?: string | null; role?: string | null } | null;
+  premiumActive?: boolean;
 }) {
   const { t } = useLang();
   const pathname = usePathname();
@@ -36,6 +39,7 @@ export function SiteHeader({
     { href: "/theory", label: t("nav.theory"), icon: FileText, auth: true },
     { href: "/exam", label: t("nav.exam"), icon: ClipboardCheck, auth: true },
     { href: "/progress", label: t("nav.progress"), icon: LineChart, auth: true },
+    { href: "/premium", label: t("nav.premium"), icon: Crown, auth: true },
     { href: "/settings", label: t("nav.settings"), icon: Settings, auth: true },
   ].filter((link) => !link.auth || user);
 
@@ -78,6 +82,12 @@ export function SiteHeader({
 
           {user ? (
             <>
+              {premiumActive ? (
+                <span className="hidden items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-700 sm:inline-flex">
+                  <Crown className="size-3" />
+                  {t("premium.badge")}
+                </span>
+              ) : null}
               <span className="hidden max-w-32 truncate text-sm font-semibold text-ink-soft sm:block">
                 {user.name || user.email}
               </span>

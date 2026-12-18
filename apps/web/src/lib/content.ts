@@ -57,6 +57,7 @@ export async function getModulesWithCounts(lang: Lang) {
     code: mod.code,
     icon: mod.icon,
     color: mod.color,
+    isPremium: mod.isPremium,
     ...localize(mod),
     questionCount: mod.submodules.reduce((sum, sub) => sum + sub._count.questions, 0),
     submodules: mod.submodules.map((sub) => ({
@@ -97,6 +98,7 @@ export async function getModuleByCode(code: string, lang: Lang) {
     code: mod.code,
     icon: mod.icon,
     color: mod.color,
+    isPremium: mod.isPremium,
     ...localize(mod),
     submodules: mod.submodules.map((sub) => ({
       id: sub.id,
@@ -202,6 +204,7 @@ export async function getPublishedTheoryCatalog(lang: Lang) {
         code: mod.code,
         icon: mod.icon,
         color: mod.color,
+        isPremium: mod.isPremium,
         ...localize(mod),
         entries,
       },

@@ -11,6 +11,7 @@ export interface ModulePayload {
   order?: number;
   icon?: string | null;
   color?: string | null;
+  isPremium?: boolean;
   label?: Partial<TrMap>;
   description?: Partial<TrMap>;
   examTypeIds?: string[];
@@ -65,6 +66,9 @@ export async function validateModule(
   if (payload.color && !HEX.test(payload.color)) {
     return t("error.colorFormat");
   }
+  if (payload.isPremium !== undefined && typeof payload.isPremium !== "boolean") {
+    return t("error.booleanSetting");
+  }
   return null;
 }
 
@@ -89,6 +93,7 @@ export async function createModule(payload: ModulePayload) {
       order: payload.order ?? (last ? last.order + 1 : 0),
       icon: payload.icon || null,
       color: payload.color || null,
+      isPremium: Boolean(payload.isPremium),
       labelFr: text(label.fr),
       labelBn: text(label.bn),
       labelEn: text(label.en),
@@ -113,6 +118,7 @@ export async function updateModule(id: string, payload: ModulePayload) {
     ...(payload.order != null ? { order: payload.order } : {}),
     ...(payload.icon !== undefined ? { icon: payload.icon || null } : {}),
     ...(payload.color !== undefined ? { color: payload.color || null } : {}),
+    ...(payload.isPremium !== undefined ? { isPremium: payload.isPremium } : {}),
     ...labelColumns(payload.label),
     ...descriptionColumns(payload.description),
   };

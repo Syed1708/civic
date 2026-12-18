@@ -10,7 +10,8 @@
     "seed": "tsx src/seed.ts",
     "studio": "prisma studio",
     "check-seed": "tsx src/check-seed.ts",
-    "check": "tsx src/check-seed.ts && tsx src/check-exam.ts && tsx src/check-flows.ts"
+    "check-premium": "tsx src/check-premium.ts",
+    "check": "tsx src/check-seed.ts && tsx src/check-exam.ts && tsx src/check-flows.ts && tsx src/check-premium.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.2.1"

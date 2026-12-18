@@ -4,9 +4,11 @@ import { ArrowLeft, BookOpen, Check, Play } from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
+import { getModuleAccessMap } from "@/lib/access";
 import { getModuleByCode } from "@/lib/content";
 import { getUserLearningProgress } from "@/lib/progress";
 import { ModuleIcon } from "@/components/module-icon";
+import { PremiumLock } from "@/components/premium-lock";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
@@ -21,11 +23,43 @@ export default async function ModuleDetailPage({
   const lang = await getLang();
   const t = getT(lang);
 
-  const [mod, learning] = await Promise.all([
-    getModuleByCode(code, lang),
-    getUserLearningProgress(session.user.id),
-  ]);
+  const mod = await getModuleByCode(code, lang);
   if (!mod) notFound();
+
+  const role = (session.user as { role?: string }).role;
+  const access = await getModuleAccessMap(session.user.id, role);
+  if (!access.accessible[mod.code]) {
+    return (
+      <div className="animate-in space-y-6">
+        <Link
+          href="/modules"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink"
+        >
+          <ArrowLeft className="size-3.5" />
+          {t("common.back")}
+        </Link>
+
+        <header className="card overflow-hidden">
+          <div className="flex items-start gap-4 p-5">
+            <ModuleIcon icon={mod.icon} color={mod.color} />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-extrabold tracking-tight text-ink">{mod.label}</h1>
+                {mod.isPremium ? <Badge tone="brand">{t("premium.badge")}</Badge> : null}
+              </div>
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
+                {mod.description}
+              </p>
+            </div>
+          </div>
+        </header>
+
+        <PremiumLock title={mod.label} />
+      </div>
+    );
+  }
+
+  const learning = await getUserLearningProgress(session.user.id);
 
   const moduleProgress = learning.byModule[mod.code] ?? {
     total: 0,

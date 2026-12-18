@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ClipboardCheck } from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
+import { getModuleAccessMap } from "@/lib/access";
 import { pickLabel } from "@/lib/labels";
 import { getActiveMockTest } from "@/lib/exam-configs";
 import { getMockTestQuestions } from "@/lib/content";
@@ -16,10 +17,14 @@ export default async function MockTestStartPage({
 }: {
   params: Promise<{ mockTestId: string }>;
 }) {
-  await requireAuth();
+  const session = await requireAuth();
   const { mockTestId } = await params;
   const lang = await getLang();
   const t = getT(lang);
+
+  const role = (session.user as { role?: string }).role;
+  const access = await getModuleAccessMap(session.user.id, role);
+  if (!access.hasPremium) redirect("/premium");
 
   const mockTest = await getActiveMockTest(mockTestId);
   if (!mockTest) notFound();

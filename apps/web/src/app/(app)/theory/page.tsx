@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, Clock } from "lucide-react";
+import { ArrowRight, BookOpen, Clock, Lock } from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
+import { getModuleAccessMap } from "@/lib/access";
 import { getPublishedTheoryCatalog } from "@/lib/content";
 import { ModuleIcon } from "@/components/module-icon";
 import { PageHeader } from "@/components/page-header";
@@ -15,9 +16,11 @@ export async function generateMetadata() {
 }
 
 export default async function TheoryPage() {
-  await requireAuth();
+  const session = await requireAuth();
   const lang = await getLang();
   const t = getT(lang);
+  const role = (session.user as { role?: string }).role;
+  const access = await getModuleAccessMap(session.user.id, role);
   const modules = await getPublishedTheoryCatalog(lang);
   const total = modules.reduce((sum, mod) => sum + mod.entries.length, 0);
 
@@ -42,7 +45,14 @@ export default async function TheoryPage() {
                   <h2 className="text-sm font-bold text-ink">{mod.label}</h2>
                   <p className="mt-0.5 line-clamp-1 text-xs text-muted">{mod.description}</p>
                 </div>
-                <Badge tone="neutral">{t("theory.sheets", { count: mod.entries.length })}</Badge>
+                {access.accessible[mod.code] === false ? (
+                  <Badge tone="brand" className="gap-1">
+                    <Lock className="size-3" />
+                    {t("premium.badge")}
+                  </Badge>
+                ) : (
+                  <Badge tone="neutral">{t("theory.sheets", { count: mod.entries.length })}</Badge>
+                )}
               </div>
 
               <ul className="grid gap-2.5 p-4 sm:grid-cols-2 2xl:grid-cols-3">

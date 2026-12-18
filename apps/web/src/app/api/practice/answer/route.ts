@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@civic/db";
 import { getSession } from "@/lib/session";
+import { getModuleAccessMap } from "@/lib/access";
 import { gradeAnswer, qualityFromAnswer, scheduleReview } from "@civic/core";
 
 export async function POST(request: Request) {
@@ -25,12 +26,23 @@ export async function POST(request: Request) {
     where: { id: questionId },
     include: {
       options: true,
-      submodules: { include: { submodule: { select: { moduleId: true } } } },
+      submodules: {
+        include: { submodule: { select: { moduleId: true, module: { select: { code: true } } } } },
+      },
     },
   });
 
-  if (!question) {
+  if (!question || question.status !== "PUBLISHED") {
     return NextResponse.json({ error: "question not found" }, { status: 404 });
+  }
+
+  const role = (session.user as { role?: string }).role;
+  const access = await getModuleAccessMap(session.user.id, role);
+  const allowed = question.submodules.some(
+    (link) => access.accessible[link.submodule.module.code] === true,
+  );
+  if (!allowed) {
+    return NextResponse.json({ error: "premium_required" }, { status: 403 });
   }
 
   const isCorrect = gradeAnswer(question, optionIds ?? []);

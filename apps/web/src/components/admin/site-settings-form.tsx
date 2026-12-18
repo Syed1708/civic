@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell,
+  Building2,
   Check,
   Globe2,
   Loader2,
@@ -35,6 +36,16 @@ export interface SiteSettingsFormValues {
   maintenanceMessage: string;
   announcementEnabled: boolean;
   announcement: string;
+  legalPublisherName: string;
+  legalPublisherAddress: string;
+  legalPublisherSiret: string;
+  legalPublicationDirector: string;
+  legalContactEmail: string;
+  legalHostName: string;
+  legalHostAddress: string;
+  legalHostPhone: string;
+  legalMediatorName: string;
+  legalMediatorWebsite: string;
 }
 
 const UI_LANGS: Lang[] = ["bn", "fr", "en", "ar", "ps"];
@@ -285,6 +296,121 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
           </div>
         </section>
       </div>
+
+      <section className="card overflow-hidden">
+        <SectionHeader
+          icon={<Building2 className="size-4" />}
+          title={t("admin.legalInfo")}
+          description={t("admin.legalInfoHint")}
+        />
+        <div className="space-y-5 px-5 py-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="legal-publisher-name">{t("admin.legalPublisherName")}</Label>
+              <Input
+                id="legal-publisher-name"
+                value={values.legalPublisherName}
+                maxLength={300}
+                onChange={(event) => update("legalPublisherName", event.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="legal-publisher-siret">{t("admin.legalPublisherSiret")}</Label>
+              <Input
+                id="legal-publisher-siret"
+                value={values.legalPublisherSiret}
+                maxLength={120}
+                onChange={(event) => update("legalPublisherSiret", event.target.value)}
+              />
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="legal-publisher-address">{t("admin.legalPublisherAddress")}</Label>
+            <Textarea
+              id="legal-publisher-address"
+              rows={2}
+              maxLength={1000}
+              value={values.legalPublisherAddress}
+              onChange={(event) => update("legalPublisherAddress", event.target.value)}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="legal-publication-director">
+                {t("admin.legalPublicationDirector")}
+              </Label>
+              <Input
+                id="legal-publication-director"
+                value={values.legalPublicationDirector}
+                maxLength={200}
+                onChange={(event) => update("legalPublicationDirector", event.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="legal-contact-email">{t("admin.legalContactEmail")}</Label>
+              <Input
+                id="legal-contact-email"
+                type="email"
+                value={values.legalContactEmail}
+                maxLength={200}
+                onChange={(event) => update("legalContactEmail", event.target.value)}
+              />
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="legal-host-name">{t("admin.legalHostName")}</Label>
+              <Input
+                id="legal-host-name"
+                value={values.legalHostName}
+                maxLength={200}
+                onChange={(event) => update("legalHostName", event.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="legal-host-phone">{t("admin.legalHostPhone")}</Label>
+              <Input
+                id="legal-host-phone"
+                value={values.legalHostPhone}
+                maxLength={80}
+                onChange={(event) => update("legalHostPhone", event.target.value)}
+              />
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="legal-host-address">{t("admin.legalHostAddress")}</Label>
+            <Textarea
+              id="legal-host-address"
+              rows={2}
+              maxLength={1000}
+              value={values.legalHostAddress}
+              onChange={(event) => update("legalHostAddress", event.target.value)}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="legal-mediator-name">{t("admin.legalMediatorName")}</Label>
+              <Input
+                id="legal-mediator-name"
+                value={values.legalMediatorName}
+                maxLength={200}
+                onChange={(event) => update("legalMediatorName", event.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="legal-mediator-website">{t("admin.legalMediatorWebsite")}</Label>
+              <Input
+                id="legal-mediator-website"
+                type="url"
+                value={values.legalMediatorWebsite}
+                maxLength={300}
+                onChange={(event) => update("legalMediatorWebsite", event.target.value)}
+              />
+            </div>
+          </div>
+          <p className="text-xs text-muted">{t("admin.legalPlaceholderHint")}</p>
+        </div>
+      </section>
 
       <div className="sticky bottom-4 z-20">
         <div className="card flex flex-wrap items-center justify-between gap-3 px-4 py-3 shadow-lg shadow-stone-900/5">

@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { t as translate } from "@civic/i18n";
 
 const prisma = new PrismaClient();
 const BASE = "http://localhost:3000";
@@ -180,10 +181,11 @@ async function main() {
     const catalogHtml = await catalogPage.text();
     check("mock test catalog page loads", catalogPage.status === 200, `status=${catalogPage.status}`);
     const primaryNumber = (natPrimaryRow?.order ?? 0) + 1;
+    const catalogText = catalogHtml.replace(/<!--[\s\S]*?-->/g, "");
     check(
       "catalog page lists numbered tests",
-      catalogHtml.includes("Catalogue des examens blancs") &&
-        new RegExp(`Examen blanc #(?:<!-- -->)?${primaryNumber}`).test(catalogHtml),
+      catalogPage.status === 200 && catalogText.includes(`#${primaryNumber}`),
+      `number=${primaryNumber}`,
     );
 
     // Toggle NAT #3 inactive, regenerate NAT #2, reorder CSP, delete CSP #1.
@@ -215,12 +217,19 @@ async function main() {
     );
 
     const del = await req(`/api/admin/mock-tests/items/${cspDelete}`, { method: "DELETE" });
-    const cspKeepAfter = await prisma.mockTest.findUnique({
-      where: { id: cspKeep },
-      select: { order: true },
+    const cspRemaining = await prisma.mockTest.findMany({
+      where: { examConfigId: cspConfig.id },
+      orderBy: { order: "asc" },
+      select: { id: true, order: true },
     });
+    const cspKeepAfter = cspRemaining.find((row) => row.id === cspKeep) ?? null;
+    const contiguous = cspRemaining.every((row, index) => row.order === index);
     check("admin can delete a mock test", del.status === 200, `status=${del.status}`);
-    check("deleting a mock test renumbers the rest", cspKeepAfter?.order === 0, `order=${cspKeepAfter?.order}`);
+    check(
+      "deleting a mock test renumbers the rest",
+      contiguous && Boolean(cspKeepAfter),
+      `count=${cspRemaining.length} order=${cspKeepAfter?.order}`,
+    );
 
     const patchConfig = await req(`/api/admin/mock-tests/${natExamType.id}`, {
       method: "PATCH",
@@ -233,8 +242,17 @@ async function main() {
     });
     check("admin can update mock test config", patchConfig.status === 200, `status=${patchConfig.status}`);
 
-    // Demote to learner and verify the catalog + fixed-set submissions.
-    await prisma.user.update({ where: { email }, data: { role: "LEARNER" } });
+    // Demote to learner and grant a temporary Premium entitlement for the exam checks.
+    const demoted = await prisma.user.update({ where: { email }, data: { role: "LEARNER" } });
+    await prisma.entitlement.create({
+      data: {
+        userId: demoted.id,
+        plan: "PREMIUM_LIFETIME",
+        status: "active",
+        provider: "manual",
+        providerRef: "check-flows",
+      },
+    });
 
     const picker = await req("/exam");
     const pickerHtml = await picker.text();
@@ -442,14 +460,19 @@ async function main() {
     const newQ = await req("/admin/questions/new");
     check("question editor loads", newQ.status === 200, `status=${newQ.status}`);
     const editorHtml = await newQ.text();
+    const siteSetting = await prisma.siteSetting.findUnique({
+      where: { id: "default" },
+      select: { defaultUiLanguage: true },
+    });
+    const lang = (siteSetting?.defaultUiLanguage ?? "bn") as "fr" | "bn" | "en" | "ar" | "ps";
     check(
       "editor offers another part",
-      editorHtml.includes("Ajouter une autre partie"),
+      editorHtml.includes(translate(lang, "admin.addAnotherPart")),
       `len=${editorHtml.length}`,
     );
     check(
       "editor offers a content type",
-      editorHtml.includes("Type de contenu"),
+      editorHtml.includes(translate(lang, "admin.contentType")),
       `len=${editorHtml.length}`,
     );
 

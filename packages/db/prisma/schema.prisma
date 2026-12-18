@@ -28,6 +28,8 @@ model User {
   progress     Progress[]
   attempts     Attempt[]
   entitlements Entitlement[]
+  payments     Payment[]
+  accessRequests AccessRequest[]
   reports      Report[]
 }
 
@@ -187,6 +189,7 @@ model Module {
   descriptionAr String? @db.Text
   icon          String?
   color         String?
+  isPremium     Boolean @default(false)
 
   submodules Submodule[]
   progress   Progress[]
@@ -468,10 +471,15 @@ model Entitlement {
   providerRef      String?
   currentPeriodEnd DateTime?
   createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  grantedBy        String?
+  note             String?   @db.Text
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([userId, status])
+  @@index([providerRef])
 }
 
 enum Plan {
@@ -479,6 +487,53 @@ enum Plan {
   PREMIUM_MONTHLY
   PREMIUM_YEARLY
   PREMIUM_LIFETIME
+  PREMIUM_QUARTERLY
+}
+
+model Payment {
+  id                   String   @id @default(cuid())
+  userId               String
+  provider             String   @default("stripe")
+  providerRef          String   @unique
+  providerPaymentRef   String?
+  amountCents          Int
+  currency             String   @default("EUR")
+  status               String   @default("paid")
+  plan                 Plan     @default(PREMIUM_QUARTERLY)
+  customerEmail        String?
+  termsVersion         String?
+  termsAcceptedAt      DateTime?
+  withdrawalWaivedAt   DateTime?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([providerPaymentRef])
+}
+
+model AccessRequest {
+  id          String              @id @default(cuid())
+  userId      String
+  message     String              @db.Text
+  status      AccessRequestStatus @default(PENDING)
+  adminNote   String?             @db.Text
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([userId])
+}
+
+enum AccessRequestStatus {
+  PENDING
+  APPROVED
+  DENIED
 }
 
 model Donation {
@@ -539,6 +594,16 @@ model SiteSetting {
   maintenanceMessage      String?  @db.Text
   announcementEnabled     Boolean  @default(false)
   announcement            String?  @db.Text
+  legalPublisherName       String?
+  legalPublisherAddress    String?  @db.Text
+  legalPublisherSiret      String?
+  legalPublicationDirector String?
+  legalContactEmail        String?
+  legalHostName            String?
+  legalHostAddress         String?  @db.Text
+  legalHostPhone           String?
+  legalMediatorName        String?
+  legalMediatorWebsite     String?
   updatedAt               DateTime @updatedAt
   updatedBy               String?
 }

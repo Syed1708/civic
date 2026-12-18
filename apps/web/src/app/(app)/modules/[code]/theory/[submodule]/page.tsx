@@ -6,8 +6,10 @@ import { ArrowLeft, ArrowRight, Clock, Play } from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
+import { getModuleAccessMap } from "@/lib/access";
 import { getModuleByCode, getPublishedTheory } from "@/lib/content";
 import { ModuleIcon } from "@/components/module-icon";
+import { PremiumLock } from "@/components/premium-lock";
 import { RichContent } from "@/components/rich-content";
 
 export default async function SubmoduleTheoryPage({
@@ -15,19 +17,35 @@ export default async function SubmoduleTheoryPage({
 }: {
   params: Promise<{ code: string; submodule: string }>;
 }) {
-  await requireAuth();
+  const session = await requireAuth();
   const { code, submodule } = await params;
   const lang = await getLang();
   const t = getT(lang);
 
-  const [mod, theory] = await Promise.all([
-    getModuleByCode(code, lang),
-    getPublishedTheory(submodule),
-  ]);
+  const mod = await getModuleByCode(code, lang);
   if (!mod) notFound();
 
   const sub = mod.submodules.find((row) => row.code === submodule);
   if (!sub) notFound();
+
+  const role = (session.user as { role?: string }).role;
+  const access = await getModuleAccessMap(session.user.id, role);
+  if (!access.accessible[mod.code]) {
+    return (
+      <div className="animate-in space-y-6">
+        <Link
+          href={`/modules/${mod.code}`}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink"
+        >
+          <ArrowLeft className="size-3.5" />
+          {mod.label}
+        </Link>
+        <PremiumLock title={mod.label} />
+      </div>
+    );
+  }
+
+  const theory = await getPublishedTheory(submodule);
 
   const theorySubmodules = mod.submodules.filter((row) => row.hasTheory);
   const currentIndex = theorySubmodules.findIndex((row) => row.code === submodule);

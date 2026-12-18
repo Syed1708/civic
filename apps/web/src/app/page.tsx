@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ClipboardCheck, Globe2, Layers, LineChart, Timer, ShieldCheck } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { LandingCopy } from "@/components/landing-copy";
 import { getT } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
@@ -95,12 +96,7 @@ export default async function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-line bg-white">
-        <div className="flex w-full flex-col gap-2 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p className="text-xs text-muted">{t("landing.disclaimer")}</p>
-          <p className="text-xs text-muted">Civic · 2026</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

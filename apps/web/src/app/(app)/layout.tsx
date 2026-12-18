@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
-import { Megaphone, Wrench } from "lucide-react";
-import { SiteHeader } from "@/components/site-header";
+import { Wrench } from "lucide-react";
+import { LearnerShell } from "@/components/learner-shell";
 import { Logo } from "@/components/logo";
 import { getSession, isAdminRole } from "@/lib/session";
+import { getPremiumStatus } from "@/lib/access";
 import { getSiteSettings } from "@/lib/site-settings";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
@@ -46,19 +47,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         role: (session.user as { role?: string }).role,
       }
     : null;
+  const premiumActive = session?.user
+    ? (await getPremiumStatus(session.user.id)).active
+    : false;
+  const announcement =
+    site.announcementEnabled && site.announcement?.trim() ? site.announcement.trim() : null;
 
   return (
-    <div className="mx-auto min-h-dvh w-full sm:w-[90%] lg:w-[85%]">
-      <SiteHeader user={user} />
-      {site.announcementEnabled && site.announcement?.trim() ? (
-        <div className="border-b border-brand-200 bg-brand-50/60">
-          <div className="flex w-full items-start gap-2.5 px-4 py-2.5 text-sm font-medium text-brand-900 sm:px-6">
-            <Megaphone className="mt-0.5 size-4 shrink-0 text-brand-700" />
-            <p className="whitespace-pre-line">{site.announcement.trim()}</p>
-          </div>
-        </div>
-      ) : null}
-      <main className="w-full px-4 py-8 sm:px-6">{children}</main>
-    </div>
+    <LearnerShell user={user} premiumActive={premiumActive} announcement={announcement}>
+      {children}
+    </LearnerShell>
   );
 }

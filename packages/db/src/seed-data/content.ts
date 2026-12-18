@@ -5,6 +5,7 @@ export const MODULES = [
     order: 1,
     icon: "Scale",
     color: "#c2410c",
+    isPremium: false,
     label: {
       fr: "Principes et valeurs de la République",
       bn: "প্রজাতন্ত্রের নীতি ও মূল্যবোধ",
@@ -23,6 +24,7 @@ export const MODULES = [
     order: 2,
     icon: "Landmark",
     color: "#1d4ed8",
+    isPremium: true,
     label: {
       fr: "Système institutionnel et politique",
       bn: "প্রাতিষ্ঠানিক ও রাজনৈতিক ব্যবস্থা",
@@ -41,6 +43,7 @@ export const MODULES = [
     order: 3,
     icon: "ShieldCheck",
     color: "#15803d",
+    isPremium: true,
     label: {
       fr: "Droits et devoirs",
       bn: "অধিকার ও কর্তব্য",
@@ -59,6 +62,7 @@ export const MODULES = [
     order: 4,
     icon: "BookOpen",
     color: "#7c3aed",
+    isPremium: true,
     label: {
       fr: "Histoire, géographie et culture",
       bn: "ইতিহাস, ভূগোল ও সংস্কৃতি",
@@ -77,6 +81,7 @@ export const MODULES = [
     order: 5,
     icon: "Home",
     color: "#db2777",
+    isPremium: true,
     label: {
       fr: "Vivre dans la société française",
       bn: "ফরাসি সমাজে জীবন",

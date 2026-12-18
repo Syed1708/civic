@@ -7,6 +7,7 @@ import { LANG_LABELS } from "@civic/core";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useLang } from "@/components/language-provider";
 import {
@@ -78,6 +79,7 @@ export function ModuleForm({
             order: Number(values.order),
             icon: values.icon,
             color: values.color,
+            isPremium: values.isPremium,
             label: values.label,
             description: values.description,
             examTypeIds: values.examTypeIds,
@@ -158,6 +160,14 @@ export function ModuleForm({
               />
             </div>
           </div>
+        </div>
+        <div className="mt-4 rounded-xl border border-line px-4">
+          <Switch
+            checked={values.isPremium}
+            onCheckedChange={(value) => update("isPremium", value)}
+            label={t("admin.modulePremium")}
+            description={t("admin.modulePremiumHint")}
+          />
         </div>
       </section>
 

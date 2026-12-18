@@ -169,6 +169,7 @@ async function main() {
         order: m.order,
         icon: m.icon,
         color: m.color,
+        isPremium: m.isPremium,
         labelFr: m.label.fr,
         labelBn: m.label.bn,
         labelEn: m.label.en,

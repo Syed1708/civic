@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowRight, ClipboardCheck, Flame, LayoutDashboard, Target, Repeat2 } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Crown, Flame, LayoutDashboard, Target, Repeat2 } from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
+import { getModuleAccessMap } from "@/lib/access";
 import {
   getProgressOverview,
   getUserLearningProgress,
@@ -28,12 +29,18 @@ export default async function DashboardPage() {
   const t = getT(lang);
   const userId = session.user.id;
 
+  const role = (session.user as { role?: string }).role;
+  const access = await getModuleAccessMap(userId, role);
+  const allowedCodes = Object.entries(access.accessible)
+    .filter(([, allowed]) => allowed)
+    .map(([code]) => code);
+
   const [overview, streak, dailyCount, settings, learning] = await Promise.all([
-    getProgressOverview(userId, lang),
+    getProgressOverview(userId, lang, allowedCodes),
     getStreak(userId),
     getDailyCount(userId),
     getSettings(userId, lang),
-    getUserLearningProgress(userId),
+    getUserLearningProgress(userId, allowedCodes),
   ]);
 
   const goalPct = Math.min(100, Math.round((dailyCount / Math.max(1, settings.dailyGoal)) * 100));
@@ -54,6 +61,19 @@ export default async function DashboardPage() {
           </Link>
         }
       />
+
+      {!access.hasPremium ? (
+        <section className="card flex flex-wrap items-center justify-between gap-3 border-brand-200 bg-brand-50/40 p-4">
+          <p className="text-sm font-semibold text-ink">{t("premium.upsellShort")}</p>
+          <Link
+            href="/premium"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-800"
+          >
+            <Crown className="size-3.5" />
+            {t("premium.cta")}
+          </Link>
+        </section>
+      ) : null}
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard

@@ -19,6 +19,16 @@ export interface SiteSettings {
   maintenanceMessage: string | null;
   announcementEnabled: boolean;
   announcement: string | null;
+  legalPublisherName: string | null;
+  legalPublisherAddress: string | null;
+  legalPublisherSiret: string | null;
+  legalPublicationDirector: string | null;
+  legalContactEmail: string | null;
+  legalHostName: string | null;
+  legalHostAddress: string | null;
+  legalHostPhone: string | null;
+  legalMediatorName: string | null;
+  legalMediatorWebsite: string | null;
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
@@ -32,6 +42,16 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   maintenanceMessage: null,
   announcementEnabled: false,
   announcement: null,
+  legalPublisherName: null,
+  legalPublisherAddress: null,
+  legalPublisherSiret: null,
+  legalPublicationDirector: null,
+  legalContactEmail: null,
+  legalHostName: null,
+  legalHostAddress: null,
+  legalHostPhone: null,
+  legalMediatorName: null,
+  legalMediatorWebsite: null,
 };
 
 export interface SiteSettingsInput {
@@ -45,7 +65,30 @@ export interface SiteSettingsInput {
   maintenanceMessage?: unknown;
   announcementEnabled?: unknown;
   announcement?: unknown;
+  legalPublisherName?: unknown;
+  legalPublisherAddress?: unknown;
+  legalPublisherSiret?: unknown;
+  legalPublicationDirector?: unknown;
+  legalContactEmail?: unknown;
+  legalHostName?: unknown;
+  legalHostAddress?: unknown;
+  legalHostPhone?: unknown;
+  legalMediatorName?: unknown;
+  legalMediatorWebsite?: unknown;
 }
+
+export const LEGAL_SETTING_FIELDS = [
+  "legalPublisherName",
+  "legalPublisherAddress",
+  "legalPublisherSiret",
+  "legalPublicationDirector",
+  "legalContactEmail",
+  "legalHostName",
+  "legalHostAddress",
+  "legalHostPhone",
+  "legalMediatorName",
+  "legalMediatorWebsite",
+] as const;
 
 export function validateSiteSettings(
   payload: SiteSettingsInput,
@@ -96,6 +139,19 @@ export function validateSiteSettings(
   ) {
     return t("admin.announcementRequired");
   }
+  for (const field of LEGAL_SETTING_FIELDS) {
+    const value = payload[field];
+    if (value != null && (typeof value !== "string" || value.length > 1000)) {
+      return t("error.legalFieldTooLong");
+    }
+  }
+  if (
+    typeof payload.legalContactEmail === "string" &&
+    payload.legalContactEmail.trim() &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.legalContactEmail.trim())
+  ) {
+    return t("error.invalidLegalEmail");
+  }
   return null;
 }
 
@@ -120,6 +176,16 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     maintenanceMessage: row.maintenanceMessage,
     announcementEnabled: row.announcementEnabled,
     announcement: row.announcement,
+    legalPublisherName: row.legalPublisherName,
+    legalPublisherAddress: row.legalPublisherAddress,
+    legalPublisherSiret: row.legalPublisherSiret,
+    legalPublicationDirector: row.legalPublicationDirector,
+    legalContactEmail: row.legalContactEmail,
+    legalHostName: row.legalHostName,
+    legalHostAddress: row.legalHostAddress,
+    legalHostPhone: row.legalHostPhone,
+    legalMediatorName: row.legalMediatorName,
+    legalMediatorWebsite: row.legalMediatorWebsite,
   };
 }
 
@@ -127,6 +193,9 @@ export async function updateSiteSettings(
   payload: SiteSettingsInput,
   updatedBy: string | null,
 ) {
+  const cleanLegal = (value: unknown) =>
+    typeof value === "string" && value.trim() ? value.trim() : null;
+
   const data = {
     defaultUiLanguage: payload.defaultUiLanguage as string,
     defaultQuestionLanguage: payload.defaultQuestionLanguage as string,
@@ -144,6 +213,16 @@ export async function updateSiteSettings(
       typeof payload.announcement === "string" && payload.announcement.trim()
         ? payload.announcement.trim()
         : null,
+    legalPublisherName: cleanLegal(payload.legalPublisherName),
+    legalPublisherAddress: cleanLegal(payload.legalPublisherAddress),
+    legalPublisherSiret: cleanLegal(payload.legalPublisherSiret),
+    legalPublicationDirector: cleanLegal(payload.legalPublicationDirector),
+    legalContactEmail: cleanLegal(payload.legalContactEmail),
+    legalHostName: cleanLegal(payload.legalHostName),
+    legalHostAddress: cleanLegal(payload.legalHostAddress),
+    legalHostPhone: cleanLegal(payload.legalHostPhone),
+    legalMediatorName: cleanLegal(payload.legalMediatorName),
+    legalMediatorWebsite: cleanLegal(payload.legalMediatorWebsite),
     updatedBy,
   };
 

@@ -42,6 +42,16 @@ export default async function AdminSettingsPage() {
           maintenanceMessage: settings.maintenanceMessage ?? "",
           announcementEnabled: settings.announcementEnabled,
           announcement: settings.announcement ?? "",
+          legalPublisherName: settings.legalPublisherName ?? "",
+          legalPublisherAddress: settings.legalPublisherAddress ?? "",
+          legalPublisherSiret: settings.legalPublisherSiret ?? "",
+          legalPublicationDirector: settings.legalPublicationDirector ?? "",
+          legalContactEmail: settings.legalContactEmail ?? "",
+          legalHostName: settings.legalHostName ?? "",
+          legalHostAddress: settings.legalHostAddress ?? "",
+          legalHostPhone: settings.legalHostPhone ?? "",
+          legalMediatorName: settings.legalMediatorName ?? "",
+          legalMediatorWebsite: settings.legalMediatorWebsite ?? "",
         }}
       />
     </div>

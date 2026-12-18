@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@civic/db";
 import { getSession } from "@/lib/session";
+import { hasPremiumAccess } from "@/lib/access";
 import { getActiveMockTest } from "@/lib/exam-configs";
 import { getMockTestQuestions } from "@/lib/content";
 import { scoreExam } from "@civic/core";
@@ -9,6 +10,11 @@ export async function POST(request: Request) {
   const session = await getSession();
   if (!session?.user) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const role = (session.user as { role?: string }).role;
+  if (!(await hasPremiumAccess(session.user.id, role))) {
+    return NextResponse.json({ error: "premium_required" }, { status: 403 });
   }
 
   let body: {

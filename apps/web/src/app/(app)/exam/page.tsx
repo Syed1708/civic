@@ -3,11 +3,13 @@ import { ArrowRight, ClipboardCheck, Clock, GraduationCap, ListChecks } from "lu
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
+import { getModuleAccessMap } from "@/lib/access";
 import { pickLabel } from "@/lib/labels";
 import { getActiveMockTestsGrouped, getLatestMockTestAttempts } from "@/lib/exam-configs";
 import { passMarkFor } from "@/lib/admin-mock-tests-shared";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
+import { PremiumLock } from "@/components/premium-lock";
 import { formatPoints } from "@/lib/utils";
 
 export async function generateMetadata() {
@@ -20,6 +22,21 @@ export default async function ExamPage() {
   const session = await requireAuth();
   const lang = await getLang();
   const t = getT(lang);
+
+  const role = (session.user as { role?: string }).role;
+  const access = await getModuleAccessMap(session.user.id, role);
+  if (!access.hasPremium) {
+    return (
+      <div className="animate-in space-y-6">
+        <PageHeader
+          icon={<ClipboardCheck className="size-5" />}
+          title={t("exam.title")}
+          subtitle={t("exam.choose")}
+        />
+        <PremiumLock title={t("exam.title")} description={t("premium.examLockedBody")} />
+      </div>
+    );
+  }
 
   const [groups, latestAttempts] = await Promise.all([
     getActiveMockTestsGrouped(),

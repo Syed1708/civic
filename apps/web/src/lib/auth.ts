@@ -115,6 +115,21 @@ export const auth = betterAuth({
             data: { role: "ADMIN" },
           });
         },
+        after: async (session) => {
+          try {
+            const user = await prisma.user.findUnique({
+              where: { id: session.userId },
+              select: { role: true },
+            });
+            if (user && user.role === "LEARNER") {
+              await prisma.session.deleteMany({
+                where: { userId: session.userId, id: { not: session.id } },
+              });
+            }
+          } catch (error) {
+            console.error("Failed to revoke other sessions", error);
+          }
+        },
       },
     },
   },
