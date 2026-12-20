@@ -96,7 +96,8 @@ export default async function ConfidentialitePage() {
                   </td>
                   <td className={tdClass}>
                     Identifiant de session et de paiement Stripe, montant, devise, statut du
-                    paiement, e-mail de facturation, date d&apos;acceptation des CGV, date de
+                    paiement, e-mail de facturation, numéro de facture et liens de consultation ou
+                    de téléchargement de la facture, date d&apos;acceptation des CGV, date de
                     renonciation au droit de rétractation, version des CGV. Aucune donnée de carte
                     bancaire n&apos;est stockée sur nos serveurs. Finalité : traitement des achats,
                     preuve des consentements et facturation.
@@ -131,14 +132,17 @@ export default async function ConfidentialitePage() {
                   </td>
                   <td className={tdClass}>
                     Jeton de session, adresse IP, identifiant navigateur (user-agent), dates de
-                    connexion, pour assurer la sécurité du compte et limiter l&apos;accès à une
-                    seule session active par compte apprenant. Finalité : sécurité, prévention du
-                    partage de compte.
+                    connexion et historique des connexions (date, adresse IP, appareil), pour
+                    assurer la sécurité du compte, limiter l&apos;accès à une seule session active
+                    par compte apprenant et permettre au support de tracer les connexions.
+                    L&apos;administrateur peut consulter ces données de connexion, de paiement et
+                    de facturation pour la gestion et le support du service. Finalité : sécurité,
+                    prévention du partage de compte, gestion et support.
                   </td>
                   <td className={tdClass}>Intérêt légitime (art. 6.1.f RGPD)</td>
                   <td className={tdClass}>
                     Durée de vie de la session (30 jours maximum) ; suppression à la déconnexion ou
-                    lors d&apos;une nouvelle connexion.
+                    lors d&apos;une nouvelle connexion. Historique des connexions conservé 12 mois.
                   </td>
                 </tr>
               </tbody>

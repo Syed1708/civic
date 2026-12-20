@@ -21,6 +21,8 @@ model User {
   updatedAt     DateTime  @updatedAt
   role          Role      @default(LEARNER)
   status        UserStatus @default(ACTIVE)
+  lastLoginAt   DateTime?
+  loginCount    Int       @default(0)
 
   sessions     Session[]
   accounts     Account[]
@@ -30,6 +32,7 @@ model User {
   entitlements Entitlement[]
   payments     Payment[]
   accessRequests AccessRequest[]
+  loginEvents  LoginEvent[]
   reports      Report[]
 }
 
@@ -58,6 +61,18 @@ model Session {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model LoginEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  ipAddress String?
+  userAgent String?  @db.Text
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model Account {
@@ -504,6 +519,12 @@ model Payment {
   termsVersion         String?
   termsAcceptedAt      DateTime?
   withdrawalWaivedAt   DateTime?
+  invoiceId            String?  @unique
+  invoiceNumber        String?
+  invoiceHostedUrl     String?  @db.Text
+  invoicePdfUrl        String?  @db.Text
+  invoiceStatus        String?
+  refundedAt           DateTime?
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
@@ -511,6 +532,8 @@ model Payment {
 
   @@index([userId])
   @@index([providerPaymentRef])
+  @@index([status])
+  @@index([createdAt])
 }
 
 model AccessRequest {

@@ -10,19 +10,24 @@ export interface PremiumStatus {
   entitlementId: string | null;
 }
 
+export interface EntitlementSummaryInput {
+  id?: string;
+  plan: string;
+  status: string;
+  provider?: string | null;
+  currentPeriodEnd: Date | null;
+}
+
 export interface ModuleAccessMap {
   hasPremium: boolean;
   bypass: boolean;
   accessible: Record<string, boolean>;
 }
 
-export async function getPremiumStatus(userId: string): Promise<PremiumStatus> {
-  const now = new Date();
-  const rows = await prisma.entitlement.findMany({
-    where: { userId, status: "active", plan: { not: "FREE" } },
-    orderBy: { createdAt: "desc" },
-  });
-
+export function summarizeEntitlementRows(
+  rows: readonly EntitlementSummaryInput[],
+  now = new Date(),
+): PremiumStatus {
   let active = false;
   let unlimited = false;
   let expiresAt: Date | null = null;
@@ -30,6 +35,7 @@ export async function getPremiumStatus(userId: string): Promise<PremiumStatus> {
   let entitlementId: string | null = null;
 
   for (const row of rows) {
+    if (row.status !== "active" || row.plan === "FREE") continue;
     const isValid = row.currentPeriodEnd === null || row.currentPeriodEnd > now;
     if (!isValid) continue;
     active = true;
@@ -39,7 +45,7 @@ export async function getPremiumStatus(userId: string): Promise<PremiumStatus> {
       expiresAt = row.currentPeriodEnd;
     }
     if (!entitlementId) {
-      entitlementId = row.id;
+      entitlementId = row.id ?? null;
       source = row.provider === "manual" ? "manual" : row.provider === "stripe" ? "stripe" : null;
     }
   }
@@ -50,6 +56,24 @@ export async function getPremiumStatus(userId: string): Promise<PremiumStatus> {
     expiresAt: active && !unlimited ? expiresAt : null,
     source,
     entitlementId,
+  };
+}
+
+export async function getPremiumStatus(userId: string): Promise<PremiumStatus> {
+  const rows = await prisma.entitlement.findMany({
+    where: { userId, status: "active", plan: { not: "FREE" } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, plan: true, status: true, provider: true, currentPeriodEnd: true },
+  });
+
+  return summarizeEntitlementRows(rows);
+}
+
+export function activePremiumWhere(now = new Date()) {
+  return {
+    status: "active",
+    plan: { not: "FREE" as const },
+    OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: now } }],
   };
 }
 

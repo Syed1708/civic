@@ -39,10 +39,16 @@ export async function updateUserRole(actorId: string, userId: string, role: User
     }
   }
 
-  return prisma.user.update({
-    where: { id: userId },
-    data: { role },
-    select: { id: true, role: true, status: true },
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.user.update({
+      where: { id: userId },
+      data: { role },
+      select: { id: true, role: true, status: true },
+    });
+    if (role === "LEARNER") {
+      await tx.session.deleteMany({ where: { userId } });
+    }
+    return updated;
   });
 }
 

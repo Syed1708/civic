@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, Crown, Lock } from "lucide-react";
+import { Check, Crown, Lock, Receipt } from "lucide-react";
 import { prisma } from "@civic/db";
 import { getSession } from "@/lib/session";
 import { getLang } from "@/lib/lang";
@@ -155,6 +155,26 @@ export default async function PremiumPage({
           <p className="mt-2 text-sm leading-relaxed text-muted">{t("premium.freeBody")}</p>
         </section>
       </div>
+
+      {session?.user ? (
+        <section className="card flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="flex items-center gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+              <Receipt className="size-4" />
+            </span>
+            <div>
+              <p className="text-sm font-bold text-ink">{t("invoices.title")}</p>
+              <p className="mt-0.5 text-xs text-muted">{t("invoices.shortHint")}</p>
+            </div>
+          </div>
+          <Link
+            href="/invoices"
+            className="inline-flex h-9 items-center rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink hover:border-brand-300"
+          >
+            {t("invoices.open")}
+          </Link>
+        </section>
+      ) : null}
 
       {session?.user && !status?.active ? (
         <AccessRequestSection

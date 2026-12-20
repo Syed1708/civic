@@ -117,17 +117,40 @@ export const auth = betterAuth({
         },
         after: async (session) => {
           try {
+            const now = new Date();
+            const cutoff = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+            const meta = session as typeof session & {
+              ipAddress?: string | null;
+              userAgent?: string | null;
+            };
             const user = await prisma.user.findUnique({
               where: { id: session.userId },
               select: { role: true },
             });
-            if (user && user.role === "LEARNER") {
-              await prisma.session.deleteMany({
-                where: { userId: session.userId, id: { not: session.id } },
+            await prisma.$transaction(async (tx) => {
+              await tx.user.update({
+                where: { id: session.userId },
+                data: { lastLoginAt: now, loginCount: { increment: 1 } },
               });
-            }
+              await tx.loginEvent.create({
+                data: {
+                  userId: session.userId,
+                  ipAddress: meta.ipAddress ?? null,
+                  userAgent: meta.userAgent ?? null,
+                  createdAt: now,
+                },
+              });
+              await tx.loginEvent.deleteMany({
+                where: { userId: session.userId, createdAt: { lt: cutoff } },
+              });
+              if (user && user.role === "LEARNER") {
+                await tx.session.deleteMany({
+                  where: { userId: session.userId, id: { not: session.id } },
+                });
+              }
+            });
           } catch (error) {
-            console.error("Failed to revoke other sessions", error);
+            console.error("Failed to track login or revoke other sessions", error);
           }
         },
       },

@@ -16,6 +16,8 @@ const API_ERROR_KEYS: Record<string, TranslationKey> = {
   stripe_unavailable: "api.stripeUnavailable",
   "terms required": "api.termsRequired",
   "withdrawal waiver required": "api.withdrawalWaiverRequired",
+  invoice_unavailable: "api.invoiceUnavailable",
+  invoice_not_found: "api.invoiceUnavailable",
   error: "api.generalError",
 };
 

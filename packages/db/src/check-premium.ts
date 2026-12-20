@@ -62,6 +62,8 @@ async function main() {
   const stamp = Date.now();
   const learnerEmail = `premlearner${stamp}@example.com`;
   const adminEmail = `premadmin${stamp}@example.com`;
+  const otherEmail = `premother${stamp}@example.com`;
+  let approvedEntitlementId: string | undefined;
 
   try {
     const learner = makeClient();
@@ -70,6 +72,22 @@ async function main() {
 
     const learnerRow = await prisma.user.findUnique({ where: { email: learnerEmail } });
     if (!learnerRow) throw new Error("learner row missing after sign-up");
+
+    const loginAfterSignup = await prisma.user.findUnique({
+      where: { id: learnerRow.id },
+      select: {
+        lastLoginAt: true,
+        loginCount: true,
+        _count: { select: { loginEvents: true } },
+      },
+    });
+    check(
+      "sign-up records login history and last login",
+      Boolean(loginAfterSignup?.lastLoginAt) &&
+        (loginAfterSignup?.loginCount ?? 0) >= 1 &&
+        (loginAfterSignup?._count.loginEvents ?? 0) >= 1,
+      `count=${loginAfterSignup?.loginCount ?? 0} events=${loginAfterSignup?._count.loginEvents ?? 0}`,
+    );
 
     const freeQuestion = await prisma.question.findFirst({
       where: {
@@ -199,6 +217,7 @@ async function main() {
         "approval grants manual entitlement",
         Boolean(entitlement?.currentPeriodEnd && entitlement.currentPeriodEnd > new Date()),
       );
+      approvedEntitlementId = entitlement?.id;
 
       const premiumAnswerAfter = await learner("/api/practice/answer", {
         method: "POST",
@@ -244,6 +263,17 @@ async function main() {
       `old=${oldSession ? "active" : "none"} new=${newSession ? "active" : "none"}`,
     );
 
+    const loginAfterSecond = await prisma.user.findUnique({
+      where: { id: learnerRow.id },
+      select: { loginCount: true, _count: { select: { loginEvents: true } } },
+    });
+    check(
+      "second login increments login count and history",
+      (loginAfterSecond?.loginCount ?? 0) >= 2 &&
+        (loginAfterSecond?._count.loginEvents ?? 0) >= 2,
+      `count=${loginAfterSecond?.loginCount ?? 0} events=${loginAfterSecond?._count.loginEvents ?? 0}`,
+    );
+
     // Admin sessions stay multi-device.
     const adminDeviceTwo = makeClient();
     const adminSecond = await signIn(adminDeviceTwo, adminEmail);
@@ -254,6 +284,231 @@ async function main() {
       adminSecond.ok && Boolean(adminSessionOne) && Boolean(adminSessionTwo),
       `first=${adminSessionOne ? "active" : "none"} second=${adminSessionTwo ? "active" : "none"}`,
     );
+
+    const adminRow = await prisma.user.findUnique({
+      where: { email: adminEmail },
+      select: { id: true },
+    });
+
+    // Admin tracking pages and invoice access.
+    const adminDetailPage = await admin(`/admin/users/${learnerRow.id}`);
+    const adminDetailHtml = await adminDetailPage.text();
+    check(
+      "admin can open learner detail page",
+      adminDetailPage.status === 200 && adminDetailHtml.includes(learnerRow.email),
+      `status=${adminDetailPage.status}`,
+    );
+
+    const adminUsersPage = await admin("/admin/users");
+    const adminUsersHtml = await adminUsersPage.text();
+    check(
+      "admin users list links to learner detail",
+      adminUsersPage.status === 200 && adminUsersHtml.includes(`/admin/users/${learnerRow.id}`),
+      `status=${adminUsersPage.status}`,
+    );
+
+    const adminPaymentsPage = await admin("/admin/payments");
+    check(
+      "admin can open premium users page",
+      adminPaymentsPage.status === 200,
+      `status=${adminPaymentsPage.status}`,
+    );
+
+    const adminPaymentsLedger = await admin("/admin/payments?view=payments");
+    check(
+      "admin can open payment ledger tab",
+      adminPaymentsLedger.status === 200,
+      `status=${adminPaymentsLedger.status}`,
+    );
+
+    const adminDashboard = await admin("/admin");
+    const adminDashboardHtml = await adminDashboard.text();
+    check(
+      "admin dashboard links to payments",
+      adminDashboard.status === 200 && adminDashboardHtml.includes("/admin/payments"),
+      `status=${adminDashboard.status}`,
+    );
+
+    const learnerAdminDetail = await secondDevice(`/admin/users/${learnerRow.id}`);
+    check(
+      "learner is redirected away from admin detail",
+      [302, 303, 307, 308].includes(learnerAdminDetail.status),
+      `status=${learnerAdminDetail.status}`,
+    );
+
+    const learnerInvoicesPage = await secondDevice("/invoices");
+    check(
+      "learner can open invoices page",
+      learnerInvoicesPage.status === 200,
+      `status=${learnerInvoicesPage.status}`,
+    );
+
+    const learnerForbiddenRevoke = await secondDevice(
+      `/api/admin/users/${learnerRow.id}/sessions/revoke`,
+      { method: "POST" },
+    );
+    check(
+      "learner cannot use admin session revoke API",
+      learnerForbiddenRevoke.status === 403,
+      `status=${learnerForbiddenRevoke.status}`,
+    );
+
+    const revokeSessions = await admin(`/api/admin/users/${learnerRow.id}/sessions/revoke`, {
+      method: "POST",
+    });
+    const revokeBody = (await revokeSessions.json().catch(() => ({}))) as {
+      revoked?: number;
+      error?: string;
+    };
+    check(
+      "admin can revoke all learner sessions",
+      revokeSessions.status === 200 && (revokeBody.revoked ?? 0) >= 1,
+      `status=${revokeSessions.status} revoked=${revokeBody.revoked ?? 0}`,
+    );
+
+    const sessionAfterRevoke = await sessionUser(secondDevice);
+    check(
+      "revoked learner session is signed out",
+      !sessionAfterRevoke,
+      `session=${sessionAfterRevoke ? "active" : "none"}`,
+    );
+
+    if (adminRow) {
+      const selfRevoke = await admin(`/api/admin/users/${adminRow.id}/sessions/revoke`, {
+        method: "POST",
+      });
+      check(
+        "admin cannot revoke own sessions",
+        selfRevoke.status === 400,
+        `status=${selfRevoke.status}`,
+      );
+    } else {
+      check("admin cannot revoke own sessions", false, "admin row missing");
+    }
+
+    const thirdSignIn = await signIn(secondDevice, learnerEmail);
+    const thirdSession = await sessionUser(secondDevice);
+    check(
+      "learner can sign in again after admin revocation",
+      thirdSignIn.ok && Boolean(thirdSession?.email),
+      `status=${thirdSignIn.status}`,
+    );
+
+    const loginAfterThird = await prisma.user.findUnique({
+      where: { id: learnerRow.id },
+      select: { loginCount: true, _count: { select: { loginEvents: true } } },
+    });
+    check(
+      "login after revocation increases login history",
+      (loginAfterThird?.loginCount ?? 0) >= 3 &&
+        (loginAfterThird?._count.loginEvents ?? 0) >= 3,
+      `count=${loginAfterThird?.loginCount ?? 0} events=${loginAfterThird?._count.loginEvents ?? 0}`,
+    );
+
+    // Invoice access (fake stored invoice, no Stripe network call needed).
+    const fakePayment = await prisma.payment.create({
+      data: {
+        id: `testpay-${stamp}`,
+        userId: learnerRow.id,
+        provider: "stripe",
+        providerRef: `cs_test_${stamp}`,
+        providerPaymentRef: `pi_test_${stamp}`,
+        amountCents: 699,
+        currency: "EUR",
+        status: "paid",
+        plan: "PREMIUM_QUARTERLY",
+        customerEmail: learnerEmail,
+        invoiceId: `in_test_${stamp}`,
+        invoiceNumber: `TEST-${stamp}`,
+        invoiceHostedUrl: "https://example.com/invoice",
+        invoicePdfUrl: "https://example.com/invoice.pdf",
+        invoiceStatus: "paid",
+      },
+    });
+
+    const invoicesWithPayment = await secondDevice("/invoices");
+    const invoicesHtml = await invoicesWithPayment.text();
+    check(
+      "learner invoices page lists paid invoice",
+      invoicesWithPayment.status === 200 && invoicesHtml.includes(`TEST-${stamp}`),
+      `status=${invoicesWithPayment.status}`,
+    );
+
+    const invoiceView = await secondDevice(`/api/billing/invoices/${fakePayment.id}`);
+    check(
+      "learner can open own invoice",
+      invoiceView.status === 303 &&
+        invoiceView.headers.get("location") === "https://example.com/invoice",
+      `status=${invoiceView.status} location=${invoiceView.headers.get("location")}`,
+    );
+
+    const invoicePdf = await secondDevice(
+      `/api/billing/invoices/${fakePayment.id}?format=pdf`,
+    );
+    check(
+      "learner can download own invoice PDF",
+      invoicePdf.status === 303 &&
+        invoicePdf.headers.get("location") === "https://example.com/invoice.pdf",
+      `status=${invoicePdf.status} location=${invoicePdf.headers.get("location")}`,
+    );
+
+    const adminInvoice = await admin(`/api/billing/invoices/${fakePayment.id}`);
+    check(
+      "admin can open a learner invoice",
+      adminInvoice.status === 303 &&
+        adminInvoice.headers.get("location") === "https://example.com/invoice",
+      `status=${adminInvoice.status}`,
+    );
+
+    const anonymousInvoice = await makeClient()(`/api/billing/invoices/${fakePayment.id}`);
+    check(
+      "anonymous invoice access is rejected",
+      anonymousInvoice.status === 401,
+      `status=${anonymousInvoice.status}`,
+    );
+
+    const otherLearner = makeClient();
+    const otherSignUp = await signUp(otherLearner, "Other Learner", otherEmail);
+    const otherInvoice = await otherLearner(`/api/billing/invoices/${fakePayment.id}`);
+    check(
+      "another learner cannot access someone else's invoice",
+      otherSignUp.ok && otherInvoice.status === 403,
+      `signup=${otherSignUp.status} status=${otherInvoice.status}`,
+    );
+
+    if (approvedEntitlementId) {
+      const learnerEntitlementRevoke = await secondDevice(
+        `/api/admin/entitlements/${approvedEntitlementId}/revoke`,
+        { method: "POST" },
+      );
+      check(
+        "learner cannot use admin entitlement revoke API",
+        learnerEntitlementRevoke.status === 403,
+        `status=${learnerEntitlementRevoke.status}`,
+      );
+
+      const revokeEntitlement = await admin(
+        `/api/admin/entitlements/${approvedEntitlementId}/revoke`,
+        { method: "POST" },
+      );
+      check(
+        "admin can revoke a learner entitlement",
+        revokeEntitlement.status === 200,
+        `status=${revokeEntitlement.status}`,
+      );
+
+      const revokedEntitlement = await prisma.entitlement.findUnique({
+        where: { id: approvedEntitlementId },
+        select: { status: true },
+      });
+      check(
+        "revoked entitlement is marked revoked",
+        revokedEntitlement?.status === "revoked",
+        `status=${revokedEntitlement?.status}`,
+      );
+    } else {
+      check("admin can revoke a learner entitlement", false, "entitlement id missing");
+    }
 
     // Stripe guard: invalid consent must never reach Stripe.
     const checkout = await secondDevice("/api/billing/checkout", {
@@ -268,7 +523,9 @@ async function main() {
       `status=${checkout.status} error=${checkoutBody.error ?? "none"}`,
     );
   } finally {
-    await prisma.user.deleteMany({ where: { email: { in: [learnerEmail, adminEmail] } } });
+    await prisma.user.deleteMany({
+      where: { email: { in: [learnerEmail, adminEmail, otherEmail] } },
+    });
     await prisma.$disconnect();
   }
 

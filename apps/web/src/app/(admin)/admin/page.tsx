@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   BookOpen,
   ClipboardList,
+  CreditCard,
   GraduationCap,
   Layers,
   LayoutDashboard,
@@ -18,8 +19,11 @@ import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { pickLabel } from "@/lib/labels";
 import { getSiteSettings } from "@/lib/site-settings";
+import { activePremiumWhere } from "@/lib/access";
+import { formatMoney } from "@/lib/billing-shared";
 import { ModuleIcon } from "@/components/module-icon";
 import { PageHeader } from "@/components/page-header";
+import { PaymentStatusBadge } from "@/components/payment-status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { cn, formatPoints, formatRelative } from "@/lib/utils";
@@ -173,6 +177,9 @@ export default async function AdminDashboardPage() {
     activeMockTests,
     openReports,
     pendingAccessRequests,
+    paymentStatuses,
+    activePremiumUsers,
+    recentPayments,
     site,
   ] = await Promise.all([
     prisma.question.groupBy({ by: ["status"], _count: { _all: true } }),
@@ -207,6 +214,17 @@ export default async function AdminDashboardPage() {
     prisma.mockTest.count({ where: { isActive: true } }),
     prisma.report.count({ where: { status: "OPEN" } }),
     prisma.accessRequest.count({ where: { status: "PENDING" } }),
+    prisma.payment.groupBy({
+      by: ["status"],
+      _count: { _all: true },
+      _sum: { amountCents: true },
+    }),
+    prisma.user.count({ where: { entitlements: { some: activePremiumWhere() } } }),
+    prisma.payment.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 3,
+      include: { user: { select: { id: true, name: true, email: true } } },
+    }),
     getSiteSettings(),
   ]);
 
@@ -229,6 +247,18 @@ export default async function AdminDashboardPage() {
 
   const passRate =
     totalAttempts === 0 ? 0 : Math.round((passedAttempts / totalAttempts) * 100);
+
+  const paymentStatusMap = Object.fromEntries(
+    paymentStatuses.map((row) => [
+      row.status,
+      { count: row._count._all, amount: row._sum.amountCents ?? 0 },
+    ]),
+  ) as Record<string, { count: number; amount: number }>;
+  const paidRevenue = paymentStatusMap.paid?.amount ?? 0;
+  const duePayments =
+    (paymentStatusMap.pending?.count ?? 0) +
+    (paymentStatusMap.expired?.count ?? 0) +
+    (paymentStatusMap.failed?.count ?? 0);
 
   const pipeline = [
     {
@@ -521,6 +551,66 @@ export default async function AdminDashboardPage() {
                         </span>
                       </span>
                       <Badge tone={roleTone(user.role)}>{t(roleKey(user.role))}</Badge>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="card overflow-hidden">
+            <PanelHeader
+              icon={<CreditCard className="size-4" />}
+              title={t("admin.premiumPaymentsPanel")}
+              action={<ManageLink href="/admin/payments" label={t("admin.manage")} />}
+            />
+            <div className="grid grid-cols-2 gap-3 p-4">
+              <div className="rounded-xl border border-line bg-stone-50/60 px-3 py-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
+                  {t("admin.activePremiumUsers")}
+                </p>
+                <p className="mt-0.5 text-lg font-extrabold tracking-tight text-ink">
+                  {activePremiumUsers}
+                </p>
+              </div>
+              <div className="rounded-xl border border-line bg-stone-50/60 px-3 py-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
+                  {t("admin.totalCollected")}
+                </p>
+                <p className="mt-0.5 truncate text-lg font-extrabold tracking-tight text-ink">
+                  {formatMoney(paidRevenue, "EUR", lang)}
+                </p>
+              </div>
+            </div>
+            {duePayments > 0 ? (
+              <p className="border-t border-line px-5 py-2.5 text-[11px] font-semibold text-muted">
+                {t("admin.paymentsPendingFailedMeta", { count: duePayments })}
+              </p>
+            ) : null}
+            {recentPayments.length === 0 ? (
+              <p className="border-t border-line px-5 py-6 text-center text-xs text-muted">
+                {t("admin.noPaymentsFound")}
+              </p>
+            ) : (
+              <ul className="divide-y divide-line border-t border-line">
+                {recentPayments.map((payment) => (
+                  <li key={payment.id}>
+                    <Link
+                      href={`/admin/users/${payment.user.id}`}
+                      className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-brand-50/40"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-ink">
+                          {payment.user.name || payment.user.email || t("admin.unnamed")}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] font-semibold text-muted">
+                          {dateFormatter.format(payment.createdAt)}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-xs font-extrabold tabular-nums text-ink">
+                        {formatMoney(payment.amountCents, payment.currency, lang)}
+                      </span>
+                      <PaymentStatusBadge status={payment.status} />
                     </Link>
                   </li>
                 ))}

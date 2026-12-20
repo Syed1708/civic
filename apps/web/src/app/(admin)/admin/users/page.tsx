@@ -3,21 +3,26 @@ import { redirect } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
+  Crown,
   GraduationCap,
   PenLine,
   Search,
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { prisma } from "@civic/db";
+import { prisma, type Prisma } from "@civic/db";
 import { requireAdmin } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { USER_STATUSES, isUserStatus, type UserStatus } from "@/lib/admin-users";
+import { activePremiumWhere, summarizeEntitlementRows } from "@/lib/access";
+import { describeDevice } from "@/lib/device-shared";
+import { formatMoney } from "@/lib/billing-shared";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { PageHeader } from "@/components/page-header";
+import { PaymentStatusBadge } from "@/components/payment-status-badge";
 import { UserRoleSelect } from "@/components/admin/user-role-select";
 import { UserStatusSelect } from "@/components/admin/user-status-select";
 import { cn } from "@/lib/utils";
@@ -42,6 +47,7 @@ const STATUS_KEYS: Record<UserStatus, TranslationKey> = {
   SUSPENDED: "userStatus.suspended",
 };
 const VALID_ROLES = new Set(["LEARNER", "EDITOR", "ADMIN"]);
+const VALID_PREMIUM_FILTERS = new Set(["active", "none"]);
 
 function initials(name: string | null, email: string) {
   const source = (name || email).trim();
@@ -53,7 +59,13 @@ function initials(name: string | null, email: string) {
 export default async function AdminUsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; role?: string; status?: string; page?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    role?: string;
+    status?: string;
+    premium?: string;
+    page?: string;
+  }>;
 }) {
   const session = await requireAdmin();
   const actorRole = (session.user as { role?: string }).role;
@@ -82,24 +94,31 @@ export default async function AdminUsersPage({
   const roleFilter = params.role && VALID_ROLES.has(params.role) ? params.role : "";
   const statusFilter: UserStatus | "" =
     params.status && isUserStatus(params.status) ? params.status : "";
+  const premiumFilter =
+    params.premium && VALID_PREMIUM_FILTERS.has(params.premium) ? params.premium : "";
   const currentPage = Math.max(1, Number(params.page) || 1);
+  const now = new Date();
+  const premiumWhere = activePremiumWhere(now);
 
-  const where = {
+  const where: Prisma.UserWhereInput = {
     ...(roleFilter ? { role: roleFilter as "LEARNER" | "EDITOR" | "ADMIN" } : {}),
     ...(statusFilter ? { status: statusFilter } : {}),
+    ...(premiumFilter === "active"
+      ? { entitlements: { some: premiumWhere } }
+      : premiumFilter === "none"
+        ? { entitlements: { none: premiumWhere } }
+        : {}),
     ...(q
       ? {
-          OR: [
-            { name: { contains: q } },
-            { email: { contains: q } },
-          ],
+          OR: [{ name: { contains: q } }, { email: { contains: q } }],
         }
       : {}),
   };
 
-  const [total, roleCounts] = await Promise.all([
+  const [total, roleCounts, activePremiumCount] = await Promise.all([
     prisma.user.count({ where }),
     prisma.user.groupBy({ by: ["role"], _count: { _all: true } }),
+    prisma.user.count({ where: { entitlements: { some: premiumWhere } } }),
   ]);
 
   const counts: Record<string, number> = { LEARNER: 0, EDITOR: 0, ADMIN: 0 };
@@ -116,6 +135,21 @@ export default async function AdminUsersPage({
     take: PAGE_SIZE,
     include: {
       _count: { select: { attempts: true, progress: true } },
+      entitlements: {
+        where: { status: "active", plan: { not: "FREE" } },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, plan: true, status: true, provider: true, currentPeriodEnd: true },
+      },
+      sessions: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { userAgent: true, ipAddress: true, createdAt: true },
+      },
+      payments: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { status: true, amountCents: true, currency: true, invoiceNumber: true },
+      },
     },
   });
 
@@ -124,6 +158,7 @@ export default async function AdminUsersPage({
     if (q) query.set("q", q);
     if (nextRole) query.set("role", nextRole);
     if (statusFilter) query.set("status", statusFilter);
+    if (premiumFilter) query.set("premium", premiumFilter);
     const suffix = query.toString();
     return suffix ? `/admin/users?${suffix}` : "/admin/users";
   };
@@ -133,6 +168,7 @@ export default async function AdminUsersPage({
     if (q) query.set("q", q);
     if (roleFilter) query.set("role", roleFilter);
     if (statusFilter) query.set("status", statusFilter);
+    if (premiumFilter) query.set("premium", premiumFilter);
     if (pageNumber > 1) query.set("page", String(pageNumber));
     const suffix = query.toString();
     return suffix ? `/admin/users?${suffix}` : "/admin/users";
@@ -141,6 +177,7 @@ export default async function AdminUsersPage({
   const stats = [
     { label: t("admin.nav.users"), value: totalUsers, icon: Users, tone: "bg-stone-100 text-ink-soft" },
     { label: t("role.learners"), value: counts.LEARNER, icon: GraduationCap, tone: "bg-brand-50 text-brand-700" },
+    { label: t("admin.activePremiumUsers"), value: activePremiumCount, icon: Crown, tone: "bg-ok-50 text-ok-700" },
     { label: t("role.editors"), value: counts.EDITOR, icon: PenLine, tone: "bg-stone-100 text-ink-soft" },
     { label: t("role.admins"), value: counts.ADMIN, icon: ShieldCheck, tone: "bg-ok-50 text-ok-700" },
   ];
@@ -153,7 +190,7 @@ export default async function AdminUsersPage({
         subtitle={t("admin.usersSubtitle")}
       />
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -220,6 +257,16 @@ export default async function AdminUsersPage({
                 </option>
               ))}
             </Select>
+            <Select
+              name="premium"
+              defaultValue={premiumFilter}
+              aria-label={t("admin.premiumFilter")}
+              className="h-9 w-36 text-xs"
+            >
+              <option value="">{t("admin.allPlans")}</option>
+              <option value="active">{t("admin.premiumActiveFilter")}</option>
+              <option value="none">{t("admin.premiumFreeFilter")}</option>
+            </Select>
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
               <Input
@@ -235,7 +282,7 @@ export default async function AdminUsersPage({
             >
               {t("common.search")}
             </button>
-            {q || roleFilter || statusFilter ? (
+            {q || roleFilter || statusFilter || premiumFilter ? (
               <Link
                 href="/admin/users"
                 className="text-xs font-bold text-muted hover:text-ink"
@@ -254,6 +301,11 @@ export default async function AdminUsersPage({
           <ul className="divide-y divide-line">
             {users.map((user) => {
               const isSelf = user.id === session.user.id;
+              const premium = summarizeEntitlementRows(user.entitlements, now);
+              const latestSession = user.sessions[0];
+              const lastLogin = user.lastLoginAt ?? latestSession?.createdAt ?? null;
+              const device = describeDevice(latestSession?.userAgent);
+              const lastPayment = user.payments[0];
               return (
                 <li
                   key={user.id}
@@ -264,25 +316,75 @@ export default async function AdminUsersPage({
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-bold text-ink">
+                      <Link
+                        href={`/admin/users/${user.id}`}
+                        className="truncate text-sm font-bold text-ink hover:text-brand-700 hover:underline"
+                      >
                         {user.name || t("admin.unnamed")}
-                      </p>
+                      </Link>
                       {isSelf ? (
                         <Badge tone="brand" className="px-2 py-0 text-[10px]">
                           {t("admin.you")}
                         </Badge>
                       ) : null}
+                      <Badge
+                        tone={premium.active ? "brand" : "neutral"}
+                        className="px-2 py-0 text-[10px]"
+                      >
+                        {premium.active
+                          ? premium.unlimited
+                            ? t("admin.premiumUnlimited")
+                            : t("admin.premiumUntil", {
+                                date: premium.expiresAt
+                                  ? dateFormatter.format(premium.expiresAt)
+                                  : "—",
+                              })
+                          : t("admin.premiumFree")}
+                      </Badge>
                     </div>
                     <p className="truncate text-xs text-muted">{user.email}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-semibold text-muted">
                       <span>
                         {t("admin.joinedOn", { date: dateFormatter.format(user.createdAt) })}
                       </span>
+                      <span>
+                        {lastLogin
+                          ? t("admin.lastLoginOn", { date: dateFormatter.format(lastLogin) })
+                          : t("admin.neverLoggedIn")}
+                      </span>
+                      {latestSession ? (
+                        <span title={latestSession.userAgent ?? undefined}>
+                          {t("admin.deviceLogin", {
+                            device: device ?? t("settings.unknownDevice"),
+                          })}
+                        </span>
+                      ) : null}
+                      {latestSession?.ipAddress ? <span>{latestSession.ipAddress}</span> : null}
                       <span>{t("admin.attemptsCount", { count: user._count.attempts })}</span>
                       <span>
                         {t("admin.trackedQuestionsCount", { count: user._count.progress })}
                       </span>
+                      <Link
+                        href={`/admin/users/${user.id}`}
+                        className="font-bold text-brand-700 hover:underline"
+                      >
+                        {t("admin.viewUser")}
+                      </Link>
                     </div>
+                    {lastPayment ? (
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-muted">
+                        <span>{t("admin.latestPayment")}</span>
+                        <PaymentStatusBadge status={lastPayment.status} />
+                        <span className="tabular-nums text-ink-soft">
+                          {formatMoney(lastPayment.amountCents, lastPayment.currency, lang)}
+                        </span>
+                        {lastPayment.invoiceNumber ? (
+                          <span>
+                            · {t("invoices.numberValue", { number: lastPayment.invoiceNumber })}
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <UserRoleSelect userId={user.id} role={user.role} isSelf={isSelf} />

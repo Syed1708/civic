@@ -6,7 +6,7 @@ export const PREMIUM_ACCESS_MONTHS = 3;
 export const LEGAL_VERSION = "2026-12-17";
 export const LEGAL_UPDATED_AT = "17 décembre 2026";
 
-const INTL_LOCALES: Record<Lang, string> = {
+export const INTL_LOCALES: Record<Lang, string> = {
   fr: "fr-FR",
   bn: "bn-BD",
   en: "en-GB",

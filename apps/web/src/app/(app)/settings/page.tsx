@@ -3,6 +3,7 @@ import { prisma } from "@civic/db";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
+import { describeDevice } from "@/lib/device-shared";
 import { getSettings } from "@/lib/settings";
 import { SettingsForm } from "@/components/settings-form";
 import { PageHeader } from "@/components/page-header";
@@ -23,11 +24,7 @@ export default async function SettingsPage() {
     select: { userAgent: true, ipAddress: true, createdAt: true },
   });
   const rawAgent = currentSession?.userAgent?.trim() ?? "";
-  const deviceLabel = rawAgent
-    ? rawAgent.length > 90
-      ? `${rawAgent.slice(0, 90)}…`
-      : rawAgent
-    : t("settings.unknownDevice");
+  const deviceLabel = describeDevice(rawAgent) ?? t("settings.unknownDevice");
   const localeTag =
     lang === "bn" ? "bn-BD" : lang === "ar" ? "ar" : lang === "ps" ? "ps-AF" : lang === "en" ? "en-GB" : "fr-FR";
   const sinceLabel = currentSession
@@ -74,7 +71,9 @@ export default async function SettingsPage() {
             <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
               <div>
                 <dt className="font-bold text-muted">{t("settings.deviceBrowser")}</dt>
-                <dd className="mt-0.5 break-all text-ink">{deviceLabel}</dd>
+                <dd className="mt-0.5 break-all text-ink" title={rawAgent || undefined}>
+                  {deviceLabel}
+                </dd>
               </div>
               <div>
                 <dt className="font-bold text-muted">{t("settings.deviceIp")}</dt>

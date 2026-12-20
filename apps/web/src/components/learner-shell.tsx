@@ -14,6 +14,7 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  Receipt,
   Repeat2,
   Settings,
   X,
@@ -42,6 +43,7 @@ const NAV: NavItem[] = [
   { href: "/review", labelKey: "nav.review", icon: Repeat2 },
   { href: "/progress", labelKey: "nav.progress", icon: LineChart },
   { href: "/premium", labelKey: "nav.premium", icon: Crown },
+  { href: "/invoices", labelKey: "nav.invoices", icon: Receipt },
   { href: "/settings", labelKey: "nav.settings", icon: Settings },
 ];
 

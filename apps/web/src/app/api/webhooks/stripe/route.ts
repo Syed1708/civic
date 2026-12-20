@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
-import { fulfillCheckoutSession, handleStripeRefund } from "@/lib/billing";
+import {
+  fulfillCheckoutSession,
+  handleStripeRefund,
+  markCheckoutSessionExpired,
+  markCheckoutSessionFailed,
+  syncInvoiceFromStripe,
+} from "@/lib/billing";
 
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
@@ -25,6 +31,12 @@ export async function POST(request: Request) {
       case "checkout.session.async_payment_succeeded":
         await fulfillCheckoutSession(event.data.object as Stripe.Checkout.Session);
         break;
+      case "checkout.session.expired":
+        await markCheckoutSessionExpired(event.data.object as Stripe.Checkout.Session);
+        break;
+      case "checkout.session.async_payment_failed":
+        await markCheckoutSessionFailed(event.data.object as Stripe.Checkout.Session);
+        break;
       case "charge.refunded": {
         const charge = event.data.object as Stripe.Charge;
         if (charge.refunded && typeof charge.payment_intent === "string") {
@@ -32,6 +44,10 @@ export async function POST(request: Request) {
         }
         break;
       }
+      case "invoice.finalized":
+      case "invoice.paid":
+        await syncInvoiceFromStripe(event.data.object as Stripe.Invoice);
+        break;
       default:
         break;
     }
