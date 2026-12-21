@@ -3,11 +3,12 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, ChevronRight, RotateCcw, X } from "lucide-react";
-import { gradeAnswer } from "@civic/core";
+import { gradeAnswer, resolve } from "@civic/core";
 import type { ExamQuestion, Lang, LanguageSettings } from "@civic/core";
 import { Bilingual } from "@/components/bilingual";
 import { QuestionMedia } from "@/components/question-media";
 import { ReportQuestionButton } from "@/components/report-question-button";
+import { SpeakButton } from "@/components/speak-button";
 import { useLang } from "@/components/language-provider";
 import { Progress } from "@/components/ui/progress";
 import { cn, percent } from "@/lib/utils";
@@ -157,7 +158,11 @@ export function PracticeRunner({
             size="lg"
           />
           <QuestionMedia media={question.media} lang={settings.questionLanguage} />
-          <div className="mt-3 flex justify-end">
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <SpeakButton
+              text={resolve(question.text, settings.questionLanguage)}
+              lang={settings.questionLanguage}
+            />
             <ReportQuestionButton questionId={question.id} lang={lang} />
           </div>
         </div>
@@ -230,9 +235,15 @@ export function PracticeRunner({
 
         {isRevealed ? (
           <div className="border-t border-line bg-stone-50/60 px-5 py-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-brand-700">
-              {t("exam.explanation")}
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wide text-brand-700">
+                {t("exam.explanation")}
+              </p>
+              <SpeakButton
+                text={resolve(question.explanation, settings.questionLanguage)}
+                lang={settings.questionLanguage}
+              />
+            </div>
             <div className="mt-1.5">
               <Bilingual
                 text={question.explanation}

@@ -128,6 +128,32 @@ export default async function ConfidentialitePage() {
                 </tr>
                 <tr>
                   <td className={tdClass}>
+                    <strong>Signalements de questions</strong>
+                  </td>
+                  <td className={tdClass}>
+                    Motif, message, identifiant de la question, statut et date de traitement ;
+                    identifiant de l&apos;auteur si vous êtes connecté (visiteur anonyme sinon).
+                    Finalité : vérification des erreurs signalées.
+                  </td>
+                  <td className={tdClass}>Intérêt légitime de l&apos;éditeur (art. 6.1.f RGPD)</td>
+                  <td className={tdClass}>12 mois après la clôture du signalement.</td>
+                </tr>
+                <tr>
+                  <td className={tdClass}>
+                    <strong>Demandes de devis organismes</strong>
+                  </td>
+                  <td className={tdClass}>
+                    Nom de la structure, nom et coordonnées de la personne de contact, nombre
+                    d&apos;apprenants et message. Finalité : réponse aux demandes de devis et
+                    gestion de la relation commerciale.
+                  </td>
+                  <td className={tdClass}>
+                    Mesures précontractuelles et exécution du contrat (art. 6.1.b RGPD)
+                  </td>
+                  <td className={tdClass}>3 ans à compter du dernier contact.</td>
+                </tr>
+                <tr>
+                  <td className={tdClass}>
                     <strong>Sécurité et limitation d&apos;appareil</strong>
                   </td>
                   <td className={tdClass}>

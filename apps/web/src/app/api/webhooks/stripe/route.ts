@@ -39,7 +39,10 @@ export async function POST(request: Request) {
         break;
       case "charge.refunded": {
         const charge = event.data.object as Stripe.Charge;
-        if (charge.refunded && typeof charge.payment_intent === "string") {
+        if (
+          (charge.refunded || charge.amount_refunded > 0) &&
+          typeof charge.payment_intent === "string"
+        ) {
           await handleStripeRefund(charge.payment_intent);
         }
         break;

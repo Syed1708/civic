@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
+import { resolve } from "@civic/core";
 import { getT } from "@/lib/i18n";
 import { INTL_LOCALES } from "@/lib/premium-shared";
 import {
@@ -14,6 +15,7 @@ import {
 import { getPublicAnswers, getPublicExamType } from "@/lib/public-content";
 import { LocalizedText } from "@/components/localized-text";
 import { ReportQuestionButton } from "@/components/report-question-button";
+import { SpeakButton } from "@/components/speak-button";
 
 export async function generateMetadata({
   params,
@@ -165,14 +167,17 @@ export default async function AnswersPage({
                           id={questionAnchor(question.sourceRef, question.id)}
                           className="card scroll-mt-24 p-5"
                         >
-                          <h4>
-                            <LocalizedText
-                              text={question.text}
-                              lang={lang}
-                              primaryClassName="text-[15px] font-semibold text-ink leading-snug"
-                              secondaryClassName="text-[13px] text-ink-soft leading-relaxed"
-                            />
-                          </h4>
+                          <div className="flex items-start justify-between gap-3">
+                            <h4 className="min-w-0 flex-1">
+                              <LocalizedText
+                                text={question.text}
+                                lang={lang}
+                                primaryClassName="text-[15px] font-semibold text-ink leading-snug"
+                                secondaryClassName="text-[13px] text-ink-soft leading-relaxed"
+                              />
+                            </h4>
+                            <SpeakButton text={resolve(question.text, lang)} lang={lang} />
+                          </div>
 
                           <div className="mt-3 rounded-xl bg-ok-50/70 px-3.5 py-2.5">
                             <p className="text-[11px] font-bold uppercase tracking-wide text-ok-700">
@@ -195,9 +200,15 @@ export default async function AnswersPage({
 
                           {question.explanation.fr ? (
                             <div className="mt-2.5">
-                              <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
-                                {t("exam.explanation")}
-                              </p>
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
+                                  {t("exam.explanation")}
+                                </p>
+                                <SpeakButton
+                                  text={resolve(question.explanation, lang)}
+                                  lang={lang}
+                                />
+                              </div>
                               <LocalizedText
                                 text={question.explanation}
                                 lang={lang}
@@ -238,6 +249,12 @@ export default async function AnswersPage({
             {other.label}
           </Link>
         ))}
+        <Link
+          href={localePath(lang, "/changelog")}
+          className="inline-flex h-10 items-center rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
+        >
+          {t("nav.changelog")}
+        </Link>
       </section>
     </div>
   );

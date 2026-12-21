@@ -101,6 +101,7 @@ async function main() {
   let createdReportId: string | undefined;
   let createdAnonReportId: string | undefined;
   let createdLeadId: string | undefined;
+  let createdChangelogId: string | undefined;
 
   try {
     // Sign up a fresh learner.
@@ -799,10 +800,101 @@ async function main() {
       leadForbidden.status === 403,
       `status=${leadForbidden.status}`,
     );
+
+    // Changelog CRUD + public page; cron reminders guard.
+    await prisma.user.update({ where: { email }, data: { role: "ADMIN" } });
+    const changelogCreate = await req("/api/admin/changelog", {
+      method: "POST",
+      body: JSON.stringify({
+        version: "test-1",
+        titleFr: "Mise à jour de test",
+        titleBn: "",
+        titleEn: "Test update",
+        titleAr: "",
+        bodyFr: "Contenu de test pour le journal des modifications.",
+        bodyBn: "",
+        bodyEn: "Test body for the changelog.",
+        bodyAr: "",
+      }),
+    });
+    const changelogCreateBody = await changelogCreate.json();
+    createdChangelogId = changelogCreateBody.id;
+    check(
+      "admin can create a changelog entry",
+      changelogCreate.status === 200 && Boolean(changelogCreateBody.id),
+      `status=${changelogCreate.status}`,
+    );
+
+    const publicChangelog = await fetch(`${BASE}/fr/changelog`);
+    const publicChangelogHtml = await publicChangelog.text();
+    check(
+      "public changelog lists the entry",
+      publicChangelog.status === 200 && publicChangelogHtml.includes("Mise à jour de test"),
+      `status=${publicChangelog.status}`,
+    );
+
+    const changelogUpdate = await req(`/api/admin/changelog/${createdChangelogId}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        version: "test-2",
+        titleFr: "Mise à jour de test modifiée",
+        titleBn: "",
+        titleEn: "Test update",
+        titleAr: "",
+        bodyFr: "Contenu de test mis à jour.",
+        bodyBn: "",
+        bodyEn: "Updated test body.",
+        bodyAr: "",
+      }),
+    });
+    const changelogRow = createdChangelogId
+      ? await prisma.changelog.findUnique({
+          where: { id: createdChangelogId },
+          select: { version: true, titleFr: true },
+        })
+      : null;
+    check(
+      "admin can update a changelog entry",
+      changelogUpdate.status === 200 &&
+        changelogRow?.version === "test-2" &&
+        changelogRow?.titleFr === "Mise à jour de test modifiée",
+      `status=${changelogUpdate.status}`,
+    );
+
+    const changelogDelete = await req(`/api/admin/changelog/${createdChangelogId}`, {
+      method: "DELETE",
+    });
+    check(
+      "admin can delete a changelog entry",
+      changelogDelete.status === 200,
+      `status=${changelogDelete.status}`,
+    );
+    createdChangelogId = undefined;
+
+    await prisma.user.update({ where: { email }, data: { role: "LEARNER" } });
+    const changelogForbidden = await req("/api/admin/changelog", {
+      method: "POST",
+      body: JSON.stringify({ version: "x", titleFr: "x", bodyFr: "x" }),
+    });
+    check(
+      "learner cannot create changelog entries",
+      changelogForbidden.status === 403,
+      `status=${changelogForbidden.status}`,
+    );
+
+    const cronWithoutAuth = await fetch(`${BASE}/api/cron/reminders`);
+    check(
+      "cron reminders endpoint is protected",
+      cronWithoutAuth.status === 401 || cronWithoutAuth.status === 503,
+      `status=${cronWithoutAuth.status}`,
+    );
   } finally {
     // Clean up throwaway content, mock tests, and user.
     if (createdQuestionId) {
       await prisma.question.delete({ where: { id: createdQuestionId } }).catch(() => {});
+    }
+    if (createdChangelogId) {
+      await prisma.changelog.delete({ where: { id: createdChangelogId } }).catch(() => {});
     }
     if (createdLeadId) {
       await prisma.b2BLead.delete({ where: { id: createdLeadId } }).catch(() => {});

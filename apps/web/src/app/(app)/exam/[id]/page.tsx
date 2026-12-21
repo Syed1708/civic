@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check, RotateCcw, X } from "lucide-react";
 import { prisma } from "@civic/db";
-import { PASS_RATIO } from "@civic/core";
+import { PASS_RATIO, resolve } from "@civic/core";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
@@ -10,6 +10,7 @@ import { pickLabel, pickText } from "@/lib/labels";
 import { Bilingual } from "@/components/bilingual";
 import { QuestionMedia } from "@/components/question-media";
 import { ReportQuestionButton } from "@/components/report-question-button";
+import { SpeakButton } from "@/components/speak-button";
 import { getSettings } from "@/lib/settings";
 import { Progress } from "@/components/ui/progress";
 import { cn, formatPoints, percent } from "@/lib/utils";
@@ -232,7 +233,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                 >
                   {answer.isCorrect ? <Check className="size-3.5" /> : <X className="size-3.5" />}
                 </span>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <span className="text-[10px] font-bold uppercase tracking-wide text-stone-400">
                     {index + 1}
                   </span>
@@ -251,6 +252,19 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                   />
                   <QuestionMedia media={media} lang={contentSettings.questionLanguage} />
                 </div>
+                <SpeakButton
+                  text={resolve(
+                    {
+                      fr: question.textFr,
+                      bn: question.textBn,
+                      en: question.textEn,
+                      ar: question.textAr,
+                      ps: question.textPs,
+                    },
+                    contentSettings.questionLanguage,
+                  )}
+                  lang={contentSettings.questionLanguage}
+                />
               </div>
 
               <div className="space-y-2 px-5 py-3.5 text-sm">
@@ -310,9 +324,24 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
 
                 {question.explanationFr ? (
                   <div className="mt-1 rounded-lg bg-brand-50/60 px-3 py-2">
-                    <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-brand-700">
-                      {t("exam.explanation")}
-                    </p>
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-brand-700">
+                        {t("exam.explanation")}
+                      </p>
+                      <SpeakButton
+                        text={resolve(
+                          {
+                            fr: question.explanationFr,
+                            bn: question.explanationBn,
+                            en: question.explanationEn,
+                            ar: question.explanationAr,
+                            ps: question.explanationPs,
+                          },
+                          contentSettings.questionLanguage,
+                        )}
+                        lang={contentSettings.questionLanguage}
+                      />
+                    </div>
                     <Bilingual
                       text={{
                         fr: question.explanationFr,

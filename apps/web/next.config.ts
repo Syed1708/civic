@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
       { source: "/reponses/:exam", destination: "/fr/reponses/:exam", permanent: false },
       { source: "/ressources", destination: "/fr/ressources", permanent: false },
       { source: "/organismes", destination: "/fr/organismes", permanent: false },
+      { source: "/changelog", destination: "/fr/changelog", permanent: false },
       { source: "/a-propos", destination: "/fr/a-propos", permanent: false },
       { source: "/tarifs", destination: "/premium", permanent: false },
     ];

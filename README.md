@@ -43,6 +43,9 @@ BETTER_AUTH_URL="http://localhost:3000"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 GOOGLE_CLIENT_ID=""         # optional; button hides itself when empty
 GOOGLE_CLIENT_SECRET=""
+RESEND_API_KEY=""           # optional; enables transactional emails
+EMAIL_FROM=""               # verified sender, e.g. "Civic <no-reply@your-domain>"
+CRON_SECRET=""              # protects /api/cron/reminders
 
 # 5. run
 npm run dev                 # http://localhost:3000
@@ -124,7 +127,7 @@ devices; the cookie is only the fallback for anonymous visitors.
 | Landing / auth | `/`, `/login`, `/register` |
 | Public guide & free test | `/{lang}/examen-civique`, `/{lang}/examen-civique/[csp\|cr\|naturalisation]` (bare `/examen-civique` → `/fr/...`) |
 | Public answers | `/{lang}/reponses`, `/{lang}/reponses/[csp\|cr\|naturalisation]` |
-| Public info | `/{lang}/ressources`, `/{lang}/a-propos` |
+| Public info | `/{lang}/ressources`, `/{lang}/a-propos`, `/{lang}/changelog` |
 | Public B2B | `/{lang}/organismes` — licence page, free 15-question sample, quote form |
 | Learn | `/dashboard`, `/modules`, `/modules/[code]` |
 | Practise | `/practice/[code]/[[...submodule]]` — instant feedback |
@@ -132,7 +135,7 @@ devices; the cookie is only the fallback for anonymous visitors.
 | Exam | `/exam` (numbered mock-test catalog) → `/exam/start/[mockTestId]` → `/exam/[id]` (score, per-module breakdown, full correction) |
 | Progress | `/progress` |
 | Settings | `/settings` — language pair, daily goal, exam date, reminders |
-| Admin | `/admin`, `/admin/mock-tests`, `/admin/mock-tests/[examTypeId]`, `/admin/questions`, `/admin/questions/new`, `/admin/questions/[id]`, `/admin/reports`, `/admin/leads` |
+| Admin | `/admin`, `/admin/mock-tests`, `/admin/mock-tests/[examTypeId]`, `/admin/questions`, `/admin/questions/new`, `/admin/questions/[id]`, `/admin/changelog`, `/admin/reports`, `/admin/leads` |
 
 Admin access requires `role = ADMIN` or `EDITOR` on the user row.
 
@@ -235,6 +238,28 @@ The form refuses to save unless: French text present, exactly 4 options, exactly
 - Question reports: `POST /api/reports` (learner or anonymous; open reports deduped per
   user+question), reviewed at `/admin/reports` (ADMIN/EDITOR) via `PATCH /api/admin/reports/[id]`.
 
+## Emails, reminders, changelog & polish
+
+- **Emails (Resend)**: `apps/web/src/lib/email.ts` posts to the Resend API with plain `fetch`
+  when `RESEND_API_KEY` and `EMAIL_FROM` are set (it no-ops silently otherwise). Reviewing an
+  access request (`PATCH /api/admin/access-requests/[id]`) sends an approval/denial email to
+  the learner (French copy).
+- **Reminder cron**: `GET /api/cron/reminders` requires `Authorization: Bearer $CRON_SECRET`
+  (or `x-cron-secret`). It sends day-accurate, per-day-idempotent reminders: Premium expiry
+  3 days before the furthest active entitlement, exam-date reminders using
+  `UserSettings.examReminderDays`, and a nudge after 2 days without activity when
+  `streakReminderEnabled` is on. Schedule it once per day from your cron host.
+- **Changelog**: `/{lang}/changelog` renders published `Changelog` entries;
+  `/admin/changelog` (ADMIN/EDITOR) provides CRUD with per-language title/body (French
+  required, other locales fall back to French).
+- **Read-aloud**: `components/speak-button.tsx` uses the browser Web Speech API (per-locale
+  voice) on practice/review, exam, results and public answers pages; it hides itself when
+  speech synthesis is unavailable.
+- **Hardening**: Stripe `charge.refunded` treats any refunded amount as a refund (payment
+  marked refunded, Stripe entitlement revoked); `Entitlement(provider, providerRef)` is unique
+  (verified no duplicates before `db push`); `/invoices` is paginated (25 per page); the
+  privacy policy documents question-report and B2B-lead retention.
+
 ## Verification
 
 ```bash
@@ -256,8 +281,6 @@ The site is **not affiliated with the Ministère de l'Intérieur** — that disc
 
 ## Roadmap
 
-- Bulk CSV import/export for questions
-- Question report queue (`Report` model is in the schema, UI pending)
-- Email reminders (Resend) using `examDate` / `streakReminderEnabled`
+- Bulk CSV import for questions (JSON/CSV/Moodle exports are available in admin)
 - Expo app sharing `packages/core` with offline packs
 - Donations (Stripe Payment Link) → premium later via `Entitlement`

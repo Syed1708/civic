@@ -30,6 +30,7 @@ import type { ExamSession } from "@civic/core";
 import { Bilingual } from "@/components/bilingual";
 import { QuestionMedia } from "@/components/question-media";
 import { ReportQuestionButton } from "@/components/report-question-button";
+import { SpeakButton } from "@/components/speak-button";
 import { useLang } from "@/components/language-provider";
 import { Progress } from "@/components/ui/progress";
 import { cn, formatClock } from "@/lib/utils";
@@ -307,7 +308,8 @@ export function ExamRunner({
             </div>
             <Bilingual text={question.text} lang="fr" showFrench showTranslation={false} size="lg" />
             <QuestionMedia media={question.media} lang="fr" />
-            <div className="mt-3 flex justify-end">
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <SpeakButton text={question.text.fr} lang="fr" />
               <ReportQuestionButton questionId={question.id} lang={lang} />
             </div>
           </div>

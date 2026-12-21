@@ -495,6 +495,7 @@ model Entitlement {
   @@index([userId])
   @@index([userId, status])
   @@index([providerRef])
+  @@unique([provider, providerRef])
 }
 
 enum Plan {

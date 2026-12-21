@@ -23,6 +23,9 @@ export function SiteFooter() {
           <Link href={localePath(lang, "/organismes")} className="font-semibold hover:text-ink">
             {t("nav.organisations")}
           </Link>
+          <Link href={localePath(lang, "/changelog")} className="font-semibold hover:text-ink">
+            {t("nav.changelog")}
+          </Link>
           <Link href={localePath(lang, "/a-propos")} className="font-semibold hover:text-ink">
             {t("nav.about")}
           </Link>
