@@ -125,13 +125,14 @@ devices; the cookie is only the fallback for anonymous visitors.
 | Public guide & free test | `/{lang}/examen-civique`, `/{lang}/examen-civique/[csp\|cr\|naturalisation]` (bare `/examen-civique` → `/fr/...`) |
 | Public answers | `/{lang}/reponses`, `/{lang}/reponses/[csp\|cr\|naturalisation]` |
 | Public info | `/{lang}/ressources`, `/{lang}/a-propos` |
+| Public B2B | `/{lang}/organismes` — licence page, free 15-question sample, quote form |
 | Learn | `/dashboard`, `/modules`, `/modules/[code]` |
 | Practise | `/practice/[code]/[[...submodule]]` — instant feedback |
 | Review | `/review` — spaced-repetition queue |
 | Exam | `/exam` (numbered mock-test catalog) → `/exam/start/[mockTestId]` → `/exam/[id]` (score, per-module breakdown, full correction) |
 | Progress | `/progress` |
 | Settings | `/settings` — language pair, daily goal, exam date, reminders |
-| Admin | `/admin`, `/admin/mock-tests`, `/admin/mock-tests/[examTypeId]`, `/admin/questions`, `/admin/questions/new`, `/admin/questions/[id]` |
+| Admin | `/admin`, `/admin/mock-tests`, `/admin/mock-tests/[examTypeId]`, `/admin/questions`, `/admin/questions/new`, `/admin/questions/[id]`, `/admin/reports`, `/admin/leads` |
 
 Admin access requires `role = ADMIN` or `EDITOR` on the user row.
 
@@ -218,6 +219,21 @@ The form refuses to save unless: French text present, exactly 4 options, exactly
 5. Before going live: fill Administration → Paramètres → Informations légales (publisher,
    address, SIRET, publication director, contact email, host, consumer mediator) and have the
    legal documents reviewed by a qualified French professional.
+
+## B2B licence & exports
+
+- `/{lang}/organismes` presents the professional licence, a free 15-question sample
+  (`GET /api/organismes/echantillon?format=json|csv|moodle`, one question per theme and
+  pathway) and a quote request form (`POST /api/organismes/demandes`, stored in `B2BLead`,
+  rate-limited per IP). Pricing copy lives in the locale files (`b2b.pricingValue` /
+  `b2b.pricingBody`).
+- `/admin/leads` (ADMIN-only) lists quote requests by status (NEW / CONTACTED / QUOTED / WON /
+  LOST) and updates them via `PATCH /api/admin/leads/[id]`.
+- `GET /api/admin/questions/export?format=json|csv|moodle[&exam=csp|cr|naturalisation]`
+  (ADMIN/EDITOR) exports published questions with explanations, localized options, theme labels
+  and revision dates; the `/admin/questions` page links to the three formats.
+- Question reports: `POST /api/reports` (learner or anonymous; open reports deduped per
+  user+question), reviewed at `/admin/reports` (ADMIN/EDITOR) via `PATCH /api/admin/reports/[id]`.
 
 ## Verification
 

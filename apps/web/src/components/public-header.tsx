@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BookMarked,
   BookOpen,
+  Building2,
   Check,
   FileText,
   Globe,
@@ -44,6 +45,7 @@ export function PublicHeader({
     { href: localePath(lang, "/examen-civique"), label: t("nav.examGuide"), icon: BookOpen },
     { href: localePath(lang, "/reponses"), label: t("nav.answers"), icon: FileText },
     { href: localePath(lang, "/ressources"), label: t("nav.resources"), icon: BookMarked },
+    { href: localePath(lang, "/organismes"), label: t("nav.organisations"), icon: Building2 },
     { href: localePath(lang, "/a-propos"), label: t("nav.about"), icon: HelpCircle },
   ];
 

@@ -20,6 +20,9 @@ export function PublicFooter({ lang }: { lang: Lang }) {
           <Link href={localePath(lang, "/ressources")} className="font-semibold hover:text-ink">
             {t("nav.resources")}
           </Link>
+          <Link href={localePath(lang, "/organismes")} className="font-semibold hover:text-ink">
+            {t("nav.organisations")}
+          </Link>
           <Link href={localePath(lang, "/a-propos")} className="font-semibold hover:text-ink">
             {t("nav.about")}
           </Link>

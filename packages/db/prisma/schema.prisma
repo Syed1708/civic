@@ -605,6 +605,30 @@ model Changelog {
   publishedAt DateTime @default(now())
 }
 
+enum B2BLeadStatus {
+  NEW
+  CONTACTED
+  QUOTED
+  WON
+  LOST
+}
+
+model B2BLead {
+  id          String        @id @default(cuid())
+  orgName     String
+  contactName String
+  email       String
+  phone       String?
+  learners    Int?
+  message     String        @db.Text
+  status      B2BLeadStatus @default(NEW)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
 model SiteSetting {
   id                      String   @id @default("default")
   defaultUiLanguage       String   @default("bn")

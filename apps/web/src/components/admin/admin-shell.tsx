@@ -6,6 +6,7 @@ import { useState } from "react";
 import {
   BookOpen,
   Box,
+  Building2,
   ClipboardList,
   CreditCard,
   Flag,
@@ -47,6 +48,7 @@ const NAV: NavItem[] = [
   { href: "/admin/reports", labelKey: "admin.nav.reports", icon: Flag },
   { href: "/admin/users", labelKey: "admin.nav.users", icon: Users, adminOnly: true },
   { href: "/admin/access-requests", labelKey: "admin.nav.accessRequests", icon: Inbox, adminOnly: true },
+  { href: "/admin/leads", labelKey: "admin.nav.leads", icon: Building2, adminOnly: true },
   { href: "/admin/payments", labelKey: "admin.nav.payments", icon: CreditCard, adminOnly: true },
   { href: "/admin/settings", labelKey: "admin.nav.settings", icon: Settings, adminOnly: true },
 ];

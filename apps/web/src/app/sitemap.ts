@@ -41,6 +41,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly" as const,
     })),
     { path: "/ressources", priority: 0.5, changeFrequency: "yearly" as const },
+    { path: "/organismes", priority: 0.6, changeFrequency: "monthly" as const },
     { path: "/a-propos", priority: 0.4, changeFrequency: "yearly" as const },
   ];
 

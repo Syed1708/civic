@@ -295,6 +295,17 @@ export async function getPublicAnswers(lang: Lang, slug: ExamSlug): Promise<Publ
   return { modules, total, updatedAt: latest };
 }
 
+export async function getLicenceStats() {
+  const knowledgeCount = await prisma.question.count({
+    where: {
+      status: "PUBLISHED",
+      kind: "KNOWLEDGE",
+      sourceRef: { startsWith: "examen-civique-2026:" },
+    },
+  });
+  return { knowledgeCount };
+}
+
 export async function getPublicQuizQuestions(
   lang: Lang,
   slug: ExamSlug,

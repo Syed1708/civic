@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@civic/db";
 import { getSession } from "@/lib/session";
+import { checkRateLimit, getClientIp } from "@/lib/ip-rate-limit";
 import {
   REPORT_MESSAGE_MAX,
   REPORT_MESSAGE_MIN,
@@ -9,27 +10,6 @@ import {
 
 const RATE_LIMIT_MAX = 5;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-const rateBuckets = new Map<string, number[]>();
-
-function allowAnonymousReport(ip: string): boolean {
-  const now = Date.now();
-  const recent = (rateBuckets.get(ip) ?? []).filter((time) => now - time < RATE_LIMIT_WINDOW_MS);
-  if (recent.length >= RATE_LIMIT_MAX) {
-    rateBuckets.set(ip, recent);
-    return false;
-  }
-  recent.push(now);
-  rateBuckets.set(ip, recent);
-
-  if (rateBuckets.size > 5000) {
-    for (const [key, times] of rateBuckets) {
-      if (times.every((time) => now - time >= RATE_LIMIT_WINDOW_MS)) {
-        rateBuckets.delete(key);
-      }
-    }
-  }
-  return true;
-}
 
 export async function POST(request: Request) {
   let body: { questionId?: unknown; reason?: unknown; message?: unknown };
@@ -55,10 +35,8 @@ export async function POST(request: Request) {
   const userId = session?.user?.id ?? null;
 
   if (!userId) {
-    const forwarded = request.headers.get("x-forwarded-for") ?? "";
-    const ip =
-      forwarded.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
-    if (!allowAnonymousReport(ip)) {
+    const ip = getClientIp(request);
+    if (!checkRateLimit(`report:${ip}`, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS)) {
       return NextResponse.json({ error: "rate_limited" }, { status: 429 });
     }
   }

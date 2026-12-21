@@ -100,6 +100,7 @@ async function main() {
   let createdQuestionId: string | undefined;
   let createdReportId: string | undefined;
   let createdAnonReportId: string | undefined;
+  let createdLeadId: string | undefined;
 
   try {
     // Sign up a fresh learner.
@@ -665,10 +666,146 @@ async function main() {
       "anonymous report has no user id",
       anonRow?.userId === null && anonRow?.status === "OPEN",
     );
+
+    // B2B licence: public sample exports and quote request lifecycle.
+    const sampleJsonRes = await fetch(`${BASE}/api/organismes/echantillon?format=json`);
+    const sampleJson = (await sampleJsonRes.json()) as Array<{
+      sourceRef?: string | null;
+      moduleCode?: string;
+    }>;
+    const sampleModules = new Set(sampleJson.map((item) => item.moduleCode ?? ""));
+    const samplePaths = new Set(
+      sampleJson
+        .map((item) => (item.sourceRef ?? "").split(":")[1] ?? "")
+        .filter(Boolean),
+    );
+    check(
+      "sample JSON has 15 questions across 5 themes and 3 pathways",
+      sampleJsonRes.status === 200 &&
+        sampleJson.length === 15 &&
+        sampleModules.size === 5 &&
+        samplePaths.size === 3,
+      `status=${sampleJsonRes.status} count=${sampleJson.length} modules=${sampleModules.size} paths=${samplePaths.size}`,
+    );
+
+    const sampleCsvRes = await fetch(`${BASE}/api/organismes/echantillon?format=csv`);
+    const sampleCsv = await sampleCsvRes.text();
+    const sampleCsvRows = (sampleCsv.match(/^examen-civique-2026:/gm) ?? []).length;
+    check(
+      "sample CSV downloads with 15 rows",
+      sampleCsvRes.status === 200 &&
+        (sampleCsvRes.headers.get("content-type") ?? "").includes("text/csv") &&
+        sampleCsvRows === 15,
+      `status=${sampleCsvRes.status} rows=${sampleCsvRows}`,
+    );
+
+    const sampleMoodleRes = await fetch(`${BASE}/api/organismes/echantillon?format=moodle`);
+    const sampleMoodle = await sampleMoodleRes.text();
+    const sampleMoodleQuestions = (sampleMoodle.match(/<question type="multichoice">/g) ?? [])
+      .length;
+    check(
+      "sample Moodle XML contains 15 questions",
+      sampleMoodleRes.status === 200 &&
+        sampleMoodle.includes("<quiz>") &&
+        sampleMoodleQuestions === 15,
+      `status=${sampleMoodleRes.status} questions=${sampleMoodleQuestions}`,
+    );
+
+    const learnerExport = await req("/api/admin/questions/export?format=json");
+    check(
+      "learner cannot export the question bank",
+      learnerExport.status === 403,
+      `status=${learnerExport.status}`,
+    );
+
+    await prisma.user.update({ where: { email }, data: { role: "ADMIN" } });
+    const adminExport = await req(
+      "/api/admin/questions/export?format=csv&exam=naturalisation",
+    );
+    const adminExportCsv = await adminExport.text();
+    check(
+      "admin exports a pathway CSV",
+      adminExport.status === 200 &&
+        (adminExport.headers.get("content-type") ?? "").includes("text/csv") &&
+        adminExportCsv.includes("examen-civique-2026:NAT:"),
+      `status=${adminExport.status}`,
+    );
+
+    const leadPayload = {
+      orgName: "Association Test",
+      contactName: "Test Contact",
+      email: "lead@example.com",
+      phone: "+33123456789",
+      learners: 25,
+      message: "We need the official question bank for 25 learners.",
+    };
+    const leadCreate = await fetch(`${BASE}/api/organismes/demandes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", origin: BASE },
+      body: JSON.stringify(leadPayload),
+    });
+    const leadCreateBody = await leadCreate.json();
+    createdLeadId = leadCreateBody.id;
+    check(
+      "visitor can submit a B2B quote request",
+      leadCreate.status === 201 && Boolean(leadCreateBody.id),
+      `status=${leadCreate.status}`,
+    );
+
+    const leadInvalid = await fetch(`${BASE}/api/organismes/demandes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", origin: BASE },
+      body: JSON.stringify({ ...leadPayload, message: "short" }),
+    });
+    check(
+      "invalid B2B request is rejected",
+      leadInvalid.status === 400,
+      `status=${leadInvalid.status}`,
+    );
+
+    const leadsPage = await req("/admin/leads");
+    const leadsHtml = await leadsPage.text();
+    check(
+      "admin leads page lists the new request",
+      leadsPage.status === 200 && leadsHtml.includes("Association Test"),
+      `status=${leadsPage.status}`,
+    );
+
+    const leadUpdate = await req(`/api/admin/leads/${createdLeadId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "CONTACTED" }),
+    });
+    const leadUpdateBody = await leadUpdate.json();
+    check(
+      "admin can update a lead status",
+      leadUpdate.status === 200 && leadUpdateBody.status === "CONTACTED",
+      `status=${leadUpdate.status}`,
+    );
+    const leadRow = createdLeadId
+      ? await prisma.b2BLead.findUnique({
+          where: { id: createdLeadId },
+          select: { status: true },
+        })
+      : null;
+    check("lead status persisted", leadRow?.status === "CONTACTED");
+
+    await prisma.user.update({ where: { email }, data: { role: "LEARNER" } });
+    const leadForbidden = await req(`/api/admin/leads/${createdLeadId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "WON" }),
+    });
+    check(
+      "learner cannot update leads",
+      leadForbidden.status === 403,
+      `status=${leadForbidden.status}`,
+    );
   } finally {
     // Clean up throwaway content, mock tests, and user.
     if (createdQuestionId) {
       await prisma.question.delete({ where: { id: createdQuestionId } }).catch(() => {});
+    }
+    if (createdLeadId) {
+      await prisma.b2BLead.delete({ where: { id: createdLeadId } }).catch(() => {});
     }
     const reportIds = [createdReportId, createdAnonReportId].filter(
       (id): id is string => Boolean(id),

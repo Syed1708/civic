@@ -3,6 +3,7 @@ import {
   AlignLeft,
   ChevronLeft,
   ChevronRight,
+  Download,
   FileQuestion,
   Image as ImageIcon,
   Layers,
@@ -138,13 +139,32 @@ export default async function AdminQuestionsPage({
         title={`${t("admin.questions")} (${total})`}
         subtitle={t("admin.questionsSubtitle")}
         actions={
-          <Link
-            href={`/admin/questions/new${moduleCode ? `?module=${moduleCode}` : ""}`}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-800"
-          >
-            <Plus className="size-4" />
-            {t("admin.newQuestion")}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-muted">
+              {t("admin.exportLabel")}
+            </span>
+            {[
+              { format: "json", label: t("admin.exportJson") },
+              { format: "csv", label: t("admin.exportCsv") },
+              { format: "moodle", label: t("admin.exportMoodle") },
+            ].map((item) => (
+              <a
+                key={item.format}
+                href={`/api/admin/questions/export?format=${item.format}`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
+              >
+                <Download className="size-3.5" />
+                {item.label}
+              </a>
+            ))}
+            <Link
+              href={`/admin/questions/new${moduleCode ? `?module=${moduleCode}` : ""}`}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-800"
+            >
+              <Plus className="size-4" />
+              {t("admin.newQuestion")}
+            </Link>
+          </div>
         }
       />
 
