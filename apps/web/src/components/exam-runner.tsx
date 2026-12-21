@@ -29,6 +29,7 @@ import {
 import type { ExamSession } from "@civic/core";
 import { Bilingual } from "@/components/bilingual";
 import { QuestionMedia } from "@/components/question-media";
+import { ReportQuestionButton } from "@/components/report-question-button";
 import { useLang } from "@/components/language-provider";
 import { Progress } from "@/components/ui/progress";
 import { cn, formatClock } from "@/lib/utils";
@@ -66,7 +67,7 @@ export function ExamRunner({
   examLabel: string;
   passMark: number;
 }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const router = useRouter();
   const [session, setSession] = useState<ExamSession | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -306,6 +307,9 @@ export function ExamRunner({
             </div>
             <Bilingual text={question.text} lang="fr" showFrench showTranslation={false} size="lg" />
             <QuestionMedia media={question.media} lang="fr" />
+            <div className="mt-3 flex justify-end">
+              <ReportQuestionButton questionId={question.id} lang={lang} />
+            </div>
           </div>
 
           <ul className="grid gap-2.5 p-4">

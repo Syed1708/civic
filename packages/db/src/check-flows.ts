@@ -98,6 +98,8 @@ async function main() {
   const email = `exam${Date.now()}@example.com`;
   const createdMockTestIds: string[] = [];
   let createdQuestionId: string | undefined;
+  let createdReportId: string | undefined;
+  let createdAnonReportId: string | undefined;
 
   try {
     // Sign up a fresh learner.
@@ -544,10 +546,135 @@ async function main() {
       body: JSON.stringify({ submoduleId: submodule.id, text: { fr: "x" }, options: [] }),
     });
     check("learner cannot create questions", forbidden.status === 403, `status=${forbidden.status}`);
+
+    // Question reports: learner submits, duplicate rejected, admin resolves, anonymous allowed.
+    const reportQuestion = await prisma.question.findFirst({
+      where: { status: "PUBLISHED", kind: "KNOWLEDGE" },
+      select: { id: true },
+    });
+    if (!reportQuestion) throw new Error("No published question found for report checks.");
+    const reportMessage = "Please double-check this question and its explanation.";
+
+    const reportCreate = await req("/api/reports", {
+      method: "POST",
+      body: JSON.stringify({
+        questionId: reportQuestion.id,
+        reason: "WRONG_ANSWER",
+        message: reportMessage,
+      }),
+    });
+    const reportCreateBody = await reportCreate.json();
+    createdReportId = reportCreateBody.id;
+    check(
+      "learner can report a question",
+      reportCreate.status === 201 && Boolean(reportCreateBody.id),
+      `status=${reportCreate.status}`,
+    );
+
+    const reportDuplicate = await req("/api/reports", {
+      method: "POST",
+      body: JSON.stringify({
+        questionId: reportQuestion.id,
+        reason: "WRONG_ANSWER",
+        message: reportMessage,
+      }),
+    });
+    check(
+      "duplicate open report is rejected",
+      reportDuplicate.status === 409,
+      `status=${reportDuplicate.status}`,
+    );
+
+    await prisma.user.update({ where: { email }, data: { role: "ADMIN" } });
+    const reportsPage = await req("/admin/reports");
+    const reportsHtml = await reportsPage.text();
+    check(
+      "admin reports page lists the report",
+      reportsPage.status === 200 && reportsHtml.includes(reportMessage),
+      `status=${reportsPage.status}`,
+    );
+
+    const resolveReport = await req(`/api/admin/reports/${createdReportId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ action: "resolve" }),
+    });
+    const resolveReportBody = await resolveReport.json();
+    check(
+      "admin can resolve a report",
+      resolveReport.status === 200 && resolveReportBody.status === "RESOLVED",
+      `status=${resolveReport.status}`,
+    );
+
+    const resolvedRow = createdReportId
+      ? await prisma.report.findUnique({
+          where: { id: createdReportId },
+          select: { status: true, resolvedBy: true, resolvedAt: true },
+        })
+      : null;
+    check(
+      "resolved report records resolver",
+      resolvedRow?.status === "RESOLVED" &&
+        Boolean(resolvedRow?.resolvedBy) &&
+        Boolean(resolvedRow?.resolvedAt),
+    );
+
+    const reResolve = await req(`/api/admin/reports/${createdReportId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ action: "dismiss" }),
+    });
+    check(
+      "handled report cannot be updated again",
+      reResolve.status === 400,
+      `status=${reResolve.status}`,
+    );
+
+    await prisma.user.update({ where: { email }, data: { role: "LEARNER" } });
+    const forbiddenResolve = await req(`/api/admin/reports/${createdReportId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ action: "dismiss" }),
+    });
+    check(
+      "learner cannot resolve reports",
+      forbiddenResolve.status === 403,
+      `status=${forbiddenResolve.status}`,
+    );
+
+    const anonReport = await fetch(`${BASE}/api/reports`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", origin: BASE },
+      body: JSON.stringify({
+        questionId: reportQuestion.id,
+        reason: "TYPO",
+        message: "Anonymous report to check the typo flow.",
+      }),
+    });
+    const anonReportBody = await anonReport.json();
+    createdAnonReportId = anonReportBody.id;
+    check(
+      "anonymous visitor can report a question",
+      anonReport.status === 201 && Boolean(anonReportBody.id),
+      `status=${anonReport.status}`,
+    );
+    const anonRow = createdAnonReportId
+      ? await prisma.report.findUnique({
+          where: { id: createdAnonReportId },
+          select: { userId: true, status: true },
+        })
+      : null;
+    check(
+      "anonymous report has no user id",
+      anonRow?.userId === null && anonRow?.status === "OPEN",
+    );
   } finally {
     // Clean up throwaway content, mock tests, and user.
     if (createdQuestionId) {
       await prisma.question.delete({ where: { id: createdQuestionId } }).catch(() => {});
+    }
+    const reportIds = [createdReportId, createdAnonReportId].filter(
+      (id): id is string => Boolean(id),
+    );
+    if (reportIds.length > 0) {
+      await prisma.report.deleteMany({ where: { id: { in: reportIds } } }).catch(() => {});
     }
     const user = await prisma.user.findUnique({ where: { email } });
     if (user) {

@@ -13,6 +13,7 @@ import {
 } from "@/lib/seo-locales";
 import { getPublicAnswers, getPublicExamType } from "@/lib/public-content";
 import { LocalizedText } from "@/components/localized-text";
+import { ReportQuestionButton } from "@/components/report-question-button";
 
 export async function generateMetadata({
   params,
@@ -206,6 +207,10 @@ export default async function AnswersPage({
                               />
                             </div>
                           ) : null}
+
+                          <div className="mt-3 flex justify-end">
+                            <ReportQuestionButton questionId={question.id} lang={lang} />
+                          </div>
                         </li>
                       ))}
                     </ol>

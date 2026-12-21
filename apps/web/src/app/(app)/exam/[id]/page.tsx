@@ -9,6 +9,7 @@ import { getT } from "@/lib/i18n";
 import { pickLabel, pickText } from "@/lib/labels";
 import { Bilingual } from "@/components/bilingual";
 import { QuestionMedia } from "@/components/question-media";
+import { ReportQuestionButton } from "@/components/report-question-button";
 import { getSettings } from "@/lib/settings";
 import { Progress } from "@/components/ui/progress";
 import { cn, formatPoints, percent } from "@/lib/utils";
@@ -327,6 +328,10 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                     />
                   </div>
                 ) : null}
+              </div>
+
+              <div className="flex justify-end border-t border-line px-5 py-2.5">
+                <ReportQuestionButton questionId={question.id} lang={lang} />
               </div>
             </article>
           );

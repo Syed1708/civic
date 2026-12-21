@@ -131,11 +131,34 @@ function ManageLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-function StatusRow({ label, children }: { label: string; children: ReactNode }) {
+function StatusRow({
+  label,
+  href,
+  children,
+}: {
+  label: string;
+  href?: string;
+  children: ReactNode;
+}) {
   return (
-    <li className="flex items-center justify-between gap-3 px-5 py-3">
-      <span className="text-sm font-semibold text-ink-soft">{label}</span>
-      {children}
+    <li className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-stone-50/60">
+      {href ? (
+        <Link
+          href={href}
+          className="text-sm font-semibold text-ink-soft hover:text-brand-700 hover:underline"
+        >
+          {label}
+        </Link>
+      ) : (
+        <span className="text-sm font-semibold text-ink-soft">{label}</span>
+      )}
+      {href ? (
+        <Link href={href} aria-label={label}>
+          {children}
+        </Link>
+      ) : (
+        children
+      )}
     </li>
   );
 }
@@ -669,7 +692,7 @@ export default async function AdminDashboardPage() {
                   {site.announcementEnabled ? t("admin.statusOn") : t("admin.statusOff")}
                 </Badge>
               </StatusRow>
-              <StatusRow label={t("admin.pendingReportsLabel")}>
+              <StatusRow label={t("admin.pendingReportsLabel")} href="/admin/reports">
                 <Badge tone={openReports > 0 ? "bad" : "neutral"}>{openReports}</Badge>
               </StatusRow>
               <StatusRow label={t("admin.pendingAccessRequestsLabel")}>

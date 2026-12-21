@@ -7,6 +7,7 @@ import { gradeAnswer } from "@civic/core";
 import type { ExamQuestion, Lang, LanguageSettings } from "@civic/core";
 import { Bilingual } from "@/components/bilingual";
 import { QuestionMedia } from "@/components/question-media";
+import { ReportQuestionButton } from "@/components/report-question-button";
 import { useLang } from "@/components/language-provider";
 import { Progress } from "@/components/ui/progress";
 import { cn, percent } from "@/lib/utils";
@@ -156,6 +157,9 @@ export function PracticeRunner({
             size="lg"
           />
           <QuestionMedia media={question.media} lang={settings.questionLanguage} />
+          <div className="mt-3 flex justify-end">
+            <ReportQuestionButton questionId={question.id} lang={lang} />
+          </div>
         </div>
 
         <ul className="grid gap-2.5 p-4">
