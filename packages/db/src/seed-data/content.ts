@@ -324,8 +324,8 @@ export const EXAM_TYPES = [
     code: "CSP" as const,
     minLevel: "A2",
     order: 1,
-    questionCount: 20,
-    durationSec: 30 * 60,
+    questionCount: 40,
+    durationSec: 45 * 60,
     label: {
       fr: "Carte de séjour pluriannuelle",
       bn: "বহুবর্ষী বাসিন্দা কার্ড",
@@ -337,8 +337,8 @@ export const EXAM_TYPES = [
     code: "CR" as const,
     minLevel: "B1",
     order: 2,
-    questionCount: 30,
-    durationSec: 40 * 60,
+    questionCount: 40,
+    durationSec: 45 * 60,
     label: {
       fr: "Carte de résident",
       bn: "বাসিন্দা কার্ড",

@@ -67,20 +67,25 @@ Stop-Process -Id (Get-NetTCPConnection -LocalPort 3000 -State Listen).OwningProc
 | `npm run db:push` | Apply the Prisma schema |
 | `npm run db:generate` | Regenerate the Prisma client |
 | `npm run db:seed` | Seed modules, submodules, questions |
+| `npm run db:seed-mock-tests` | Starter mock-test catalog (3 per empty exam type); `-- --official` applies the 40q/45min format and regenerates mismatched tests |
 | `npm run db:studio` | Prisma Studio |
 | `npm run db:check` | Exam-distribution check + flow tests |
 
 ## The exam is the constraint
 
 - Official template: 40 questions, 45 minutes, **32/40** to pass (80%).
-- Mock tests are configured per exam type via `ExamConfig`: CSP 20 questions / 30 min,
-  CR 30 / 40 min, NAT 40 / 45 min by default; duration and pass ratio are editable in
-  `/admin/mock-tests`.
+- Mock tests are configured per exam type via `ExamConfig`: all three exam types default
+  to the official format — **40 questions / 45 minutes / 80% to pass**; duration, question
+  count and pass ratio remain editable in `/admin/mock-tests`.
 - Each exam type has a numbered mock-test catalog (`Examen blanc #1`, `#2`, …) with
   pre-generated, fixed question sets (`MockTest` + `MockTestQuestion`). The catalog starts empty:
   admins generate 10/20/… tests from `/admin/mock-tests/[examTypeId]`, then can regenerate,
   reorder, deactivate, or delete them. Learners can retake any active test; each attempt records
   the test and a config snapshot.
+- After seeding, `npm run db:seed-mock-tests -- --official` sets existing configs to the
+  official format, regenerates any mock test whose size no longer matches, and creates 3
+  starter tests per empty catalog (`--count=N` changes the number, `--dry-run` previews).
+  A non-empty catalog is left untouched unless `--official` finds size mismatches.
 - Per-submodule quotas live in `Submodule.examQuota` (seeded from the official 40-question
   template) and are scaled to each config's question count with `scaleTemplate()` (largest
   remainder, deterministic).

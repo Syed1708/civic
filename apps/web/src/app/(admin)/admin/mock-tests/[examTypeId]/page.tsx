@@ -8,8 +8,8 @@ import { getExamQuotaRows, getExamTypeWithMockTests } from "@/lib/exam-configs";
 import { MockTestForm } from "@/components/admin/mock-test-form";
 import { MockTestItems } from "@/components/admin/mock-test-items";
 import {
-  defaultsForExamCode,
   mockTestValuesFromConfig,
+  officialExamDefaults,
 } from "@/lib/admin-mock-tests-shared";
 
 export async function generateMetadata() {
@@ -35,7 +35,7 @@ export default async function EditMockTestPage({
   if (!examType) notFound();
 
   const config = examType.config;
-  const initial = config ? mockTestValuesFromConfig(config) : defaultsForExamCode(examType.code);
+  const initial = config ? mockTestValuesFromConfig(config) : officialExamDefaults();
   const mockTests = (config?.mockTests ?? []).map((mockTest) => ({
     id: mockTest.id,
     order: mockTest.order,

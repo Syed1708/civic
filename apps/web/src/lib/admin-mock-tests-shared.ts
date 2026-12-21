@@ -1,4 +1,10 @@
-import { isSituationSubmodule, type ExamTemplateSlot } from "@civic/core";
+import {
+  EXAM_DURATION_SEC,
+  EXAM_QUESTION_COUNT,
+  PASS_RATIO,
+  isSituationSubmodule,
+  type ExamTemplateSlot,
+} from "@civic/core";
 
 export const MAX_GENERATE_COUNT = 50;
 
@@ -38,10 +44,13 @@ export function mockTestValuesFromConfig(config: {
   };
 }
 
-export function defaultsForExamCode(code: string): MockTestFormValues {
-  if (code === "CSP") return { questionCount: 20, durationMin: 30, passPercent: 80, isActive: true };
-  if (code === "CR") return { questionCount: 30, durationMin: 40, passPercent: 80, isActive: true };
-  return { questionCount: 40, durationMin: 45, passPercent: 80, isActive: true };
+export function officialExamDefaults(): MockTestFormValues {
+  return {
+    questionCount: EXAM_QUESTION_COUNT,
+    durationMin: Math.round(EXAM_DURATION_SEC / 60),
+    passPercent: Math.round(PASS_RATIO * 100),
+    isActive: true,
+  };
 }
 
 export function quotaRowsToTemplate(rows: MockTestQuotaRow[]): ExamTemplateSlot[] {

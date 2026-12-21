@@ -8,6 +8,7 @@
     "generate": "prisma generate",
     "push": "prisma db push",
     "seed": "tsx src/seed.ts",
+    "seed-mock-tests": "tsx src/seed-mock-tests.ts",
     "studio": "prisma studio",
     "check-seed": "tsx src/check-seed.ts",
     "check-premium": "tsx src/check-premium.ts",
