@@ -25,10 +25,20 @@ const arabic = Noto_Naskh_Arabic({
   display: "swap",
 });
 
+function metadataBaseUrl(): URL {
+  const raw = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  try {
+    return new URL(raw ? raw : "http://localhost:3000");
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
   const t = getT(lang);
   return {
+    metadataBase: metadataBaseUrl(),
     title: {
       default: t("meta.title"),
       template: "%s · Civic",
@@ -46,6 +56,11 @@ export async function generateMetadata(): Promise<Metadata> {
       title: t("meta.title"),
       description: t("meta.ogDescription"),
       type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: t("meta.title"),
+      description: t("meta.ogDescription"),
     },
   };
 }

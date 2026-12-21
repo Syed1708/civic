@@ -1,16 +1,76 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardCheck, Globe2, Layers, LineChart, Timer, ShieldCheck } from "lucide-react";
+import {
+  BookMarked,
+  ChevronDown,
+  ClipboardCheck,
+  ExternalLink,
+  Globe2,
+  HelpCircle,
+  Layers,
+  LineChart,
+  ShieldCheck,
+  Timer,
+} from "lucide-react";
+import { TRANSLATION_LANGS } from "@civic/core";
+import type { TranslationKey } from "@civic/i18n";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { LandingCopy } from "@/components/landing-copy";
 import { getT } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
 import { getSession } from "@/lib/session";
+import { getLandingCounts } from "@/lib/content";
+import { INTL_LOCALES } from "@/lib/premium-shared";
+
+const FAQ_ITEMS: { q: TranslationKey; a: TranslationKey }[] = [
+  { q: "landing.faqWhoQ", a: "landing.faqWhoA" },
+  { q: "landing.faqFormatQ", a: "landing.faqFormatA" },
+  { q: "landing.faqSameQ", a: "landing.faqSameA" },
+  { q: "landing.faqRulesQ", a: "landing.faqRulesA" },
+  { q: "landing.faqWhereQ", a: "landing.faqWhereA" },
+];
+
+const SOURCES: { labelKey: TranslationKey; href: string }[] = [
+  {
+    labelKey: "landing.sourceExam",
+    href: "https://formation-civique.interieur.gouv.fr/examen-civique/",
+  },
+  {
+    labelKey: "landing.sourceNaturalisation",
+    href: "https://www.immigration.interieur.gouv.fr/Integration-et-Acces-a-la-nationalite/La-nationalite-francaise/Les-procedures-d-acces-a-la-nationalite-francaise",
+  },
+  {
+    labelKey: "landing.sourceServicePublic",
+    href: "https://www.service-public.fr/particuliers/vosdroits/F39426",
+  },
+  {
+    labelKey: "landing.sourceRegister",
+    href: "https://www.lefrancaisdesaffaires.fr/candidat/examen-civique/inscription/",
+  },
+];
+
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await getLang();
+  const t = getT(lang);
+  return {
+    description: t("meta.description"),
+    alternates: { canonical: "/" },
+    openGraph: {
+      title: t("meta.title"),
+      description: t("meta.ogDescription"),
+      url: "/",
+      type: "website",
+    },
+  };
+}
 
 export default async function HomePage() {
   const lang = await getLang();
   const t = getT(lang);
   const session = await getSession();
+  const counts = await getLandingCounts();
+  const numberFormatter = new Intl.NumberFormat(INTL_LOCALES[lang]);
 
   const features = [
     { icon: Layers, title: t("landing.featureModulesTitle"), body: t("landing.featureModulesBody") },
@@ -19,10 +79,32 @@ export default async function HomePage() {
     { icon: LineChart, title: t("landing.featureProgressTitle"), body: t("landing.featureProgressBody") },
   ];
 
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQ_ITEMS.map((item) => ({
+      "@type": "Question",
+      name: t(item.q),
+      acceptedAnswer: { "@type": "Answer", text: t(item.a) },
+    })),
+  };
+
   return (
     <div className="mx-auto min-h-dvh w-full sm:w-[90%] lg:w-[85%]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }}
+      />
       <SiteHeader
-        user={session?.user ? { name: session.user.name, email: session.user.email, role: (session.user as { role?: string }).role } : null}
+        user={
+          session?.user
+            ? {
+                name: session.user.name,
+                email: session.user.email,
+                role: (session.user as { role?: string }).role,
+              }
+            : null
+        }
       />
 
       <main>
@@ -63,15 +145,24 @@ export default async function HomePage() {
               </div>
 
               <div className="mt-10 grid max-w-xl grid-cols-3 gap-4">
-                <Stat value="38+" label={t("landing.statQuestions")} />
-                <Stat value="5" label={t("landing.statModules")} />
-                <Stat value="4" label={t("landing.statLanguages")} />
+                <Stat
+                  value={numberFormatter.format(counts.questions)}
+                  label={t("landing.statQuestions")}
+                />
+                <Stat
+                  value={numberFormatter.format(counts.modules)}
+                  label={t("landing.statModules")}
+                />
+                <Stat
+                  value={numberFormatter.format(TRANSLATION_LANGS.length)}
+                  label={t("landing.statLanguages")}
+                />
               </div>
             </div>
           </div>
         </section>
 
-        <section className="w-full px-4 py-14 sm:px-6">
+        <section id="about" className="w-full px-4 py-14 sm:px-6">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
             <div>
               <h2 className="text-2xl font-extrabold tracking-tight text-ink">
@@ -92,6 +183,68 @@ export default async function HomePage() {
                 </div>
               ))}
             </div>
+          </div>
+        </section>
+
+        <section id="faq" className="w-full border-t border-line px-4 py-14 sm:px-6">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+                <HelpCircle className="size-5" />
+              </span>
+              <div>
+                <h2 className="text-2xl font-extrabold tracking-tight text-ink">
+                  {t("landing.faqTitle")}
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{t("landing.disclaimer")}</p>
+              </div>
+            </div>
+
+            <div className="card divide-y divide-line overflow-hidden">
+              {FAQ_ITEMS.map((item) => (
+                <details key={item.q} className="group px-5 py-4">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold text-ink [&::-webkit-details-marker]:hidden">
+                    <span>{t(item.q)}</span>
+                    <ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-2.5 text-sm leading-relaxed text-ink-soft">{t(item.a)}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="sources" className="w-full px-4 pb-16 sm:px-6">
+          <div className="card p-5 sm:p-6">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+                <BookMarked className="size-5" />
+              </span>
+              <div>
+                <h2 className="text-xl font-extrabold tracking-tight text-ink">
+                  {t("landing.sourcesTitle")}
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted">
+                  {t("landing.sourcesBody")}
+                </p>
+              </div>
+            </div>
+
+            <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
+              {SOURCES.map((source) => (
+                <li key={source.href}>
+                  <a
+                    href={source.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex h-full items-center gap-2.5 rounded-xl border border-line bg-white px-3.5 py-3 text-sm font-semibold text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
+                  >
+                    <ExternalLink className="size-4 shrink-0 text-brand-700" />
+                    <span>{t(source.labelKey)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       </main>
