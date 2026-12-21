@@ -3,6 +3,7 @@ import { Inter, Noto_Sans_Bengali, Noto_Naskh_Arabic } from "next/font/google";
 import { LanguageProvider } from "@/components/language-provider";
 import { getContentSettings, getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
+import { getRequestLocale } from "@/lib/request-locale";
 import "./globals.css";
 
 const inter = Inter({
@@ -35,7 +36,8 @@ function metadataBaseUrl(): URL {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const lang = await getLang();
+  const pathLocale = await getRequestLocale();
+  const lang = pathLocale ?? (await getLang());
   const t = getT(lang);
   return {
     metadataBase: metadataBaseUrl(),
@@ -71,7 +73,8 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const settings = await getContentSettings();
-  const lang = settings.uiLanguage;
+  const pathLocale = await getRequestLocale();
+  const lang = pathLocale ?? settings.uiLanguage;
   const dir = lang === "ar" || lang === "ps" ? "rtl" : "ltr";
 
   return (

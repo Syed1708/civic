@@ -13,7 +13,6 @@ import {
   Timer,
 } from "lucide-react";
 import { TRANSLATION_LANGS } from "@civic/core";
-import type { TranslationKey } from "@civic/i18n";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { LandingCopy } from "@/components/landing-copy";
@@ -22,33 +21,10 @@ import { getLang } from "@/lib/lang";
 import { getSession } from "@/lib/session";
 import { getLandingCounts } from "@/lib/content";
 import { INTL_LOCALES } from "@/lib/premium-shared";
+import { FAQ_ITEMS, OFFICIAL_SOURCES } from "@/lib/public-faq";
+import { localePath } from "@/lib/seo-locales";
 
-const FAQ_ITEMS: { q: TranslationKey; a: TranslationKey }[] = [
-  { q: "landing.faqWhoQ", a: "landing.faqWhoA" },
-  { q: "landing.faqFormatQ", a: "landing.faqFormatA" },
-  { q: "landing.faqSameQ", a: "landing.faqSameA" },
-  { q: "landing.faqRulesQ", a: "landing.faqRulesA" },
-  { q: "landing.faqWhereQ", a: "landing.faqWhereA" },
-];
-
-const SOURCES: { labelKey: TranslationKey; href: string }[] = [
-  {
-    labelKey: "landing.sourceExam",
-    href: "https://formation-civique.interieur.gouv.fr/examen-civique/",
-  },
-  {
-    labelKey: "landing.sourceNaturalisation",
-    href: "https://www.immigration.interieur.gouv.fr/Integration-et-Acces-a-la-nationalite/La-nationalite-francaise/Les-procedures-d-acces-a-la-nationalite-francaise",
-  },
-  {
-    labelKey: "landing.sourceServicePublic",
-    href: "https://www.service-public.fr/particuliers/vosdroits/F39426",
-  },
-  {
-    labelKey: "landing.sourceRegister",
-    href: "https://www.lefrancaisdesaffaires.fr/candidat/examen-civique/inscription/",
-  },
-];
+const SOURCES = OFFICIAL_SOURCES;
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
@@ -136,7 +112,7 @@ export default async function HomePage() {
                   {t("landing.ctaStart")}
                 </Link>
                 <Link
-                  href="/exam"
+                  href={localePath(lang, "/examen-civique")}
                   className="inline-flex h-12 items-center gap-2 rounded-xl border border-line bg-white px-5 text-sm font-bold text-ink transition-colors hover:border-brand-300"
                 >
                   <ClipboardCheck className="size-4" />

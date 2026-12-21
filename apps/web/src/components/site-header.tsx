@@ -4,10 +4,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
+  BookMarked,
   BookOpen,
   ClipboardCheck,
   Crown,
   FileText,
+  HelpCircle,
   LayoutDashboard,
   LineChart,
   Settings,
@@ -19,6 +21,7 @@ import { authClient } from "@/lib/auth-client";
 import { useLang } from "@/components/language-provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Logo } from "@/components/logo";
+import { localePath } from "@/lib/seo-locales";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader({
@@ -28,12 +31,12 @@ export function SiteHeader({
   user?: { name?: string | null; email?: string | null; role?: string | null } | null;
   premiumActive?: boolean;
 }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
-  const links = [
+  const appLinks = [
     { href: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard, auth: true },
     { href: "/modules", label: t("nav.modules"), icon: BookOpen, auth: true },
     { href: "/theory", label: t("nav.theory"), icon: FileText, auth: true },
@@ -42,6 +45,15 @@ export function SiteHeader({
     { href: "/premium", label: t("nav.premium"), icon: Crown, auth: true },
     { href: "/settings", label: t("nav.settings"), icon: Settings, auth: true },
   ].filter((link) => !link.auth || user);
+
+  const links = user
+    ? appLinks
+    : [
+        { href: localePath(lang, "/examen-civique"), label: t("nav.examGuide"), icon: BookOpen },
+        { href: localePath(lang, "/reponses"), label: t("nav.answers"), icon: FileText },
+        { href: localePath(lang, "/ressources"), label: t("nav.resources"), icon: BookMarked },
+        { href: localePath(lang, "/a-propos"), label: t("nav.about"), icon: HelpCircle },
+      ];
 
   async function handleSignOut() {
     await authClient.signOut();
