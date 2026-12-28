@@ -3,10 +3,11 @@ import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { cookies } from "next/headers";
+import type { Lang } from "@civic/core";
 import { t, translator } from "@civic/i18n";
 import { prisma } from "@civic/db";
 import { LANG_COOKIE, resolveLang } from "@/lib/i18n";
-import { emailLayout, sendEmail } from "@/lib/email";
+import { emailLayout, isEmailConfigured, sendEmail } from "@/lib/email";
 
 /**
  * Email addresses that get the ADMIN role automatically.
@@ -28,6 +29,26 @@ export function isGoogleConfigured(): boolean {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
 
+function cookieLang(request?: Request): Lang | null {
+  try {
+    const cookie = request?.headers.get("cookie") ?? "";
+    const match = cookie.match(new RegExp(`(?:^|;\\s*)${LANG_COOKIE}=([^;]+)`));
+    if (match) return resolveLang(decodeURIComponent(match[1]));
+  } catch {
+    // Outside a request context: fall back to the default.
+  }
+  return null;
+}
+
+async function emailLangFor(userId: string, request?: Request): Promise<Lang> {
+  const settings = await prisma.userSettings.findUnique({
+    where: { userId },
+    select: { uiLanguage: true },
+  });
+  if (settings?.uiLanguage) return resolveLang(settings.uiLanguage);
+  return cookieLang(request) ?? "fr";
+}
+
 async function requestLang(fallback?: string | null) {
   let lang = resolveLang(fallback);
   try {
@@ -47,12 +68,9 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
-    sendResetPassword: async ({ user, url }) => {
-      const settings = await prisma.userSettings.findUnique({
-        where: { userId: user.id },
-        select: { uiLanguage: true },
-      });
-      const lang = resolveLang(settings?.uiLanguage ?? "fr");
+    requireEmailVerification: isEmailConfigured(),
+    sendResetPassword: async ({ user, url }, request) => {
+      const lang = await emailLangFor(user.id, request);
       const tr = translator(lang);
       const ok = await sendEmail({
         to: user.email,
@@ -65,6 +83,32 @@ export const auth = betterAuth({
         ),
       });
       if (!ok) console.error("Password reset email not sent", user.id);
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    sendVerificationEmail: async ({ user, url }, request) => {
+      if (!isEmailConfigured()) return;
+      const lang = await emailLangFor(user.id, request);
+      const tr = translator(lang);
+      const ok = await sendEmail({
+        to: user.email,
+        subject: tr("auth.verifyEmailSubject"),
+        html: emailLayout(
+          tr("auth.verifyEmailTitle"),
+          [tr("auth.verifyEmailIntro"), tr("auth.verifyEmailExpiry")],
+          { href: url, label: tr("auth.verifyEmailCta") },
+          lang,
+        ),
+      });
+      if (!ok) console.error("Verification email not sent", user.id);
+    },
+  },
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
     },
   },
   socialProviders: {

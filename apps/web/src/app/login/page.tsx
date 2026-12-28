@@ -16,7 +16,7 @@ export async function generateMetadata() {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; verified?: string }>;
 }) {
   const session = await getSession();
   if (session?.user) {
@@ -27,12 +27,17 @@ export default async function LoginPage({
   const lang = await getLang();
   const t = getT(lang);
   const params = await searchParams;
+  const errorCode = params?.error;
   const initialError =
-    params?.error === "account_not_linked"
+    errorCode === "account_not_linked"
       ? t("auth.googleAccountExists")
-      : params?.error
-        ? t("auth.googleFailed")
-        : undefined;
+      : errorCode === "INVALID_TOKEN" || errorCode === "TOKEN_EXPIRED"
+        ? t("auth.verifyLinkInvalid")
+        : errorCode
+          ? t("auth.googleFailed")
+          : undefined;
+  const initialSuccess =
+    params?.verified === "1" && !errorCode ? t("auth.emailVerifiedSuccess") : undefined;
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
@@ -58,7 +63,12 @@ export default async function LoginPage({
       </div>
 
       <div className="flex items-center justify-center px-5 py-12">
-        <AuthForm mode="login" googleEnabled={isGoogleConfigured()} initialError={initialError} />
+        <AuthForm
+          mode="login"
+          googleEnabled={isGoogleConfigured()}
+          initialError={initialError}
+          initialSuccess={initialSuccess}
+        />
       </div>
     </div>
   );

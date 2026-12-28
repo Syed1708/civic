@@ -17,6 +17,7 @@ const AUTH_ERROR_KEYS: Record<string, TranslationKey> = {
   "User already exists. Use another email.": "auth.emailTaken",
   "Password too short": "auth.passwordTooShort",
   "Password too long": "auth.passwordTooLong",
+  "Email not verified": "auth.emailNotVerified",
 };
 
 function authErrorMessage(
@@ -32,10 +33,12 @@ export function AuthForm({
   mode,
   googleEnabled,
   initialError,
+  initialSuccess,
 }: {
   mode: "login" | "register";
   googleEnabled: boolean;
   initialError?: string;
+  initialSuccess?: string;
 }) {
   const { t } = useLang();
   const router = useRouter();
@@ -43,20 +46,35 @@ export function AuthForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(initialError ?? null);
+  const [success, setSuccess] = useState<string | null>(initialSuccess ?? null);
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+    setSuccess(null);
     setBusy(true);
 
     try {
       if (mode === "register") {
-        const result = await authClient.signUp.email({ name, email, password });
+        const result = await authClient.signUp.email({
+          name,
+          email,
+          password,
+          callbackURL: "/login?verified=1",
+        });
         if (result.error) throw new Error(authErrorMessage(result.error.message, t));
+        if (!result.data?.token) {
+          setSuccess(t("auth.registerVerifySent"));
+          return;
+        }
       } else {
-        const result = await authClient.signIn.email({ email, password });
+        const result = await authClient.signIn.email({
+          email,
+          password,
+          callbackURL: "/login?verified=1",
+        });
         if (result.error) throw new Error(authErrorMessage(result.error.message, t));
       }
       router.push("/dashboard");
@@ -70,6 +88,7 @@ export function AuthForm({
 
   async function handleGoogle() {
     setError(null);
+    setSuccess(null);
     setGoogleBusy(true);
     try {
       const result = await authClient.signIn.social({
@@ -123,6 +142,12 @@ export function AuthForm({
             <span className="h-px flex-1 bg-line" />
           </div>
         </>
+      ) : null}
+
+      {success ? (
+        <p className="mt-5 rounded-xl border border-ok-200 bg-ok-50/60 p-3 text-sm text-ok-900">
+          {success}
+        </p>
       ) : null}
 
       <form onSubmit={handleSubmit} className={`grid gap-4 ${googleEnabled ? "" : "mt-6"}`}>

@@ -104,11 +104,24 @@ async function main() {
   let createdChangelogId: string | undefined;
 
   try {
-    // Sign up a fresh learner.
-    await req("/api/auth/sign-up/email", {
+    // Sign up a fresh learner (mark verified when email verification is enforced).
+    const signUpRes = await req("/api/auth/sign-up/email", {
       method: "POST",
-      body: JSON.stringify({ name: "Exam Tester", email, password: "password1234" }),
+      body: JSON.stringify({
+        name: "Exam Tester",
+        email,
+        password: "password1234",
+        callbackURL: "/login?verified=1",
+      }),
     });
+    const signUpBody = await signUpRes.json().catch(() => ({}));
+    if (signUpRes.ok && !signUpBody.token) {
+      await prisma.user.update({ where: { email }, data: { emailVerified: true } });
+      await req("/api/auth/sign-in/email", {
+        method: "POST",
+        body: JSON.stringify({ email, password: "password1234" }),
+      });
+    }
 
     const natExamType = await prisma.examType.findUnique({
       where: { code: "NAT" },
@@ -603,6 +616,31 @@ async function main() {
       "set-password requires authentication",
       anonSetPw.status === 401,
       `status=${anonSetPw.status}`,
+    );
+
+    // Email verification endpoints.
+    const sendVerify = await req("/api/auth/send-verification-email", {
+      method: "POST",
+      body: JSON.stringify({ email, callbackURL: "/profile?verified=1" }),
+    });
+    const sendVerifyBody = await sendVerify.json();
+    check(
+      "resend verification email is accepted for the signed-in learner",
+      sendVerify.status === 200 && sendVerifyBody.status === true,
+      `status=${sendVerify.status}`,
+    );
+
+    const badVerify = await fetch(
+      `${BASE}/api/auth/verify-email?token=invalid-token&callbackURL=${encodeURIComponent("/profile?verified=1")}`,
+      { redirect: "manual" },
+    );
+    const badVerifyLocation = badVerify.headers.get("location") ?? "";
+    check(
+      "invalid verification token redirects with an error",
+      (badVerify.status === 307 || badVerify.status === 302 || badVerify.status === 303) &&
+        badVerifyLocation.includes("/profile?verified=1") &&
+        badVerifyLocation.includes("error="),
+      `status=${badVerify.status} location=${badVerifyLocation}`,
     );
 
     // Back to admin for question editor checks.

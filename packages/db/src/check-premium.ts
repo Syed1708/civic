@@ -37,10 +37,28 @@ const check = (name: string, ok: boolean, extra = "") =>
   results.push(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? ` — ${extra}` : ""}`);
 
 async function signUp(req: ReqFn, name: string, email: string) {
-  return req("/api/auth/sign-up/email", {
+  const response = await req("/api/auth/sign-up/email", {
     method: "POST",
-    body: JSON.stringify({ name, email, password: "password1234" }),
+    body: JSON.stringify({
+      name,
+      email,
+      password: "password1234",
+      callbackURL: "/login?verified=1",
+    }),
   });
+  if (response.ok) {
+    const data = (await response.clone().json().catch(() => null)) as
+      | { token?: string | null }
+      | null;
+    if (data && data.token === null) {
+      await prisma.user.update({ where: { email }, data: { emailVerified: true } });
+      await req("/api/auth/sign-in/email", {
+        method: "POST",
+        body: JSON.stringify({ email, password: "password1234" }),
+      });
+    }
+  }
+  return response;
 }
 
 async function signIn(req: ReqFn, email: string) {

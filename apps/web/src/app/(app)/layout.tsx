@@ -5,6 +5,7 @@ import { Logo } from "@/components/logo";
 import { getSession, isAdminRole } from "@/lib/session";
 import { getPremiumStatus } from "@/lib/access";
 import { getSiteSettings } from "@/lib/site-settings";
+import { isEmailConfigured } from "@/lib/email";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 
@@ -45,6 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         name: session.user.name,
         email: session.user.email,
         role: (session.user as { role?: string }).role,
+        emailVerified: session.user.emailVerified,
       }
     : null;
   const premiumActive = session?.user
@@ -54,7 +56,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     site.announcementEnabled && site.announcement?.trim() ? site.announcement.trim() : null;
 
   return (
-    <LearnerShell user={user} premiumActive={premiumActive} announcement={announcement}>
+    <LearnerShell
+      user={user}
+      premiumActive={premiumActive}
+      announcement={announcement}
+      emailVerificationEnabled={isEmailConfigured()}
+    >
       {children}
     </LearnerShell>
   );

@@ -1143,6 +1143,21 @@ export const fr = {
   "profile.passwordAlreadySet": "Un mot de passe est déjà défini pour ce compte.",
   "auth.googleFailed": "La connexion avec Google a échoué. Réessayez.",
   "auth.googleAccountExists": "Un compte existe déjà avec cet e-mail. Connectez-vous avec votre mot de passe, puis connectez Google depuis votre profil.",
+  "auth.emailNotVerified": "Votre e-mail n'est pas encore vérifié. Un nouveau lien de vérification vient d'être envoyé.",
+  "auth.emailVerifiedSuccess": "Votre e-mail est vérifié. Vous pouvez maintenant vous connecter.",
+  "auth.verifyLinkInvalid": "Ce lien de vérification est invalide ou expiré. Demandez un nouveau lien depuis votre profil.",
+  "auth.registerVerifySent": "Compte créé. Vérifiez votre e-mail pour activer votre compte, puis connectez-vous.",
+  "auth.verifyEmailSubject": "Vérifiez votre adresse e-mail Civic",
+  "auth.verifyEmailTitle": "Vérifiez votre adresse e-mail",
+  "auth.verifyEmailIntro": "Confirmez votre adresse e-mail pour sécuriser votre compte et permettre la connexion avec Google sur la même adresse.",
+  "auth.verifyEmailExpiry": "Ce lien expire dans 1 heure. Si vous n'êtes pas à l'origine de cette inscription, ignorez cet e-mail.",
+  "auth.verifyEmailCta": "Vérifier mon e-mail",
+  "profile.verifyTitle": "Vérifiez votre adresse e-mail",
+  "profile.verifyBody": "Votre e-mail n'est pas encore vérifié. Cliquez sur le lien envoyé par e-mail ou demandez un nouveau lien.",
+  "profile.verifyCta": "Renvoyer l'e-mail de vérification",
+  "profile.verifySent": "E-mail de vérification envoyé.",
+  "profile.verifyUnavailable": "L'envoi d'e-mails n'est pas configuré sur cette plateforme.",
+  "profile.verifyBannerCta": "Vérifier mon e-mail",
 } as const;
 
 export type Dict = Record<keyof typeof fr, string>;

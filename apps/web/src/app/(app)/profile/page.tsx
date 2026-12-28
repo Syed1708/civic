@@ -6,6 +6,7 @@ import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { getPremiumStatus } from "@/lib/access";
 import { isGoogleConfigured } from "@/lib/auth";
+import { isEmailConfigured } from "@/lib/email";
 import { INTL_LOCALES } from "@/lib/premium-shared";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +22,7 @@ export async function generateMetadata() {
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; verified?: string }>;
 }) {
   const session = await requireAuth();
   const lang = await getLang();
@@ -55,6 +56,10 @@ export default async function ProfilePage({
   const hasPassword = providerIds.has("credential");
   const hasGoogle = providerIds.has("google");
   const googleEnabled = isGoogleConfigured();
+  const emailConfigured = isEmailConfigured();
+  const verifySucceeded = params?.verified === "1" && !params?.error;
+  const verifyFailed = Boolean(params?.error) && params?.verified === "1";
+  const linkError = Boolean(params?.error) && params?.verified !== "1";
 
   const formatter = new Intl.DateTimeFormat(INTL_LOCALES[lang], {
     day: "numeric",
@@ -77,6 +82,17 @@ export default async function ProfilePage({
         title={t("profile.title")}
         subtitle={t("profile.subtitle")}
       />
+
+      {verifySucceeded ? (
+        <p className="rounded-xl border border-ok-200 bg-ok-50/60 p-3 text-sm font-semibold text-ok-900">
+          {t("auth.emailVerifiedSuccess")}
+        </p>
+      ) : null}
+      {verifyFailed ? (
+        <p className="rounded-xl border border-bad-500/40 bg-bad-50/60 p-3 text-sm font-semibold text-bad-700">
+          {t("auth.verifyLinkInvalid")}
+        </p>
+      ) : null}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
         <section className="card overflow-hidden">
@@ -133,7 +149,10 @@ export default async function ProfilePage({
           hasPassword={hasPassword}
           hasGoogle={hasGoogle}
           googleEnabled={googleEnabled}
-          linkError={Boolean(params?.error)}
+          emailVerified={user.emailVerified}
+          email={user.email}
+          emailConfigured={emailConfigured}
+          linkError={linkError}
         />
       </div>
     </div>

@@ -53,11 +53,18 @@ export function LearnerShell({
   user,
   premiumActive,
   announcement,
+  emailVerificationEnabled,
   children,
 }: {
-  user?: { name?: string | null; email?: string | null; role?: string | null } | null;
+  user?: {
+    name?: string | null;
+    email?: string | null;
+    role?: string | null;
+    emailVerified?: boolean;
+  } | null;
   premiumActive?: boolean;
   announcement?: string | null;
+  emailVerificationEnabled?: boolean;
   children: React.ReactNode;
 }) {
   const { t, dir } = useLang();
@@ -224,6 +231,21 @@ export function LearnerShell({
             <div className="flex w-full items-start gap-2.5 px-4 py-2.5 text-sm font-medium text-brand-900 sm:px-6">
               <Megaphone className="mt-0.5 size-4 shrink-0 text-brand-700" />
               <p className="whitespace-pre-line">{announcement}</p>
+            </div>
+          </div>
+        ) : null}
+
+        {user && user.emailVerified === false && emailVerificationEnabled ? (
+          <div className="border-b border-amber-200 bg-amber-50/70">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm font-medium text-amber-900 sm:px-6">
+              <span>{t("profile.verifyBody")}</span>
+              <Link
+                href="/profile"
+                onClick={() => setOpen(false)}
+                className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-bold text-white hover:bg-amber-700"
+              >
+                {t("profile.verifyBannerCta")}
+              </Link>
             </div>
           </div>
         ) : null}

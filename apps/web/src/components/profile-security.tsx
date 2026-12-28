@@ -20,23 +20,51 @@ export function ProfileSecurity({
   hasPassword,
   hasGoogle,
   googleEnabled,
+  emailVerified,
+  email,
+  emailConfigured,
   linkError,
 }: {
   hasPassword: boolean;
   hasGoogle: boolean;
   googleEnabled: boolean;
+  emailVerified: boolean;
+  email: string;
+  emailConfigured: boolean;
   linkError: boolean;
 }) {
   const { t } = useLang();
   const router = useRouter();
   const [googleBusy, setGoogleBusy] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifySent, setVerifySent] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  async function resendVerification() {
+    if (verifyBusy) return;
+    setVerifyBusy(true);
+    setVerifyError(null);
+    setVerifySent(false);
+    try {
+      const result = await authClient.sendVerificationEmail({
+        email,
+        callbackURL: "/profile?verified=1",
+      });
+      if (result.error) throw new Error(result.error.message ?? t("common.error"));
+      setVerifySent(true);
+    } catch (err) {
+      setVerifyError(err instanceof Error ? err.message : t("common.error"));
+    } finally {
+      setVerifyBusy(false);
+    }
+  }
 
   async function connectGoogle() {
     if (googleBusy) return;
@@ -122,6 +150,39 @@ export function ProfileSecurity({
         <p className="mx-5 mt-4 rounded-xl border border-bad-500/40 bg-bad-50/60 p-3 text-xs font-semibold text-bad-700">
           {t("profile.linkError")}
         </p>
+      ) : null}
+
+      {!emailVerified ? (
+        <div className="mx-5 mt-4 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+          <p className="text-xs font-bold text-amber-900">{t("profile.verifyTitle")}</p>
+          <p className="mt-1 text-xs leading-relaxed text-amber-800">
+            {emailConfigured ? t("profile.verifyBody") : t("profile.verifyUnavailable")}
+          </p>
+          {emailConfigured ? (
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={resendVerification}
+                disabled={verifyBusy}
+              >
+                {verifyBusy ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Mail className="size-3.5" />
+                )}
+                {t("profile.verifyCta")}
+              </Button>
+              {verifySent ? (
+                <span className="text-xs font-semibold text-ok-700">{t("profile.verifySent")}</span>
+              ) : null}
+            </div>
+          ) : null}
+          {verifyError ? (
+            <p className="mt-2 text-xs font-semibold text-bad-700">{verifyError}</p>
+          ) : null}
+        </div>
       ) : null}
 
       <div className="divide-y divide-line">
