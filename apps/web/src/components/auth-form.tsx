@@ -31,16 +31,18 @@ function authErrorMessage(
 export function AuthForm({
   mode,
   googleEnabled,
+  initialError,
 }: {
   mode: "login" | "register";
   googleEnabled: boolean;
+  initialError?: string;
 }) {
   const { t } = useLang();
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError ?? null);
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
 
@@ -70,7 +72,15 @@ export function AuthForm({
     setError(null);
     setGoogleBusy(true);
     try {
-      await authClient.signIn.social({ provider: "google", callbackURL: "/dashboard" });
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/dashboard",
+        errorCallbackURL: mode === "login" ? "/login" : "/register",
+      });
+      if (result?.error) {
+        setError(authErrorMessage(result.error.message, t));
+        setGoogleBusy(false);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : t("common.error"));
       setGoogleBusy(false);

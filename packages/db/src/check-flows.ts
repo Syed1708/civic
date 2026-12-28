@@ -568,6 +568,43 @@ async function main() {
     const totalLabel = String(natBoundary.maxPoints).replace(".", "\\.");
     check("dashboard shows a score badge", new RegExp(`/(?:<!-- -->)?${totalLabel}`).test(dash));
 
+    // Profile page and account password API.
+    const profileRes = await req("/profile");
+    const profileHtml = await profileRes.text();
+    check(
+      "profile page loads and shows the learner email",
+      profileRes.status === 200 && profileHtml.includes(email),
+      `status=${profileRes.status}`,
+    );
+
+    const setPwRes = await req("/api/account/password", {
+      method: "POST",
+      body: JSON.stringify({ newPassword: "another-password-123" }),
+    });
+    check(
+      "set-password refuses when a password already exists",
+      setPwRes.status === 409,
+      `status=${setPwRes.status}`,
+    );
+
+    const anonProfile = await fetch(`${BASE}/profile`, { redirect: "manual" });
+    check(
+      "profile page requires authentication",
+      anonProfile.status === 307 || anonProfile.status === 302 || anonProfile.status === 303,
+      `status=${anonProfile.status}`,
+    );
+
+    const anonSetPw = await fetch(`${BASE}/api/account/password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ newPassword: "another-password-123" }),
+    });
+    check(
+      "set-password requires authentication",
+      anonSetPw.status === 401,
+      `status=${anonSetPw.status}`,
+    );
+
     // Back to admin for question editor checks.
     await prisma.user.update({ where: { email }, data: { role: "ADMIN" } });
 

@@ -13,7 +13,11 @@ export async function generateMetadata() {
   return { title: t("auth.loginTitle") };
 }
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
   const session = await getSession();
   if (session?.user) {
     const role = (session.user as { role?: string }).role;
@@ -22,6 +26,13 @@ export default async function LoginPage() {
 
   const lang = await getLang();
   const t = getT(lang);
+  const params = await searchParams;
+  const initialError =
+    params?.error === "account_not_linked"
+      ? t("auth.googleAccountExists")
+      : params?.error
+        ? t("auth.googleFailed")
+        : undefined;
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
@@ -47,7 +58,7 @@ export default async function LoginPage() {
       </div>
 
       <div className="flex items-center justify-center px-5 py-12">
-        <AuthForm mode="login" googleEnabled={isGoogleConfigured()} />
+        <AuthForm mode="login" googleEnabled={isGoogleConfigured()} initialError={initialError} />
       </div>
     </div>
   );

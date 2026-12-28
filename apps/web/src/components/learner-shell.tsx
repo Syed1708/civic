@@ -17,6 +17,7 @@ import {
   Receipt,
   Repeat2,
   Settings,
+  UserRound,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -44,6 +45,7 @@ const NAV: NavItem[] = [
   { href: "/progress", labelKey: "nav.progress", icon: LineChart },
   { href: "/premium", labelKey: "nav.premium", icon: Crown },
   { href: "/invoices", labelKey: "nav.invoices", icon: Receipt },
+  { href: "/profile", labelKey: "nav.profile", icon: UserRound },
   { href: "/settings", labelKey: "nav.settings", icon: Settings },
 ];
 
@@ -141,9 +143,13 @@ export function LearnerShell({
         <div className="border-t border-line p-3">
           {user ? (
             <>
-              <p className="truncate px-2 text-xs font-semibold text-ink-soft">
+              <Link
+                href="/profile"
+                onClick={() => setOpen(false)}
+                className="block truncate px-2 text-xs font-semibold text-ink-soft hover:text-brand-700"
+              >
                 {user.name || user.email}
-              </p>
+              </Link>
               <div className="mt-1 flex flex-wrap items-center gap-1.5 px-2">
                 <span className="text-[11px] uppercase tracking-wide text-muted">{t(roleKey)}</span>
                 {premiumActive ? (
