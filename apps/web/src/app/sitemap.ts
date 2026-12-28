@@ -3,6 +3,8 @@ import { EXAM_SLUGS, SEO_LOCALES } from "@/lib/seo-locales";
 import { getSiteSettings } from "@/lib/site-settings";
 import { publicPagesFromSettings } from "@/lib/public-pages";
 
+export const dynamic = "force-dynamic";
+
 function baseUrl() {
   return (process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000").replace(/\/+$/, "");
 }
