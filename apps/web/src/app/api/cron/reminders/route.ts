@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@civic/db";
 import type { Lang } from "@civic/core";
+import { translator } from "@civic/i18n";
 import { isEmailConfigured, emailLayout, escapeHtml, sendEmail } from "@/lib/email";
 import { getAppUrl } from "@/lib/stripe";
 import { INTL_LOCALES } from "@/lib/premium-shared";
@@ -41,8 +42,12 @@ function dayDifference(target: Date, from: Date): number {
   return Math.round((a - b) / DAY_MS);
 }
 
+function asLang(value: string | null | undefined): Lang {
+  return value && value in INTL_LOCALES ? (value as Lang) : "fr";
+}
+
 function localeFor(value: string | null | undefined): string {
-  return INTL_LOCALES[(value ?? "fr") as Lang] ?? INTL_LOCALES.fr;
+  return INTL_LOCALES[asLang(value)];
 }
 
 function formatDate(locale: string, date: Date): string {
@@ -52,6 +57,13 @@ function formatDate(locale: string, date: Date): string {
     year: "numeric",
     timeZone: "UTC",
   }).format(date);
+}
+
+function greetingFor(
+  tr: ReturnType<typeof translator>,
+  name: string | null | undefined,
+): string {
+  return escapeHtml(name ? tr("email.greeting", { name }) : tr("email.greetingAnon"));
 }
 
 export async function GET(request: Request) {
@@ -106,17 +118,22 @@ export async function GET(request: Request) {
       if (!user?.email) continue;
       const type = REMINDER_TYPES.premiumExpiry;
       if (!(await claimReminder(userId, type, dayKey))) continue;
+      const lang = asLang(user.settings?.uiLanguage);
+      const tr = translator(lang);
       const ok = await sendEmail({
         to: user.email,
-        subject: "Votre accès Premium Civic arrive à échéance",
+        subject: tr("email.reminderPremiumSubject"),
         html: emailLayout(
-          "Accès Premium bientôt terminé",
+          tr("email.reminderPremiumTitle"),
           [
-            `Bonjour${user.name ? ` ${escapeHtml(user.name)}` : ""},`,
-            `Votre accès Premium se termine le <strong>${formatDate(localeFor(user.settings?.uiLanguage), end)}</strong>.`,
-            "Renouvelez-le depuis la page Premium pour continuer sans interruption.",
+            greetingFor(tr, user.name),
+            tr("email.reminderPremiumBody", {
+              date: `<strong>${escapeHtml(formatDate(localeFor(lang), end))}</strong>`,
+            }),
+            tr("email.reminderPremiumContinue"),
           ],
-          { href: `${baseUrl}/premium`, label: "Renouveler mon accès" },
+          { href: `${baseUrl}/premium`, label: tr("email.reminderPremiumCta") },
+          lang,
         ),
       });
       if (ok) sent.premiumExpiry++;
@@ -144,17 +161,23 @@ export async function GET(request: Request) {
     if (dayDifference(row.examDate, now) !== row.examReminderDays) continue;
     const type = REMINDER_TYPES.examReminder;
     if (!(await claimReminder(row.userId, type, dayKey))) continue;
+    const lang = asLang(row.uiLanguage);
+    const tr = translator(lang);
     const ok = await sendEmail({
       to: row.user.email,
-      subject: "Votre examen civique approche",
+      subject: tr("email.reminderExamSubject"),
       html: emailLayout(
-        "Votre examen approche",
+        tr("email.reminderExamTitle"),
         [
-          `Bonjour${row.user.name ? ` ${escapeHtml(row.user.name)}` : ""},`,
-          `Votre examen civique est prévu le <strong>${formatDate(localeFor(row.uiLanguage), row.examDate)}</strong> (dans ${row.examReminderDays} jour(s)).`,
-          "Un dernier entraînement avec un examen blanc vous aidera à arriver serein.",
+          greetingFor(tr, row.user.name),
+          tr("email.reminderExamBody", {
+            date: `<strong>${escapeHtml(formatDate(localeFor(lang), row.examDate))}</strong>`,
+            days: row.examReminderDays,
+          }),
+          tr("email.reminderExamContinue"),
         ],
-        { href: `${baseUrl}/exam`, label: "Lancer un examen blanc" },
+        { href: `${baseUrl}/exam`, label: tr("email.reminderExamCta") },
+        lang,
       ),
     });
     if (ok) sent.examReminder++;
@@ -166,6 +189,7 @@ export async function GET(request: Request) {
     where: { streakReminderEnabled: true, user: { status: "ACTIVE" } },
     select: {
       userId: true,
+      uiLanguage: true,
       user: { select: { email: true, name: true } },
     },
   });
@@ -187,16 +211,16 @@ export async function GET(request: Request) {
       if (dayDifference(now, lastSeen) !== 2) continue;
       const type = REMINDER_TYPES.streakReminder;
       if (!(await claimReminder(row.userId, type, dayKey))) continue;
+      const lang = asLang(row.uiLanguage);
+      const tr = translator(lang);
       const ok = await sendEmail({
         to: row.user.email,
-        subject: "Reprenez votre préparation Civic",
+        subject: tr("email.reminderStreakSubject"),
         html: emailLayout(
-          "Deux jours sans révision",
-          [
-            `Bonjour${row.user.name ? ` ${escapeHtml(row.user.name)}` : ""},`,
-            "Vous n'avez pas révisé depuis 2 jours. Une session de 10 minutes suffit pour garder le rythme.",
-          ],
-          { href: `${baseUrl}/review`, label: "Réviser maintenant" },
+          tr("email.reminderStreakTitle"),
+          [greetingFor(tr, row.user.name), tr("email.reminderStreakBody")],
+          { href: `${baseUrl}/review`, label: tr("email.reminderStreakCta") },
+          lang,
         ),
       });
       if (ok) sent.streakReminder++;

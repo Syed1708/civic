@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { ProfileNameForm } from "@/components/profile-name-form";
 import { ProfileSecurity } from "@/components/profile-security";
+import { ProfileDangerZone } from "@/components/profile-danger-zone";
 
 export async function generateMetadata() {
   const lang = await getLang();
@@ -155,6 +156,8 @@ export default async function ProfilePage({
           linkError={linkError}
         />
       </div>
+
+      <ProfileDangerZone email={user.email} hasPassword={hasPassword} />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { t as translate } from "@civic/i18n";
 const prisma = new PrismaClient();
 const BASE = "http://localhost:3000";
 const TEST_IP = `198.51.100.${Math.floor(Math.random() * 240) + 10}`;
+const TEST_CAPTCHA_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
 
 const jar = new Map();
 const cookieHeader = () => [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
@@ -23,6 +24,7 @@ async function req(path, options = {}) {
       ...(jar.size ? { cookie: cookieHeader() } : {}),
       origin: BASE,
       "x-forwarded-for": TEST_IP,
+      "x-captcha-response": TEST_CAPTCHA_TOKEN,
       ...(options.headers ?? {}),
     },
   });
@@ -840,11 +842,13 @@ async function main() {
         "Content-Type": "application/json",
         origin: BASE,
         "x-forwarded-for": TEST_IP,
+        "x-captcha-response": TEST_CAPTCHA_TOKEN,
       },
       body: JSON.stringify({
         questionId: reportQuestion.id,
         reason: "TYPO",
         message: "Anonymous report to check the typo flow.",
+        captchaToken: TEST_CAPTCHA_TOKEN,
       }),
     });
     const anonReportBody = await anonReport.json();
@@ -875,11 +879,13 @@ async function main() {
           "Content-Type": "application/json",
           origin: BASE,
           "x-forwarded-for": limitIp,
+          "x-captcha-response": TEST_CAPTCHA_TOKEN,
         },
         body: JSON.stringify({
           questionId: "does-not-exist",
           reason: "OTHER",
           message: "Rate limit probe message",
+          captchaToken: TEST_CAPTCHA_TOKEN,
         }),
       });
       if (res.status === 429) limitStatus = 429;
@@ -969,10 +975,16 @@ async function main() {
       phone: "+33123456789",
       learners: 25,
       message: "We need the official question bank for 25 learners.",
+      captchaToken: TEST_CAPTCHA_TOKEN,
     };
     const leadCreate = await fetch(`${BASE}/api/organismes/demandes`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", origin: BASE },
+      headers: {
+        "Content-Type": "application/json",
+        origin: BASE,
+        "x-forwarded-for": TEST_IP,
+        "x-captcha-response": TEST_CAPTCHA_TOKEN,
+      },
       body: JSON.stringify(leadPayload),
     });
     const leadCreateBody = await leadCreate.json();
@@ -985,7 +997,12 @@ async function main() {
 
     const leadInvalid = await fetch(`${BASE}/api/organismes/demandes`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", origin: BASE },
+      headers: {
+        "Content-Type": "application/json",
+        origin: BASE,
+        "x-forwarded-for": TEST_IP,
+        "x-captcha-response": TEST_CAPTCHA_TOKEN,
+      },
       body: JSON.stringify({ ...leadPayload, message: "short" }),
     });
     check(

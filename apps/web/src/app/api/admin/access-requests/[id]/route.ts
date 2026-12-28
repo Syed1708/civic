@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@civic/db";
+import type { Lang } from "@civic/core";
+import { translator } from "@civic/i18n";
 import { getSession } from "@/lib/session";
 import {
   reviewAccessRequest,
@@ -7,6 +9,8 @@ import {
 } from "@/lib/access-requests";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
 import { getAppUrl } from "@/lib/stripe";
+
+const LANGS: readonly Lang[] = ["fr", "bn", "en", "ar", "ps"];
 
 export async function PATCH(
   request: Request,
@@ -38,32 +42,42 @@ export async function PATCH(
 
     const user = await prisma.user.findUnique({
       where: { id: updated.userId },
-      select: { email: true, name: true },
+      select: {
+        email: true,
+        name: true,
+        settings: { select: { uiLanguage: true } },
+      },
     });
     if (user?.email) {
       const approved = updated.status === "APPROVED";
-      const greeting = `Bonjour${user.name ? ` ${escapeHtml(user.name)}` : ""},`;
-      const note = updated.adminNote ? ` Note de l'équipe : ${escapeHtml(updated.adminNote)}` : "";
+      const rawLang = user.settings?.uiLanguage;
+      const lang: Lang = LANGS.includes(rawLang as Lang) ? (rawLang as Lang) : "fr";
+      const tr = translator(lang);
+      const greeting = escapeHtml(
+        user.name ? tr("email.greeting", { name: user.name }) : tr("email.greetingAnon"),
+      );
+      const note = updated.adminNote
+        ? tr("email.accessNote", { note: escapeHtml(updated.adminNote) })
+        : "";
       const paragraphs = approved
         ? [
             greeting,
-            `Votre demande d'accès gratuit à Civic a été <strong>approuvée</strong>.${note}`,
-            "Vous pouvez maintenant accéder aux modules Premium et aux examens blancs.",
+            tr("email.accessApprovedBody", { note }),
+            tr("email.accessApprovedContinue"),
           ]
         : [
             greeting,
-            `Votre demande d'accès gratuit à Civic a été <strong>refusée</strong>.${note}`,
-            "Vous pouvez toujours utiliser le module gratuit et soumettre une nouvelle demande plus tard.",
+            tr("email.accessDeniedBody", { note }),
+            tr("email.accessDeniedContinue"),
           ];
       await sendEmail({
         to: user.email,
-        subject: approved
-          ? "Votre accès gratuit Civic est activé"
-          : "Votre demande d'accès gratuit Civic",
+        subject: tr(approved ? "email.accessApprovedSubject" : "email.accessDeniedSubject"),
         html: emailLayout(
-          approved ? "Accès gratuit activé" : "Demande d'accès gratuit",
+          tr(approved ? "email.accessApprovedTitle" : "email.accessDeniedTitle"),
           paragraphs,
-          { href: `${getAppUrl()}/premium`, label: "Ouvrir Civic" },
+          { href: `${getAppUrl()}/premium`, label: tr("email.accessCta") },
+          lang,
         ),
       });
     }

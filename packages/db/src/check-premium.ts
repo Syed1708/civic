@@ -22,6 +22,7 @@ function makeClient(): ReqFn {
         ...(jar.size ? { cookie: cookieHeader() } : {}),
         origin: BASE,
         "x-forwarded-for": clientIp,
+        "x-captcha-response": "XXXX.DUMMY.TOKEN.XXXX",
         ...(options.headers ?? {}),
       },
     });
@@ -544,9 +545,57 @@ async function main() {
         (checkout.status === 503 && checkoutBody.error === "stripe_unavailable"),
       `status=${checkout.status} error=${checkoutBody.error ?? "none"}`,
     );
+
+    // Account management: sign-out-all and self-service deletion.
+    const anonRevoke = await makeClient()("/api/auth/revoke-sessions", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    check(
+      "revoke-sessions requires authentication",
+      anonRevoke.status === 401,
+      `status=${anonRevoke.status}`,
+    );
+
+    const deleteClient = makeClient();
+    const deleteEmail = `premdelete${stamp}@example.com`;
+    const deleteSignUp = await signUp(deleteClient, "Delete Me", deleteEmail);
+    const deleteRes = await deleteClient("/api/auth/delete-user", {
+      method: "POST",
+      body: JSON.stringify({ password: "password1234" }),
+    });
+    check(
+      "learner can delete their own account",
+      deleteSignUp.ok && deleteRes.status === 200,
+      `signup=${deleteSignUp.status} delete=${deleteRes.status}`,
+    );
+    const deletedRow = await prisma.user.findUnique({ where: { email: deleteEmail } });
+    check("deleted account is removed from the database", deletedRow === null);
+    const deletedSession = await deleteClient("/api/auth/get-session");
+    const deletedSessionBody = (await deletedSession.json().catch(() => null)) as
+      | { user?: unknown }
+      | null;
+    check("session is cleared after account deletion", !deletedSessionBody?.user);
+
+    const revokeOther = await otherLearner("/api/auth/revoke-sessions", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    check(
+      "learner can sign out all devices",
+      revokeOther.status === 200,
+      `status=${revokeOther.status}`,
+    );
+    const afterRevoke = await otherLearner("/api/auth/get-session");
+    const afterRevokeBody = (await afterRevoke.json().catch(() => null)) as
+      | { user?: unknown }
+      | null;
+    check("sign out all devices clears the session", !afterRevokeBody?.user);
   } finally {
     await prisma.user.deleteMany({
-      where: { email: { in: [learnerEmail, adminEmail, otherEmail] } },
+      where: {
+        email: { in: [learnerEmail, adminEmail, otherEmail, `premdelete${stamp}@example.com`] },
+      },
     });
     await prisma.$disconnect();
   }
