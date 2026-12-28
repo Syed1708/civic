@@ -54,9 +54,12 @@ export async function saveUpload(file: File): Promise<SavedUpload> {
   }
 
   const name = `${randomUUID()}.${spec.ext}`;
-  const directory = path.join(ROOT, spec.kind);
+  const directory = path.join(/*turbopackIgnore: true*/ ROOT, spec.kind);
   await mkdir(directory, { recursive: true });
-  await writeFile(path.join(directory, name), Buffer.from(await file.arrayBuffer()));
+  await writeFile(
+    path.join(/*turbopackIgnore: true*/ directory, name),
+    Buffer.from(await file.arrayBuffer()),
+  );
 
   return {
     url: `/api/media/${spec.kind}/${name}`,

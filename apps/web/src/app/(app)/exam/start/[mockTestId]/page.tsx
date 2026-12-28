@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, ClipboardCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { prisma } from "@civic/db";
 import { createSession, type ExamSession } from "@civic/core";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { getModuleAccessMap } from "@/lib/access";
-import { pickLabel } from "@/lib/labels";
 import { getActiveMockTest } from "@/lib/exam-configs";
 import { getMockTestQuestions } from "@/lib/content";
 import {
@@ -18,7 +17,6 @@ import {
 } from "@/lib/exam-session";
 import { passMarkFor } from "@/lib/admin-mock-tests-shared";
 import { ExamRunner } from "@/components/exam-runner";
-import { PageHeader } from "@/components/page-header";
 
 export default async function MockTestStartPage({
   params,
@@ -70,20 +68,14 @@ export default async function MockTestStartPage({
   }
 
   return (
-    <div className="animate-in space-y-5">
+    <div className="animate-in space-y-4">
       <Link
         href="/exam"
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-ink"
       >
-        <ArrowLeft className="size-3.5" />
+        <ArrowLeft className="size-3.5 rtl:rotate-180" />
         {t("nav.exam")}
       </Link>
-
-      <PageHeader
-        icon={<ClipboardCheck className="size-5" />}
-        title={examLabel}
-        subtitle={`${pickLabel(lang, examConfig.examType)} · ${examConfig.questionCount} ${t("common.questions")} · ${Math.round(examConfig.durationSec / 60)} ${t("common.minutes")}`}
-      />
 
       <ExamRunner
         questions={questions}

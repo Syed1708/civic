@@ -365,6 +365,43 @@ html[dir="rtl"] .rich-content blockquote {
   }
 }
 
+/* Live exam timer: blinking dot while time runs, pulse/red states near the end */
+@keyframes exam-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes exam-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-bad-500) 38%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.exam-timer-dot {
+  animation:
+    exam-blink 1s ease-in-out infinite,
+    exam-pulse-ring 1.6s ease-out infinite;
+}
+
+.exam-timer-pulse {
+  animation: exam-pulse-ring 1.4s ease-out infinite;
+}
+
+.exam-timer-critical .exam-timer-digits {
+  animation: exam-blink 0.75s ease-in-out infinite;
+}
+
 @keyframes shimmer {
   0% {
     background-position: 200% 0;
