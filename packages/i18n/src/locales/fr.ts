@@ -1158,6 +1158,8 @@ export const fr = {
   "profile.verifySent": "E-mail de vérification envoyé.",
   "profile.verifyUnavailable": "L'envoi d'e-mails n'est pas configuré sur cette plateforme.",
   "profile.verifyBannerCta": "Vérifier mon e-mail",
+  "captcha.required": "Merci de compléter la vérification anti-robot.",
+  "captcha.failed": "La vérification anti-robot a échoué. Réessayez.",
 } as const;
 
 export type Dict = Record<keyof typeof fr, string>;

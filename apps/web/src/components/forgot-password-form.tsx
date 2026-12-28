@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
+import { TurnstileWidget, useCaptchaToken } from "@/components/turnstile-widget";
 
 export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boolean }) {
   const { t } = useLang();
@@ -14,22 +15,33 @@ export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boole
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const captcha = useCaptchaToken();
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+    if (captcha.siteKey && !captcha.token) {
+      setError(t("captcha.required"));
+      return;
+    }
     setBusy(true);
     try {
-      const result = await authClient.requestPasswordReset({
-        email,
-        redirectTo: "/reset-password",
-      });
-      if (result.error) throw new Error(result.error.message ?? t("common.error"));
+      const result = await authClient.requestPasswordReset(
+        { email, redirectTo: "/reset-password" },
+        captcha.token ? { headers: { "x-captcha-response": captcha.token } } : undefined,
+      );
+      if (result.error) {
+        const message = result.error.message ?? "";
+        if (message === "Captcha verification failed") throw new Error(t("captcha.failed"));
+        if (message === "Missing CAPTCHA response") throw new Error(t("captcha.required"));
+        throw new Error(message || t("common.error"));
+      }
       setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setBusy(false);
+      if (captcha.siteKey) captcha.reset();
     }
   }
 
@@ -62,6 +74,13 @@ export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boole
             />
           </div>
           <FieldError>{error}</FieldError>
+          {captcha.siteKey ? (
+            <TurnstileWidget
+              siteKey={captcha.siteKey}
+              onToken={captcha.setToken}
+              resetKey={captcha.resetKey}
+            />
+          ) : null}
           <Button type="submit" size="lg" disabled={busy || !emailConfigured} className="w-full">
             {busy ? <Loader2 className="size-4 animate-spin" /> : null}
             {t("auth.forgotCta")}

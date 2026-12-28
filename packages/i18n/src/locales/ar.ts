@@ -1160,4 +1160,6 @@ export const ar: Dict = {
   "profile.verifySent": "تم إرسال بريد التأكيد.",
   "profile.verifyUnavailable": "إرسال البريد الإلكتروني غير مُهيأ على هذه المنصة.",
   "profile.verifyBannerCta": "تأكيد بريدي الإلكتروني",
+  "captcha.required": "يرجى إكمال التحقق من مكافحة الروبوتات.",
+  "captcha.failed": "فشل التحقق من مكافحة الروبوتات. حاول مرة أخرى.",
 };

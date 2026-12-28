@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import type { Lang } from "@civic/core";
 import { getT } from "@/lib/i18n";
 import { B2B_LIMITS, isValidLeadEmail } from "@/lib/b2b-shared";
+import { TurnstileWidget, useCaptchaToken } from "@/components/turnstile-widget";
 
 const inputClass =
   "h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm text-ink placeholder:text-muted focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100";
@@ -20,6 +21,7 @@ export function B2bQuoteForm({ lang }: { lang: Lang }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const captcha = useCaptchaToken();
 
   async function submit() {
     if (busy) return;
@@ -55,6 +57,11 @@ export function B2bQuoteForm({ lang }: { lang: Lang }) {
       learnersValue = parsed;
     }
 
+    if (captcha.siteKey && !captcha.token) {
+      setError(t("captcha.required"));
+      return;
+    }
+
     setBusy(true);
     setError(null);
     try {
@@ -68,6 +75,7 @@ export function B2bQuoteForm({ lang }: { lang: Lang }) {
           phone: phone.trim(),
           learners: learnersValue,
           message: body,
+          captchaToken: captcha.token ?? undefined,
         }),
       });
       const data = (await response.json().catch(() => ({}))) as { error?: unknown };
@@ -77,6 +85,8 @@ export function B2bQuoteForm({ lang }: { lang: Lang }) {
       }
       if (data.error === "rate_limited") {
         setError(t("b2b.errorRateLimited"));
+      } else if (data.error === "captcha_failed") {
+        setError(t("captcha.failed"));
       } else if (typeof data.error === "string" && data.error.startsWith("invalid_")) {
         setError(t("b2b.errorInvalid"));
       } else {
@@ -86,6 +96,7 @@ export function B2bQuoteForm({ lang }: { lang: Lang }) {
       setError(t("b2b.errorGeneric"));
     } finally {
       setBusy(false);
+      if (captcha.siteKey) captcha.reset();
     }
   }
 
@@ -185,6 +196,14 @@ export function B2bQuoteForm({ lang }: { lang: Lang }) {
           className="w-full resize-y rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
         />
       </label>
+
+      {captcha.siteKey ? (
+        <TurnstileWidget
+          siteKey={captcha.siteKey}
+          onToken={captcha.setToken}
+          resetKey={captcha.resetKey}
+        />
+      ) : null}
 
       {error ? <p className="text-xs font-semibold text-bad-700">{error}</p> : null}
 

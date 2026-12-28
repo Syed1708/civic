@@ -3,6 +3,7 @@ import { t as translate } from "@civic/i18n";
 
 const prisma = new PrismaClient();
 const BASE = "http://localhost:3000";
+const TEST_IP = `198.51.100.${Math.floor(Math.random() * 240) + 10}`;
 
 const jar = new Map();
 const cookieHeader = () => [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
@@ -21,6 +22,7 @@ async function req(path, options = {}) {
       "Content-Type": "application/json",
       ...(jar.size ? { cookie: cookieHeader() } : {}),
       origin: BASE,
+      "x-forwarded-for": TEST_IP,
       ...(options.headers ?? {}),
     },
   });
@@ -619,15 +621,21 @@ async function main() {
     );
 
     // Email verification endpoints.
+    const learnerVerified = await prisma.user.findUnique({
+      where: { email },
+      select: { emailVerified: true },
+    });
     const sendVerify = await req("/api/auth/send-verification-email", {
       method: "POST",
       body: JSON.stringify({ email, callbackURL: "/profile?verified=1" }),
     });
     const sendVerifyBody = await sendVerify.json();
     check(
-      "resend verification email is accepted for the signed-in learner",
-      sendVerify.status === 200 && sendVerifyBody.status === true,
-      `status=${sendVerify.status}`,
+      "resend verification email respects the verification state",
+      learnerVerified?.emailVerified
+        ? sendVerify.status === 400
+        : sendVerify.status === 200 && sendVerifyBody.status === true,
+      `status=${sendVerify.status} verified=${learnerVerified?.emailVerified}`,
     );
 
     const badVerify = await fetch(
@@ -828,7 +836,11 @@ async function main() {
 
     const anonReport = await fetch(`${BASE}/api/reports`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", origin: BASE },
+      headers: {
+        "Content-Type": "application/json",
+        origin: BASE,
+        "x-forwarded-for": TEST_IP,
+      },
       body: JSON.stringify({
         questionId: reportQuestion.id,
         reason: "TYPO",
@@ -851,6 +863,39 @@ async function main() {
     check(
       "anonymous report has no user id",
       anonRow?.userId === null && anonRow?.status === "OPEN",
+    );
+
+    // Rate limiting (DB-backed): the 6th anonymous report from one IP is throttled.
+    const limitIp = `203.0.113.${Math.floor(Math.random() * 240) + 10}`;
+    let limitStatus = 0;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const res = await fetch(`${BASE}/api/reports`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          origin: BASE,
+          "x-forwarded-for": limitIp,
+        },
+        body: JSON.stringify({
+          questionId: "does-not-exist",
+          reason: "OTHER",
+          message: "Rate limit probe message",
+        }),
+      });
+      if (res.status === 429) limitStatus = 429;
+    }
+    const limitRow = await prisma.rateLimit.findUnique({
+      where: { key: `report:ip:${limitIp}` },
+    });
+    check(
+      "anonymous report endpoint rate-limits repeated requests",
+      limitStatus === 429,
+      `status=${limitStatus}`,
+    );
+    check(
+      "rate limit counters persist in the database",
+      limitRow?.count === 5,
+      `count=${limitRow?.count ?? "missing"}`,
     );
 
     // B2B licence: public sample exports and quote request lifecycle.

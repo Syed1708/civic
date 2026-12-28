@@ -3,11 +3,16 @@ import { NextResponse } from "next/server";
 import { APIError } from "better-auth/api";
 import { auth } from "@/lib/auth";
 import { getSession } from "@/lib/session";
+import { checkRateLimit } from "@/lib/ip-rate-limit";
 
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session?.user) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  if (!(await checkRateLimit(`account-password:${session.user.id}`, 5, 10 * 60 * 1000))) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
   let body: { newPassword?: unknown };

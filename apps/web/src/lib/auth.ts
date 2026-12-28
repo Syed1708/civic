@@ -2,12 +2,15 @@ import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
+import { captcha } from "better-auth/plugins/captcha";
 import { cookies } from "next/headers";
 import type { Lang } from "@civic/core";
 import { t, translator } from "@civic/i18n";
 import { prisma } from "@civic/db";
 import { LANG_COOKIE, resolveLang } from "@/lib/i18n";
 import { emailLayout, isEmailConfigured, sendEmail } from "@/lib/email";
+import { isCaptchaConfigured } from "@/lib/captcha";
+import { betterAuthRateLimitStorage } from "@/lib/ip-rate-limit";
 
 /**
  * Email addresses that get the ADMIN role automatically.
@@ -49,6 +52,22 @@ async function emailLangFor(userId: string, request?: Request): Promise<Lang> {
   return cookieLang(request) ?? "fr";
 }
 
+function envPositiveInt(name: string, fallback: number): number {
+  const parsed = Number(process.env[name]);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
+}
+
+const RATE_LIMIT_ENABLED =
+  process.env.RATE_LIMIT_ENABLED === "1"
+    ? true
+    : process.env.RATE_LIMIT_ENABLED === "0"
+      ? false
+      : process.env.NODE_ENV === "production";
+const RATE_LIMIT_SIGNIN_MAX = envPositiveInt("RATE_LIMIT_SIGNIN_MAX", 10);
+const RATE_LIMIT_SIGNIN_WINDOW = envPositiveInt("RATE_LIMIT_SIGNIN_WINDOW", 60);
+const RATE_LIMIT_ACTION_MAX = envPositiveInt("RATE_LIMIT_ACTION_MAX", 5);
+const RATE_LIMIT_ACTION_WINDOW = envPositiveInt("RATE_LIMIT_ACTION_WINDOW", 300);
+
 async function requestLang(fallback?: string | null) {
   let lang = resolveLang(fallback);
   try {
@@ -65,6 +84,22 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "mysql" }),
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
+  rateLimit: {
+    enabled: RATE_LIMIT_ENABLED,
+    window: RATE_LIMIT_SIGNIN_WINDOW,
+    max: RATE_LIMIT_SIGNIN_MAX * 12,
+    customStorage: betterAuthRateLimitStorage,
+    customRules: {
+      "/sign-in/email": { window: RATE_LIMIT_SIGNIN_WINDOW, max: RATE_LIMIT_SIGNIN_MAX },
+      "/sign-in/social": { window: RATE_LIMIT_SIGNIN_WINDOW, max: RATE_LIMIT_SIGNIN_MAX },
+      "/sign-up/email": { window: RATE_LIMIT_SIGNIN_WINDOW, max: RATE_LIMIT_SIGNIN_MAX },
+      "/request-password-reset": { window: RATE_LIMIT_ACTION_WINDOW, max: RATE_LIMIT_ACTION_MAX },
+      "/reset-password": { window: RATE_LIMIT_ACTION_WINDOW, max: RATE_LIMIT_ACTION_MAX },
+      "/send-verification-email": { window: RATE_LIMIT_ACTION_WINDOW, max: RATE_LIMIT_ACTION_MAX },
+      "/change-password": { window: RATE_LIMIT_ACTION_WINDOW, max: RATE_LIMIT_ACTION_MAX },
+      "/link-social": { window: RATE_LIMIT_ACTION_WINDOW, max: RATE_LIMIT_ACTION_MAX * 2 },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
@@ -224,7 +259,17 @@ export const auth = betterAuth({
       },
     },
   },
-  plugins: [nextCookies()],
+  plugins: [
+    ...(isCaptchaConfigured()
+      ? [
+          captcha({
+            provider: "cloudflare-turnstile",
+            secretKey: process.env.TURNSTILE_SECRET_KEY ?? "",
+          }),
+        ]
+      : []),
+    nextCookies(),
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;

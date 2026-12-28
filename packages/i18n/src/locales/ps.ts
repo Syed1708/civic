@@ -1161,5 +1161,7 @@ export const ps: Dict = {
     "profile.verifySent": "د تایید ایمیل ولېږل شو.",
     "profile.verifyUnavailable": "په دې پلیټفارم کې د ایمیل لېږل تنظیم شوي نه دي.",
     "profile.verifyBannerCta": "زما ایمیل تایید کړه",
+    "captcha.required": "مهرباني وکړئ د انټي بوټ تایید بشپړ کړئ.",
+    "captcha.failed": "د انټي بوټ تایید ناکام شو. بیا هڅه وکړئ.",
   } satisfies Record<keyof Dict, string>),
 };

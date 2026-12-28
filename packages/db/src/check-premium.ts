@@ -2,11 +2,14 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 const BASE = "http://localhost:3000";
+const TEST_NET = Math.floor(Math.random() * 200) + 10;
+let clientIpCounter = 0;
 
 type ReqFn = (path: string, options?: RequestInit) => Promise<Response>;
 
 function makeClient(): ReqFn {
   const jar = new Map<string, string>();
+  const clientIp = `198.51.${TEST_NET}.${(clientIpCounter++ % 240) + 10}`;
   const cookieHeader = () =>
     [...jar.entries()].map(([key, value]) => `${key}=${value}`).join("; ");
 
@@ -18,6 +21,7 @@ function makeClient(): ReqFn {
         "Content-Type": "application/json",
         ...(jar.size ? { cookie: cookieHeader() } : {}),
         origin: BASE,
+        "x-forwarded-for": clientIp,
         ...(options.headers ?? {}),
       },
     });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { getLang } from "@/lib/lang";
+import { checkRateLimit } from "@/lib/ip-rate-limit";
 import { isStripeCheckoutEnabled } from "@/lib/stripe";
 import { createPremiumCheckout } from "@/lib/billing";
 
@@ -12,6 +13,10 @@ export async function POST(request: Request) {
 
   if (!isStripeCheckoutEnabled()) {
     return NextResponse.json({ error: "stripe_unavailable" }, { status: 503 });
+  }
+
+  if (!(await checkRateLimit(`checkout:${session.user.id}`, 10, 10 * 60 * 1000))) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
   let payload: { acceptTerms?: unknown; waiveWithdrawal?: unknown };

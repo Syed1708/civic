@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@civic/db";
 import { getSession } from "@/lib/session";
 import { checkRateLimit, getClientIp } from "@/lib/ip-rate-limit";
+import { isCaptchaConfigured, verifyCaptchaToken } from "@/lib/captcha";
 import {
   REPORT_MESSAGE_MAX,
   REPORT_MESSAGE_MIN,
@@ -12,7 +13,12 @@ const RATE_LIMIT_MAX = 5;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 
 export async function POST(request: Request) {
-  let body: { questionId?: unknown; reason?: unknown; message?: unknown };
+  let body: {
+    questionId?: unknown;
+    reason?: unknown;
+    message?: unknown;
+    captchaToken?: unknown;
+  };
   try {
     body = await request.json();
   } catch {
@@ -34,10 +40,15 @@ export async function POST(request: Request) {
   const session = await getSession();
   const userId = session?.user?.id ?? null;
 
-  if (!userId) {
-    const ip = getClientIp(request);
-    if (!checkRateLimit(`report:${ip}`, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS)) {
-      return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  const limiterKey = userId ? `report:user:${userId}` : `report:ip:${getClientIp(request)}`;
+  if (!(await checkRateLimit(limiterKey, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
+
+  if (!userId && isCaptchaConfigured()) {
+    const captchaToken = typeof body.captchaToken === "string" ? body.captchaToken : null;
+    if (!(await verifyCaptchaToken(captchaToken, getClientIp(request)))) {
+      return NextResponse.json({ error: "captcha_failed" }, { status: 400 });
     }
   }
 

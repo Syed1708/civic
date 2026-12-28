@@ -220,7 +220,7 @@ export default async function AnswersPage({
                           ) : null}
 
                           <div className="mt-3 flex justify-end">
-                            <ReportQuestionButton questionId={question.id} lang={lang} />
+                            <ReportQuestionButton questionId={question.id} lang={lang} requireCaptcha />
                           </div>
                         </li>
                       ))}

@@ -1160,4 +1160,6 @@ export const en: Dict = {
   "profile.verifySent": "Verification email sent.",
   "profile.verifyUnavailable": "Email delivery is not configured on this platform.",
   "profile.verifyBannerCta": "Verify my email",
+  "captcha.required": "Please complete the anti-bot verification.",
+  "captcha.failed": "Anti-bot verification failed. Please try again.",
 };

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@civic/db";
 import { checkRateLimit, getClientIp } from "@/lib/ip-rate-limit";
+import { isCaptchaConfigured, verifyCaptchaToken } from "@/lib/captcha";
 import { B2B_LIMITS, isValidLeadEmail } from "@/lib/b2b-shared";
 
 const RATE_LIMIT_MAX = 5;
@@ -18,6 +19,7 @@ export async function POST(request: Request) {
     phone?: unknown;
     learners?: unknown;
     message?: unknown;
+    captchaToken?: unknown;
   };
   try {
     body = await request.json();
@@ -59,9 +61,16 @@ export async function POST(request: Request) {
   }
 
   if (
-    !checkRateLimit(`lead:${getClientIp(request)}`, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS)
+    !(await checkRateLimit(`lead:${getClientIp(request)}`, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))
   ) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
+
+  if (isCaptchaConfigured()) {
+    const captchaToken = typeof body.captchaToken === "string" ? body.captchaToken : null;
+    if (!(await verifyCaptchaToken(captchaToken, getClientIp(request)))) {
+      return NextResponse.json({ error: "captcha_failed" }, { status: 400 });
+    }
   }
 
   const lead = await prisma.b2BLead.create({

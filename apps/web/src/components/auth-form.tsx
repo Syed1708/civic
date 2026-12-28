@@ -8,6 +8,7 @@ import { authClient } from "@/lib/auth-client";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
+import { TurnstileWidget, useCaptchaToken } from "@/components/turnstile-widget";
 import type { TranslationKey } from "@civic/i18n";
 
 const AUTH_ERROR_KEYS: Record<string, TranslationKey> = {
@@ -18,6 +19,8 @@ const AUTH_ERROR_KEYS: Record<string, TranslationKey> = {
   "Password too short": "auth.passwordTooShort",
   "Password too long": "auth.passwordTooLong",
   "Email not verified": "auth.emailNotVerified",
+  "Captcha verification failed": "captcha.failed",
+  "Missing CAPTCHA response": "captcha.required",
 };
 
 function authErrorMessage(
@@ -49,32 +52,46 @@ export function AuthForm({
   const [success, setSuccess] = useState<string | null>(initialSuccess ?? null);
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const captcha = useCaptchaToken();
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
     setSuccess(null);
+    if (captcha.siteKey && !captcha.token) {
+      setError(t("captcha.required"));
+      return;
+    }
     setBusy(true);
+    const captchaOptions = captcha.token
+      ? { headers: { "x-captcha-response": captcha.token } }
+      : undefined;
 
     try {
       if (mode === "register") {
-        const result = await authClient.signUp.email({
-          name,
-          email,
-          password,
-          callbackURL: "/login?verified=1",
-        });
+        const result = await authClient.signUp.email(
+          {
+            name,
+            email,
+            password,
+            callbackURL: "/login?verified=1",
+          },
+          captchaOptions,
+        );
         if (result.error) throw new Error(authErrorMessage(result.error.message, t));
         if (!result.data?.token) {
           setSuccess(t("auth.registerVerifySent"));
           return;
         }
       } else {
-        const result = await authClient.signIn.email({
-          email,
-          password,
-          callbackURL: "/login?verified=1",
-        });
+        const result = await authClient.signIn.email(
+          {
+            email,
+            password,
+            callbackURL: "/login?verified=1",
+          },
+          captchaOptions,
+        );
         if (result.error) throw new Error(authErrorMessage(result.error.message, t));
       }
       router.push("/dashboard");
@@ -83,6 +100,7 @@ export function AuthForm({
       setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setBusy(false);
+      if (captcha.siteKey) captcha.reset();
     }
   }
 
@@ -205,6 +223,14 @@ export function AuthForm({
         </div>
 
         <FieldError>{error}</FieldError>
+
+        {captcha.siteKey ? (
+          <TurnstileWidget
+            siteKey={captcha.siteKey}
+            onToken={captcha.setToken}
+            resetKey={captcha.resetKey}
+          />
+        ) : null}
 
         <Button type="submit" size="lg" disabled={busy} className="w-full">
           {busy ? <Loader2 className="size-4 animate-spin" /> : null}

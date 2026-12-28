@@ -89,6 +89,15 @@ model ReminderLog {
   @@index([sentOn])
 }
 
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@index([lastRequest])
+}
+
 model Account {
   id                    String    @id
   accountId             String

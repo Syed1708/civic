@@ -1160,4 +1160,6 @@ export const bn: Dict = {
   "profile.verifySent": "ভেরিফিকেশন ইমেইল পাঠানো হয়েছে।",
   "profile.verifyUnavailable": "এই প্ল্যাটফর্মে ইমেইল পাঠানো কনফিগার করা নেই।",
   "profile.verifyBannerCta": "আমার ইমেইল যাচাই করুন",
+  "captcha.required": "অনুগ্রহ করে অ্যান্টি-বট যাচাই সম্পন্ন করুন।",
+  "captcha.failed": "অ্যান্টি-বট যাচাই ব্যর্থ হয়েছে। আবার চেষ্টা করুন।",
 };
