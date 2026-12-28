@@ -11,6 +11,7 @@ export interface ResolvedSettings {
   dailyGoal: number;
   examDate: Date | null;
   examReminderEnabled: boolean;
+  examReminderDays: number;
   streakReminderEnabled: boolean;
   darkMode: boolean;
 }
@@ -28,6 +29,7 @@ export async function getSettings(userId: string, fallbackLang: Lang): Promise<R
       dailyGoal: site.defaultDailyGoal,
       examDate: null,
       examReminderEnabled: true,
+      examReminderDays: 3,
       streakReminderEnabled: true,
       darkMode: false,
     };
@@ -41,6 +43,7 @@ export async function getSettings(userId: string, fallbackLang: Lang): Promise<R
     dailyGoal: settings.dailyGoal,
     examDate: settings.examDate,
     examReminderEnabled: settings.examReminderEnabled,
+    examReminderDays: settings.examReminderDays,
     streakReminderEnabled: settings.streakReminderEnabled,
     darkMode: settings.darkMode,
   };

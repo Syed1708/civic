@@ -81,7 +81,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang={lang}
       dir={dir}
-      className={`${inter.variable} ${bengali.variable} ${arabic.variable}`}
+      className={`${inter.variable} ${bengali.variable} ${arabic.variable}${settings.darkMode ? " dark" : ""}`}
     >
       <body className="min-h-dvh">
         <LanguageProvider initialLang={lang}>{children}</LanguageProvider>

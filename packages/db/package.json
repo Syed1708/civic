@@ -12,6 +12,7 @@
     "studio": "prisma studio",
     "check-seed": "tsx src/check-seed.ts",
     "check-premium": "tsx src/check-premium.ts",
+    "cleanup-uploads": "tsx src/cleanup-uploads.ts",
     "check": "tsx src/check-seed.ts && tsx src/check-exam.ts && tsx src/check-flows.ts && tsx src/check-premium.ts"
   },
   "dependencies": {

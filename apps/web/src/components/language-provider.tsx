@@ -27,10 +27,15 @@ export function LanguageProvider({
   children: React.ReactNode;
 }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
+  const [syncedLang, setSyncedLang] = useState<Lang>(initialLang);
   const router = useRouter();
 
-  useEffect(() => {
+  if (syncedLang !== initialLang) {
+    setSyncedLang(initialLang);
     setLangState(initialLang);
+  }
+
+  useEffect(() => {
     document.documentElement.lang = initialLang;
     document.documentElement.dir = dirFor(initialLang);
   }, [initialLang]);

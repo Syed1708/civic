@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/session";
+import { getSession, isAdminRole } from "@/lib/session";
 import { getModuleAccessMap } from "@/lib/access";
 import { prisma } from "@civic/db";
 import { createReadStream } from "node:fs";
@@ -54,6 +54,9 @@ export async function GET(
     ),
     ...theoryRefs.map((ref) => ref.submodule.module.code),
   ];
+  if (referenceModules.length === 0 && !isAdminRole(role)) {
+    return new Response("Forbidden", { status: 403 });
+  }
   if (
     referenceModules.length > 0 &&
     !referenceModules.some((code) => access.accessible[code] === true)
@@ -71,6 +74,8 @@ export async function GET(
         "Content-Type": mimeForFile(file),
         "Content-Length": String(info.size),
         "Cache-Control": "private, max-age=3600",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
       },
     });
   } catch {

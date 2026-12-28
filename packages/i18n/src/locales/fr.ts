@@ -1199,6 +1199,11 @@ export const fr = {
   "email.accessDeniedContinue": "Vous pouvez toujours utiliser le module gratuit et soumettre une nouvelle demande plus tard.",
   "email.accessNote": " Note de l'équipe : {note}",
   "email.accessCta": "Ouvrir Civic",
+  "settings.examReminderDays": "Rappel avant l'examen",
+  "settings.examReminderDaysHint": "Nombre de jours avant la date d'examen pour envoyer le rappel.",
+  "settings.daysBeforeOption": "{days} jour(s)",
+  "settings.darkMode": "Mode sombre",
+  "settings.darkModeHint": "Interface sombre sur tous vos appareils une fois connecté.",
 } as const;
 
 export type Dict = Record<keyof typeof fr, string>;

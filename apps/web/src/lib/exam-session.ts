@@ -21,6 +21,14 @@ export function isExamSession(value: unknown): value is ExamSession {
   );
 }
 
+export function isAttemptOpen(
+  startedAtMs: number,
+  durationSec: number,
+  nowMs: number = Date.now(),
+): boolean {
+  return startedAtMs + durationSec * 1000 > nowMs;
+}
+
 export function readDurationSec(config: unknown): number | null {
   if (config && typeof config === "object" && "durationSec" in config) {
     const value = (config as { durationSec?: unknown }).durationSec;

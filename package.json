@@ -19,7 +19,8 @@
     "db:studio": "npm run studio --workspace=@civic/db",
     "db:check-seed": "npm run check-seed --workspace=@civic/db",
     "db:check-premium": "npm run check-premium --workspace=@civic/db",
-    "db:check": "npm run check --workspace=@civic/db"
+    "db:check": "npm run check --workspace=@civic/db",
+    "db:cleanup-uploads": "npm run cleanup-uploads --workspace=@civic/db"
   },
   "devDependencies": {
     "turbo": "^2.3.0",

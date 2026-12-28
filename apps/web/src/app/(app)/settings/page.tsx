@@ -54,6 +54,7 @@ export default async function SettingsPage() {
           dailyGoal: settings.dailyGoal,
           examDate: settings.examDate ? settings.examDate.toISOString().slice(0, 10) : null,
           examReminderEnabled: settings.examReminderEnabled,
+          examReminderDays: settings.examReminderDays,
           streakReminderEnabled: settings.streakReminderEnabled,
         }}
       />

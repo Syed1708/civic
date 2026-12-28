@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { DarkModeToggle } from "@/components/dark-mode-toggle";
 import { useLang } from "@/components/language-provider";
 import { Logo } from "@/components/logo";
 import { SiteFooter } from "@/components/site-footer";
@@ -54,6 +55,7 @@ export function LearnerShell({
   premiumActive,
   announcement,
   emailVerificationEnabled,
+  initialDarkMode,
   children,
 }: {
   user?: {
@@ -65,6 +67,7 @@ export function LearnerShell({
   premiumActive?: boolean;
   announcement?: string | null;
   emailVerificationEnabled?: boolean;
+  initialDarkMode?: boolean;
   children: React.ReactNode;
 }) {
   const { t, dir } = useLang();
@@ -204,6 +207,7 @@ export function LearnerShell({
                 {t("premium.badge")}
               </span>
             ) : null}
+            <DarkModeToggle initialDark={Boolean(initialDarkMode)} />
             <LanguageSwitcher />
             {user ? (
               <button

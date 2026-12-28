@@ -6,7 +6,7 @@ import { PASS_RATIO, resolve } from "@civic/core";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
-import { pickLabel, pickText } from "@/lib/labels";
+import { pickLabel } from "@/lib/labels";
 import { Bilingual } from "@/components/bilingual";
 import { QuestionMedia } from "@/components/question-media";
 import { ReportQuestionButton } from "@/components/report-question-button";

@@ -31,6 +31,7 @@ export interface SettingsValues {
   dailyGoal: number;
   examDate: string | null;
   examReminderEnabled: boolean;
+  examReminderDays: number;
   streakReminderEnabled: boolean;
 }
 
@@ -343,6 +344,37 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
             label={t("settings.examReminder")}
             description={t("settings.examReminderHint")}
           />
+          {values.examReminderEnabled ? (
+            <div className="px-1 py-4">
+              <p className="text-sm font-semibold text-ink-soft">
+                {t("settings.examReminderDays")}
+              </p>
+              <p className="mt-0.5 text-xs text-muted">{t("settings.examReminderDaysHint")}</p>
+              <div className="mt-3 grid grid-cols-5 gap-2">
+                {[1, 2, 3, 5, 7].map((days) => {
+                  const selected = values.examReminderDays === days;
+                  return (
+                    <button
+                      key={days}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => update("examReminderDays", days)}
+                      className={cn(
+                        "rounded-xl border px-1.5 py-2 text-center transition-all",
+                        selected
+                          ? "border-brand-500 bg-brand-50 ring-2 ring-brand-100"
+                          : "border-line bg-white hover:border-brand-300 hover:bg-brand-50/30",
+                      )}
+                    >
+                      <span className="block text-sm font-extrabold text-ink">
+                        {t("settings.daysBeforeOption", { days })}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
           <Switch
             checked={values.streakReminderEnabled}
             onCheckedChange={(v) => update("streakReminderEnabled", v)}

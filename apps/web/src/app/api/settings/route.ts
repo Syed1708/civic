@@ -27,6 +27,7 @@ export async function PATCH(request: Request) {
   const uiLanguage = asLang(body.uiLanguage, site.defaultUiLanguage);
   const questionLanguage = asLang(body.questionLanguage, site.defaultQuestionLanguage);
   const dailyGoal = Math.min(200, Math.max(5, Number(body.dailyGoal) || 20));
+  const examReminderDays = Math.min(30, Math.max(1, Math.floor(Number(body.examReminderDays) || 3)));
   const examDate =
     typeof body.examDate === "string" && body.examDate ? new Date(body.examDate) : null;
 
@@ -38,7 +39,9 @@ export async function PATCH(request: Request) {
     dailyGoal,
     examDate: examDate && !Number.isNaN(examDate.getTime()) ? examDate : null,
     examReminderEnabled: Boolean(body.examReminderEnabled),
+    examReminderDays,
     streakReminderEnabled: Boolean(body.streakReminderEnabled),
+    ...(typeof body.darkMode === "boolean" ? { darkMode: body.darkMode } : {}),
   };
 
   await prisma.userSettings.upsert({

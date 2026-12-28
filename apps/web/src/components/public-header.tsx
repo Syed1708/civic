@@ -28,6 +28,10 @@ import {
 } from "@/lib/seo-locales";
 import { cn } from "@/lib/utils";
 
+function setLocaleCookie(value: SeoLocale) {
+  document.cookie = `civic_lang=${value};path=/;max-age=${60 * 60 * 24 * 365};samesite=lax`;
+}
+
 export function PublicHeader({
   lang,
   user,
@@ -53,7 +57,7 @@ export function PublicHeader({
     setLangOpen(false);
     setOpen(false);
     const { rest } = stripLocalePrefix(pathname);
-    document.cookie = `civic_lang=${next};path=/;max-age=${60 * 60 * 24 * 365};samesite=lax`;
+    setLocaleCookie(next);
     router.push(localePath(next, rest));
   }
 

@@ -19,12 +19,14 @@ import {
   Menu,
   Settings,
   ShieldCheck,
+  UserRound,
   Users,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { DarkModeToggle } from "@/components/dark-mode-toggle";
 import { useLang } from "@/components/language-provider";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
@@ -57,9 +59,11 @@ const NAV: NavItem[] = [
 
 export function AdminShell({
   user,
+  initialDarkMode,
   children,
 }: {
   user: { name?: string | null; email?: string | null; role?: string | null };
+  initialDarkMode?: boolean;
   children: React.ReactNode;
 }) {
   const { t } = useLang();
@@ -166,9 +170,13 @@ export function AdminShell({
         <div className="flex-1 overflow-y-auto p-3">{navigation}</div>
 
         <div className="border-t border-line p-3">
-          <p className="truncate px-2 text-xs font-semibold text-ink-soft">
+          <Link
+            href="/profile"
+            onClick={() => setOpen(false)}
+            className="block truncate px-2 text-xs font-semibold text-ink-soft hover:text-brand-700"
+          >
             {user.name || user.email}
-          </p>
+          </Link>
           <p className="truncate px-2 text-[11px] uppercase tracking-wide text-muted">
             {user.role ? t(roleKey) : null}
           </p>
@@ -187,6 +195,23 @@ export function AdminShell({
           </button>
 
           <div className="ml-auto flex items-center gap-2">
+            <Link
+              href="/profile"
+              title={t("nav.profile")}
+              aria-label={t("nav.profile")}
+              className="grid size-9 place-items-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-brand-300 hover:text-brand-700"
+            >
+              <UserRound className="size-4" />
+            </Link>
+            <Link
+              href="/settings"
+              title={t("nav.settings")}
+              aria-label={t("nav.settings")}
+              className="grid size-9 place-items-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-brand-300 hover:text-brand-700"
+            >
+              <Settings className="size-4" />
+            </Link>
+            <DarkModeToggle initialDark={Boolean(initialDarkMode)} />
             <LanguageSwitcher />
             <button
               type="button"

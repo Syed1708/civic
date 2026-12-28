@@ -34,6 +34,7 @@ export interface ContentSettings {
   questionLanguage: Lang;
   showFrench: boolean;
   showTranslation: boolean;
+  darkMode: boolean;
 }
 
 /** Language pair used to render questions. Falls back to cookie defaults. */
@@ -51,6 +52,7 @@ export async function getContentSettings(): Promise<ContentSettings> {
         questionLanguage: resolveLang(settings.questionLanguage),
         showFrench: settings.showFrench,
         showTranslation: settings.showTranslation,
+        darkMode: settings.darkMode,
       };
     }
   }
@@ -61,5 +63,6 @@ export async function getContentSettings(): Promise<ContentSettings> {
     questionLanguage: site.defaultQuestionLanguage,
     showFrench: site.defaultShowFrench,
     showTranslation: site.defaultShowTranslation,
+    darkMode: false,
   };
 }

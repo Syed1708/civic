@@ -19,6 +19,8 @@ import { LandingCopy } from "@/components/landing-copy";
 import { getT } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
 import { getSession } from "@/lib/session";
+import { getSiteSettings } from "@/lib/site-settings";
+import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getLandingCounts } from "@/lib/content";
 import { INTL_LOCALES } from "@/lib/premium-shared";
 import { FAQ_ITEMS, OFFICIAL_SOURCES } from "@/lib/public-faq";
@@ -44,6 +46,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HomePage() {
   const lang = await getLang();
   const t = getT(lang);
+  const site = await getSiteSettings();
+  if (site.maintenanceMode) {
+    return <MaintenanceScreen lang={lang} message={site.maintenanceMessage} />;
+  }
   const session = await getSession();
   const counts = await getLandingCounts();
   const numberFormatter = new Intl.NumberFormat(INTL_LOCALES[lang]);

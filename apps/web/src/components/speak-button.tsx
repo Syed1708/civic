@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore, useState } from "react";
 import { Square, Volume2 } from "lucide-react";
 import type { Lang } from "@civic/core";
 import { getT } from "@/lib/i18n";
@@ -14,6 +14,16 @@ const SPEECH_LOCALES: Record<Lang, string> = {
   ps: "ps-AF",
 };
 
+const subscribeNoop = () => () => {};
+
+function speechSupported(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    "speechSynthesis" in window &&
+    typeof window.SpeechSynthesisUtterance !== "undefined"
+  );
+}
+
 export function SpeakButton({
   text,
   lang,
@@ -24,16 +34,8 @@ export function SpeakButton({
   className?: string;
 }) {
   const t = getT(lang);
-  const [supported, setSupported] = useState(false);
+  const supported = useSyncExternalStore(subscribeNoop, speechSupported, () => false);
   const [speaking, setSpeaking] = useState(false);
-
-  useEffect(() => {
-    setSupported(
-      typeof window !== "undefined" &&
-        "speechSynthesis" in window &&
-        typeof window.SpeechSynthesisUtterance !== "undefined",
-    );
-  }, []);
 
   if (!supported || !text.trim()) return null;
 

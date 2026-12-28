@@ -1201,4 +1201,9 @@ export const bn: Dict = {
   "email.accessDeniedContinue": "আপনি এখনও বিনামূল্যের মডিউল ব্যবহার করতে এবং পরে নতুন অনুরোধ পাঠাতে পারেন।",
   "email.accessNote": " টিমের নোট: {note}",
   "email.accessCta": "Civic খুলুন",
+  "settings.examReminderDays": "পরীক্ষার আগে রিমাইন্ডার",
+  "settings.examReminderDaysHint": "পরীক্ষার তারিখের কত দিন আগে রিমাইন্ডার পাঠানো হবে।",
+  "settings.daysBeforeOption": "{days} দিন",
+  "settings.darkMode": "ডার্ক মোড",
+  "settings.darkModeHint": "সাইন-ইন থাকলে সব ডিভাইসে ডার্ক ইন্টারফেস।",
 };

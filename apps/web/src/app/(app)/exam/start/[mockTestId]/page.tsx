@@ -10,7 +10,12 @@ import { getModuleAccessMap } from "@/lib/access";
 import { pickLabel } from "@/lib/labels";
 import { getActiveMockTest } from "@/lib/exam-configs";
 import { getMockTestQuestions } from "@/lib/content";
-import { applyOptionOrders, isExamSession, readDurationSec } from "@/lib/exam-session";
+import {
+  applyOptionOrders,
+  isAttemptOpen,
+  isExamSession,
+  readDurationSec,
+} from "@/lib/exam-session";
 import { passMarkFor } from "@/lib/admin-mock-tests-shared";
 import { ExamRunner } from "@/components/exam-runner";
 import { PageHeader } from "@/components/page-header";
@@ -52,7 +57,7 @@ export default async function MockTestStartPage({
         ? (unfinished.config as Record<string, unknown>)
         : {};
     const durationSec = readDurationSec(config) ?? examConfig.durationSec;
-    if (unfinished.startedAt.getTime() + durationSec * 1000 > Date.now()) {
+    if (isAttemptOpen(unfinished.startedAt.getTime(), durationSec)) {
       const restoredSession =
         (isExamSession(config.session) ? config.session : null) ??
         createSession(

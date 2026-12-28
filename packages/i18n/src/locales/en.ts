@@ -1201,4 +1201,9 @@ export const en: Dict = {
   "email.accessDeniedContinue": "You can still use the free module and submit a new request later.",
   "email.accessNote": " Team note: {note}",
   "email.accessCta": "Open Civic",
+  "settings.examReminderDays": "Reminder before the exam",
+  "settings.examReminderDaysHint": "Number of days before the exam date to send the reminder.",
+  "settings.daysBeforeOption": "{days} day(s)",
+  "settings.darkMode": "Dark mode",
+  "settings.darkModeHint": "Dark interface across your devices when signed in.",
 };

@@ -6,14 +6,15 @@ import { getRequestT } from "@/lib/server-i18n";
 
 type UploadKind = "image" | "video" | "audio";
 
-const ROOT = path.join(process.cwd(), "uploads");
+const ROOT = process.env.UPLOADS_DIR?.trim()
+  ? path.resolve(process.env.UPLOADS_DIR.trim())
+  : path.join(process.cwd(), "uploads");
 
 const MIME: Record<string, { kind: UploadKind; ext: string }> = {
   "image/jpeg": { kind: "image", ext: "jpg" },
   "image/png": { kind: "image", ext: "png" },
   "image/webp": { kind: "image", ext: "webp" },
   "image/gif": { kind: "image", ext: "gif" },
-  "image/svg+xml": { kind: "image", ext: "svg" },
   "video/mp4": { kind: "video", ext: "mp4" },
   "video/webm": { kind: "video", ext: "webm" },
   "video/ogg": { kind: "video", ext: "ogv" },

@@ -1202,5 +1202,10 @@ export const ps: Dict = {
     "email.accessDeniedContinue": "تاسو لا هم کولی شئ وړیا ماډل وکاروئ او وروسته نوی غوښتنه واستوئ.",
     "email.accessNote": " د ټیم یادښت: {note}",
     "email.accessCta": "Civic پرانیزه",
+    "settings.examReminderDays": "تر ازموینې مخکې یادونه",
+    "settings.examReminderDaysHint": "د ازموینې له نیټې څخه څو ورځې مخکې یادونه ولېږل شي.",
+    "settings.daysBeforeOption": "{days} ورځې",
+    "settings.darkMode": "تیاره حالت",
+    "settings.darkModeHint": "د ننوتلو پر مهال په ټولو وسیلو کې تیاره ښکلا.",
   } satisfies Record<keyof Dict, string>),
 };

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Lock } from "lucide-react";
 import { AuthForm } from "@/components/auth-form";
 import { Logo } from "@/components/logo";
+import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSession, isAdminRole } from "@/lib/session";
 import { isGoogleConfigured } from "@/lib/auth";
 import { getLang } from "@/lib/lang";
@@ -26,6 +27,9 @@ export default async function RegisterPage() {
   const t = getT(lang);
 
   const site = await getSiteSettings();
+  if (site.maintenanceMode) {
+    return <MaintenanceScreen lang={lang} message={site.maintenanceMessage} />;
+  }
   if (!site.registrationEnabled) {
     return (
       <div className="grid min-h-dvh place-items-center bg-stone-50 px-4 py-12">

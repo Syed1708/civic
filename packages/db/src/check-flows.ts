@@ -622,6 +622,65 @@ async function main() {
       `status=${anonSetPw.status}`,
     );
 
+    // Settings persistence: examReminderDays + darkMode.
+    const settingsPatch = await req("/api/settings", {
+      method: "PATCH",
+      body: JSON.stringify({
+        uiLanguage: "bn",
+        questionLanguage: "bn",
+        showFrench: true,
+        showTranslation: true,
+        dailyGoal: 20,
+        examDate: null,
+        examReminderEnabled: true,
+        examReminderDays: 5,
+        streakReminderEnabled: true,
+        darkMode: true,
+      }),
+    });
+    const learnerUser = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+    const settingsRow = learnerUser
+      ? await prisma.userSettings.findUnique({ where: { userId: learnerUser.id } })
+      : null;
+    check(
+      "settings PATCH persists examReminderDays and darkMode",
+      settingsPatch.status === 200 &&
+        settingsRow?.examReminderDays === 5 &&
+        settingsRow?.darkMode === true,
+      `status=${settingsPatch.status} days=${settingsRow?.examReminderDays} dark=${settingsRow?.darkMode}`,
+    );
+    const darkDash = await (await req("/dashboard")).text();
+    check(
+      "dark mode class is rendered on the page",
+      /<html[^>]*class="[^"]*\bdark\b"/.test(darkDash),
+    );
+
+    const anonTheme = await fetch(`${BASE}/api/account/theme`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", origin: BASE },
+      body: JSON.stringify({ darkMode: true }),
+    });
+    check(
+      "theme toggle requires authentication",
+      anonTheme.status === 401,
+      `status=${anonTheme.status}`,
+    );
+    const themeToggle = await req("/api/account/theme", {
+      method: "POST",
+      body: JSON.stringify({ darkMode: false }),
+    });
+    const themeRow = learnerUser
+      ? await prisma.userSettings.findUnique({ where: { userId: learnerUser.id } })
+      : null;
+    check(
+      "header theme toggle persists darkMode",
+      themeToggle.status === 200 && themeRow?.darkMode === false,
+      `status=${themeToggle.status} dark=${themeRow?.darkMode}`,
+    );
+
     // Email verification endpoints.
     const learnerVerified = await prisma.user.findUnique({
       where: { email },

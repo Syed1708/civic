@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 import { PublicHeader } from "@/components/public-header";
 import { PublicFooter } from "@/components/public-footer";
+import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSession } from "@/lib/session";
+import { getSiteSettings } from "@/lib/site-settings";
 import { isSeoLocale } from "@/lib/seo-locales";
 
 export default async function PublicLayout({
@@ -13,6 +15,11 @@ export default async function PublicLayout({
 }) {
   const { lang } = await params;
   if (!isSeoLocale(lang)) notFound();
+
+  const site = await getSiteSettings();
+  if (site.maintenanceMode) {
+    return <MaintenanceScreen lang={lang} message={site.maintenanceMessage} />;
+  }
 
   const session = await getSession();
   const user = session?.user

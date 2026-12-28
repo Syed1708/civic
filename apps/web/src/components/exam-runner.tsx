@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Check,
   ChevronRight,
   ClipboardCheck,
   Clock,
@@ -13,7 +12,6 @@ import {
   ListChecks,
   Loader2,
   Play,
-  X,
 } from "lucide-react";
 import type { ExamQuestion } from "@civic/core";
 import {

@@ -1201,4 +1201,9 @@ export const ar: Dict = {
   "email.accessDeniedContinue": "لا يزال بإمكانك استخدام الوحدة المجانية وتقديم طلب جديد لاحقًا.",
   "email.accessNote": " ملاحظة الفريق: {note}",
   "email.accessCta": "افتح Civic",
+  "settings.examReminderDays": "تذكير قبل الامتحان",
+  "settings.examReminderDaysHint": "عدد الأيام قبل تاريخ الامتحان لإرسال التذكير.",
+  "settings.daysBeforeOption": "{days} يوم",
+  "settings.darkMode": "الوضع الداكن",
+  "settings.darkModeHint": "واجهة داكنة على جميع أجهزتك عند تسجيل الدخول.",
 };
