@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { getLang } from "@/lib/lang";
-import { isStripeConfigured } from "@/lib/stripe";
+import { isStripeCheckoutEnabled } from "@/lib/stripe";
 import { createPremiumCheckout } from "@/lib/billing";
 
 export async function POST(request: Request) {
@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  if (!isStripeConfigured()) {
+  if (!isStripeCheckoutEnabled()) {
     return NextResponse.json({ error: "stripe_unavailable" }, { status: 503 });
   }
 

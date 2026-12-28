@@ -28,7 +28,13 @@ function authErrorMessage(
   return key ? t(key) : message;
 }
 
-export function AuthForm({ mode }: { mode: "login" | "register" }) {
+export function AuthForm({
+  mode,
+  googleEnabled,
+}: {
+  mode: "login" | "register";
+  googleEnabled: boolean;
+}) {
   const { t } = useLang();
   const router = useRouter();
   const [name, setName] = useState("");
@@ -80,32 +86,36 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         {mode === "login" ? t("auth.loginSubtitle") : t("auth.registerSubtitle")}
       </p>
 
-      <button
-        type="button"
-        onClick={handleGoogle}
-        disabled={googleBusy}
-        className="mt-6 flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-white text-sm font-semibold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50/40 disabled:opacity-60"
-      >
-        {googleBusy ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : (
-          <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
-            <path fill="#4285F4" d="M23 12.2c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5Z" />
-            <path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5Z" />
-            <path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4l3.8-3Z" />
-            <path fill="#EA4335" d="M12 4.8c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3C6.5 6.9 9 4.8 12 4.8Z" />
-          </svg>
-        )}
-        {t("auth.continueGoogle")}
-      </button>
+      {googleEnabled ? (
+        <>
+          <button
+            type="button"
+            onClick={handleGoogle}
+            disabled={googleBusy}
+            className="mt-6 flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-white text-sm font-semibold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50/40 disabled:opacity-60"
+          >
+            {googleBusy ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
+                <path fill="#4285F4" d="M23 12.2c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5Z" />
+                <path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5Z" />
+                <path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4l3.8-3Z" />
+                <path fill="#EA4335" d="M12 4.8c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3C6.5 6.9 9 4.8 12 4.8Z" />
+              </svg>
+            )}
+            {t("auth.continueGoogle")}
+          </button>
 
-      <div className="my-5 flex items-center gap-3">
-        <span className="h-px flex-1 bg-line" />
-        <span className="text-xs font-semibold text-muted">{t("auth.orEmail")}</span>
-        <span className="h-px flex-1 bg-line" />
-      </div>
+          <div className="my-5 flex items-center gap-3">
+            <span className="h-px flex-1 bg-line" />
+            <span className="text-xs font-semibold text-muted">{t("auth.orEmail")}</span>
+            <span className="h-px flex-1 bg-line" />
+          </div>
+        </>
+      ) : null}
 
-      <form onSubmit={handleSubmit} className="grid gap-4">
+      <form onSubmit={handleSubmit} className={`grid gap-4 ${googleEnabled ? "" : "mt-6"}`}>
         {mode === "register" ? (
           <div>
             <Label htmlFor="name">{t("auth.name")}</Label>
@@ -132,7 +142,19 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         </div>
 
         <div>
-          <Label htmlFor="password">{t("auth.password")}</Label>
+          <div className="mb-1.5 flex items-center justify-between">
+            <Label htmlFor="password" className="mb-0">
+              {t("auth.password")}
+            </Label>
+            {mode === "login" ? (
+              <Link
+                href="/forgot-password"
+                className="text-xs font-semibold text-brand-700 hover:underline"
+              >
+                {t("auth.forgotPassword")}
+              </Link>
+            ) : null}
+          </div>
           <Input
             id="password"
             type="password"
@@ -145,8 +167,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           {mode === "register" ? (
             <p className="mt-1.5 text-xs text-muted">{t("auth.passwordHint")}</p>
           ) : null}
-          <FieldError>{error}</FieldError>
         </div>
+
+        <FieldError>{error}</FieldError>
 
         <Button type="submit" size="lg" disabled={busy} className="w-full">
           {busy ? <Loader2 className="size-4 animate-spin" /> : null}

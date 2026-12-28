@@ -4,6 +4,7 @@ import { Lock } from "lucide-react";
 import { AuthForm } from "@/components/auth-form";
 import { Logo } from "@/components/logo";
 import { getSession, isAdminRole } from "@/lib/session";
+import { isGoogleConfigured } from "@/lib/auth";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -60,7 +61,7 @@ export default async function RegisterPage() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="flex items-center justify-center px-5 py-12">
-        <AuthForm mode="register" />
+        <AuthForm mode="register" googleEnabled={isGoogleConfigured()} />
       </div>
 
       <div className="relative hidden overflow-hidden bg-stone-950 lg:block">

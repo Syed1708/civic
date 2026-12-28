@@ -3,8 +3,17 @@ import Stripe from "stripe";
 
 let stripeClient: Stripe | null = null;
 
+function hasRealValue(value: string | undefined): boolean {
+  const trimmed = value?.trim();
+  return Boolean(trimmed && !trimmed.includes("..."));
+}
+
 export function isStripeConfigured(): boolean {
-  return Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_PREMIUM_3M);
+  return hasRealValue(process.env.STRIPE_SECRET_KEY) && hasRealValue(process.env.STRIPE_PRICE_PREMIUM_3M);
+}
+
+export function isStripeCheckoutEnabled(): boolean {
+  return isStripeConfigured() && hasRealValue(process.env.STRIPE_WEBHOOK_SECRET);
 }
 
 export function getStripe(): Stripe {

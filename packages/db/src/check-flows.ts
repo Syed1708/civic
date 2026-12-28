@@ -386,6 +386,116 @@ async function main() {
       JSON.stringify(natSnapshot),
     );
 
+    // In-progress attempt persistence: start, resume, autosave and finish.
+    const startRes = await req("/api/exam/start", {
+      method: "POST",
+      body: JSON.stringify({ mockTestId: natPrimary }),
+    });
+    const startBody = await startRes.json();
+    check(
+      "exam start creates a pending attempt",
+      startRes.status === 200 &&
+        typeof startBody.attemptId === "string" &&
+        startBody.resumed === false,
+      `status=${startRes.status}`,
+    );
+
+    const resumeRes = await req("/api/exam/start", {
+      method: "POST",
+      body: JSON.stringify({ mockTestId: natPrimary }),
+    });
+    const resumeBody = await resumeRes.json();
+    check(
+      "exam start resumes the open attempt",
+      resumeRes.status === 200 &&
+        resumeBody.attemptId === startBody.attemptId &&
+        resumeBody.resumed === true,
+      `status=${resumeRes.status}`,
+    );
+
+    const firstQuestionId = natData.questions[0]?.id;
+    const pendingSession = {
+      queue: natData.questions.slice(1).map((question) => question.id),
+      skipped: [],
+      order: natData.questions.map((question) => question.id),
+      answers: firstQuestionId
+        ? {
+            [firstQuestionId]: {
+              optionIds: natData.correct[firstQuestionId] ?? [],
+              at: Date.now(),
+            },
+          }
+        : {},
+      skipCounts: {},
+      startedAt: Date.now(),
+      deadlineAt: Date.now() + 60_000,
+      finishedAt: null,
+    };
+    const saveRes = startBody.attemptId
+      ? await req(`/api/exam/${startBody.attemptId}`, {
+          method: "PATCH",
+          body: JSON.stringify({ session: pendingSession }),
+        })
+      : null;
+    const savedRow = startBody.attemptId
+      ? await prisma.attempt.findUnique({ where: { id: startBody.attemptId } })
+      : null;
+    const savedConfig = (savedRow?.config ?? {}) as { session?: { queue?: string[] } };
+    check(
+      "exam progress PATCH persists the session",
+      saveRes?.status === 200 &&
+        savedConfig.session?.queue?.length === pendingSession.queue.length,
+      `status=${saveRes?.status}`,
+    );
+
+    const resumePage = await req(`/exam/start/${natPrimary}`);
+    const resumePageHtml = await resumePage.text();
+    check(
+      "start page resumes an in-progress attempt",
+      resumePage.status === 200 && resumePageHtml.includes(translate("bn", "exam.finish")),
+      `status=${resumePage.status}`,
+    );
+
+    const finishRes = await req("/api/exam/submit", {
+      method: "POST",
+      body: JSON.stringify({
+        mockTestId: natPrimary,
+        attemptId: startBody.attemptId,
+        answers: natData.correct,
+      }),
+    });
+    const finishBody = await finishRes.json();
+    check(
+      "submitting finishes the started attempt",
+      finishRes.status === 200 &&
+        finishBody.attemptId === startBody.attemptId &&
+        finishBody.passed === true,
+      `status=${finishRes.status}`,
+    );
+    const finishedRow = startBody.attemptId
+      ? await prisma.attempt.findUnique({ where: { id: startBody.attemptId } })
+      : null;
+    const finishedConfig = (finishedRow?.config ?? {}) as { session?: unknown };
+    check(
+      "finished attempt clears the saved session",
+      Boolean(finishedRow?.finishedAt) && finishedConfig.session === undefined,
+      `finishedAt=${finishedRow?.finishedAt ?? "null"}`,
+    );
+
+    const duplicateRes = await req("/api/exam/submit", {
+      method: "POST",
+      body: JSON.stringify({
+        mockTestId: natPrimary,
+        attemptId: startBody.attemptId,
+        answers: natData.correct,
+      }),
+    });
+    check(
+      "resubmitting a finished attempt is rejected",
+      duplicateRes.status === 409,
+      `status=${duplicateRes.status}`,
+    );
+
     // CSP mock test: its own config and fixed set.
     const cspData = await publishedQuestionData(cspKeep);
     const cspQuestionCount = cspConfig.questionCount;
@@ -880,6 +990,20 @@ async function main() {
       "learner cannot create changelog entries",
       changelogForbidden.status === 403,
       `status=${changelogForbidden.status}`,
+    );
+
+    const resetRequest = await req("/api/auth/request-password-reset", {
+      method: "POST",
+      body: JSON.stringify({
+        email: `unknown-${Date.now()}@example.com`,
+        redirectTo: "/reset-password",
+      }),
+    });
+    const resetRequestBody = await resetRequest.json();
+    check(
+      "password reset request returns a generic response",
+      resetRequest.status === 200 && resetRequestBody.status === true,
+      `status=${resetRequest.status}`,
     );
 
     const cronWithoutAuth = await fetch(`${BASE}/api/cron/reminders`);

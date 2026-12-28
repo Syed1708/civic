@@ -3,9 +3,10 @@ import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { cookies } from "next/headers";
-import { t } from "@civic/i18n";
+import { t, translator } from "@civic/i18n";
 import { prisma } from "@civic/db";
 import { LANG_COOKIE, resolveLang } from "@/lib/i18n";
+import { emailLayout, sendEmail } from "@/lib/email";
 
 /**
  * Email addresses that get the ADMIN role automatically.
@@ -21,6 +22,10 @@ const ADMIN_EMAILS = new Set(
 
 export function isAdminEmail(email?: string | null): boolean {
   return Boolean(email && ADMIN_EMAILS.has(email.trim().toLowerCase()));
+}
+
+export function isGoogleConfigured(): boolean {
+  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
 
 async function requestLang(fallback?: string | null) {
@@ -42,12 +47,31 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    sendResetPassword: async ({ user, url }) => {
+      const settings = await prisma.userSettings.findUnique({
+        where: { userId: user.id },
+        select: { uiLanguage: true },
+      });
+      const lang = resolveLang(settings?.uiLanguage ?? "fr");
+      const tr = translator(lang);
+      const ok = await sendEmail({
+        to: user.email,
+        subject: tr("auth.resetEmailSubject"),
+        html: emailLayout(
+          tr("auth.resetEmailTitle"),
+          [tr("auth.resetEmailIntro"), tr("auth.resetEmailExpiry")],
+          { href: url, label: tr("auth.resetEmailCta") },
+          lang,
+        ),
+      });
+      if (!ok) console.error("Password reset email not sent", user.id);
+    },
   },
   socialProviders: {
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID ?? "",
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
-      enabled: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+      enabled: isGoogleConfigured(),
     },
   },
   user: {

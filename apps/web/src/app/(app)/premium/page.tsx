@@ -6,7 +6,7 @@ import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 import { getPremiumStatus } from "@/lib/access";
 import { formatPremiumPrice } from "@/lib/premium-shared";
-import { isStripeConfigured } from "@/lib/stripe";
+import { isStripeCheckoutEnabled } from "@/lib/stripe";
 import { syncCheckoutSession } from "@/lib/billing";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +29,7 @@ export default async function PremiumPage({
   const t = getT(lang);
   const price = formatPremiumPrice(lang);
   const query = await searchParams;
-  const stripeReady = isStripeConfigured();
+  const stripeReady = isStripeCheckoutEnabled();
 
   let checkoutState: "success" | "pending" | "cancelled" | null = null;
   if (query.checkout === "cancelled") checkoutState = "cancelled";

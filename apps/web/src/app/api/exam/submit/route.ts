@@ -20,6 +20,7 @@ export async function POST(request: Request) {
   let body: {
     mockTestId?: string;
     answers?: Record<string, string[]>;
+    attemptId?: string;
   };
   try {
     body = await request.json();
@@ -41,49 +42,85 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "no questions" }, { status: 400 });
   }
 
+  const attemptId = typeof body.attemptId === "string" && body.attemptId ? body.attemptId : null;
+  const existingAttempt = attemptId
+    ? await prisma.attempt.findUnique({ where: { id: attemptId } })
+    : null;
+  if (attemptId && !existingAttempt) {
+    return NextResponse.json({ error: "invalid attempt" }, { status: 400 });
+  }
+  if (existingAttempt) {
+    if (existingAttempt.userId !== session.user.id) {
+      return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    }
+    if (existingAttempt.mockTestId !== mockTest.id) {
+      return NextResponse.json({ error: "invalid mock test" }, { status: 400 });
+    }
+    if (existingAttempt.finishedAt !== null) {
+      return NextResponse.json(
+        { error: "already_submitted", attemptId: existingAttempt.id },
+        { status: 409 },
+      );
+    }
+  }
+
   const answers = body.answers ?? {};
   const { examConfig } = mockTest;
   const result = scoreExam(examQuestions, answers, {
     passRatio: examConfig.passRatio,
   });
 
-  const attempt = await prisma.attempt.create({
-    data: {
-      userId: session.user.id,
-      examTypeId: examConfig.examTypeId,
-      mockTestId: mockTest.id,
-      mode: "EXAM",
-      finishedAt: new Date(),
-      score: result.earned,
-      total: result.points,
-      passed: result.passed,
-      config: {
-        mockTestId: mockTest.id,
-        mockTestNumber: mockTest.order + 1,
-        examTypeCode: examConfig.examType.code,
-        questionCount: examConfig.questionCount,
-        durationSec: examConfig.durationSec,
-        passRatio: examConfig.passRatio,
-      },
-      questions: {
-        create: examQuestions.map((question, position) => ({
-          questionId: question.id,
-          position,
-        })),
-      },
-      answers: {
-        create: result.answers.map((answer, position) => ({
-          questionId: answer.questionId,
-          optionId: answer.optionIds[0] ?? null,
-          optionIds: answer.optionIds,
-          position,
-          isCorrect: answer.isCorrect,
-          points: answer.points,
-          weight: answer.weight,
-        })),
-      },
-    },
-  });
+  const snapshot = {
+    mockTestId: mockTest.id,
+    mockTestNumber: mockTest.order + 1,
+    examTypeCode: examConfig.examType.code,
+    questionCount: examConfig.questionCount,
+    durationSec: examConfig.durationSec,
+    passRatio: examConfig.passRatio,
+  };
+
+  const answerRows = result.answers.map((answer, position) => ({
+    questionId: answer.questionId,
+    optionId: answer.optionIds[0] ?? null,
+    optionIds: answer.optionIds,
+    position,
+    isCorrect: answer.isCorrect,
+    points: answer.points,
+    weight: answer.weight,
+  }));
+
+  const attempt = existingAttempt
+    ? await prisma.attempt.update({
+        where: { id: existingAttempt.id },
+        data: {
+          finishedAt: new Date(),
+          score: result.earned,
+          total: result.points,
+          passed: result.passed,
+          config: snapshot,
+          answers: { create: answerRows },
+        },
+      })
+    : await prisma.attempt.create({
+        data: {
+          userId: session.user.id,
+          examTypeId: examConfig.examTypeId,
+          mockTestId: mockTest.id,
+          mode: "EXAM",
+          finishedAt: new Date(),
+          score: result.earned,
+          total: result.points,
+          passed: result.passed,
+          config: snapshot,
+          questions: {
+            create: examQuestions.map((question, position) => ({
+              questionId: question.id,
+              position,
+            })),
+          },
+          answers: { create: answerRows },
+        },
+      });
 
   // Update per-question progress for the SRS queue.
   for (const answer of result.answers) {

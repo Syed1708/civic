@@ -7,6 +7,34 @@ import { INTL_LOCALES } from "@/lib/premium-shared";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const REMINDER_TYPES = {
+  premiumExpiry: "premium_expiry",
+  examReminder: "exam_date",
+  streakReminder: "streak",
+} as const;
+
+type ReminderType = (typeof REMINDER_TYPES)[keyof typeof REMINDER_TYPES];
+
+async function claimReminder(userId: string, type: ReminderType, sentOn: string): Promise<boolean> {
+  try {
+    await prisma.reminderLog.create({ data: { userId, type, sentOn } });
+    return true;
+  } catch (error) {
+    if ((error as { code?: string }).code === "P2002") return false;
+    throw error;
+  }
+}
+
+async function releaseReminder(userId: string, type: ReminderType, sentOn: string): Promise<void> {
+  try {
+    await prisma.reminderLog.delete({
+      where: { userId_type_sentOn: { userId, type, sentOn } },
+    });
+  } catch {
+    // Best-effort: the reminder will simply not retry until the next day.
+  }
+}
+
 function dayDifference(target: Date, from: Date): number {
   const a = Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate());
   const b = Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate());
@@ -42,6 +70,7 @@ export async function GET(request: Request) {
   }
 
   const now = new Date();
+  const dayKey = now.toISOString().slice(0, 10);
   const baseUrl = getAppUrl();
   const sent = { premiumExpiry: 0, examReminder: 0, streakReminder: 0 };
 
@@ -75,6 +104,8 @@ export async function GET(request: Request) {
     for (const [userId, end] of dueExpiry) {
       const user = byId.get(userId);
       if (!user?.email) continue;
+      const type = REMINDER_TYPES.premiumExpiry;
+      if (!(await claimReminder(userId, type, dayKey))) continue;
       const ok = await sendEmail({
         to: user.email,
         subject: "Votre accès Premium Civic arrive à échéance",
@@ -89,6 +120,7 @@ export async function GET(request: Request) {
         ),
       });
       if (ok) sent.premiumExpiry++;
+      else await releaseReminder(userId, type, dayKey);
     }
   }
 
@@ -110,6 +142,8 @@ export async function GET(request: Request) {
   for (const row of examSettings) {
     if (!row.examDate || !row.user.email) continue;
     if (dayDifference(row.examDate, now) !== row.examReminderDays) continue;
+    const type = REMINDER_TYPES.examReminder;
+    if (!(await claimReminder(row.userId, type, dayKey))) continue;
     const ok = await sendEmail({
       to: row.user.email,
       subject: "Votre examen civique approche",
@@ -124,6 +158,7 @@ export async function GET(request: Request) {
       ),
     });
     if (ok) sent.examReminder++;
+    else await releaseReminder(row.userId, type, dayKey);
   }
 
   // Streak reminders: last activity exactly 2 days ago.
@@ -150,6 +185,8 @@ export async function GET(request: Request) {
       const lastSeen = lastSeenByUser.get(row.userId);
       if (!lastSeen || !row.user.email) continue;
       if (dayDifference(now, lastSeen) !== 2) continue;
+      const type = REMINDER_TYPES.streakReminder;
+      if (!(await claimReminder(row.userId, type, dayKey))) continue;
       const ok = await sendEmail({
         to: row.user.email,
         subject: "Reprenez votre préparation Civic",
@@ -163,6 +200,7 @@ export async function GET(request: Request) {
         ),
       });
       if (ok) sent.streakReminder++;
+      else await releaseReminder(row.userId, type, dayKey);
     }
   }
 

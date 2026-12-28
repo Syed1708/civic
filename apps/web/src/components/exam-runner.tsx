@@ -11,6 +11,7 @@ import {
   FastForward,
   GraduationCap,
   ListChecks,
+  Loader2,
   Play,
   X,
 } from "lucide-react";
@@ -61,22 +62,27 @@ export function ExamRunner({
   durationSec,
   examLabel,
   passMark,
+  resumed,
 }: {
   questions: ExamQuestion[];
   mockTestId: string;
   durationSec: number;
   examLabel: string;
   passMark: number;
+  resumed?: { attemptId: string; session: ExamSession };
 }) {
   const { t, lang } = useLang();
   const router = useRouter();
-  const [session, setSession] = useState<ExamSession | null>(null);
+  const [session, setSession] = useState<ExamSession | null>(resumed?.session ?? null);
   const [now, setNow] = useState(() => Date.now());
   const [submitting, setSubmitting] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   const [confirmFinish, setConfirmFinish] = useState(false);
   const [pending, setPending] = useState<string[]>([]);
   const questionStart = useRef(Date.now());
   const submitted = useRef(false);
+  const attemptId = useRef<string | null>(resumed?.attemptId ?? null);
 
   const byId = useMemo(() => new Map(questions.map((q) => [q.id, q])), [questions]);
   const activeId = session ? currentQuestionId(session) : null;
@@ -101,6 +107,28 @@ export function ExamRunner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [left, finished, session]);
 
+  // Persist the live session so a refresh resumes the exam where it left off.
+  useEffect(() => {
+    const id = attemptId.current;
+    if (!session || !id || session.finishedAt !== null || submitting) return;
+    void fetch(`/api/exam/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session }),
+      keepalive: true,
+    }).catch(() => undefined);
+  }, [session, submitting]);
+
+  useEffect(() => {
+    if (!session || session.finishedAt !== null || submitting) return;
+    const handler = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [session, submitting]);
+
   async function submit(answers: Record<string, string[]>) {
     if (submitted.current) return;
     submitted.current = true;
@@ -110,7 +138,7 @@ export function ExamRunner({
       const response = await fetch("/api/exam/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mockTestId, answers }),
+        body: JSON.stringify({ mockTestId, attemptId: attemptId.current ?? undefined, answers }),
       });
       const data = await response.json();
       if (data.attemptId) {
@@ -124,18 +152,41 @@ export function ExamRunner({
     }
   }
 
-  function start() {
-    const timestamp = Date.now();
-    setPending([]);
-    setNow(timestamp);
-    questionStart.current = timestamp;
-    submitted.current = false;
-    setSession(
-      createSession(
-        questions.map((q) => q.id),
-        { durationSec, now: timestamp },
-      ),
-    );
+  async function start() {
+    if (starting) return;
+    setStarting(true);
+    setStartError(null);
+    try {
+      const optionOrders = Object.fromEntries(
+        questions.map((q) => [q.id, q.options.map((option) => option.id)]),
+      );
+      const response = await fetch("/api/exam/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mockTestId, optionOrders }),
+      });
+      const data = await response.json();
+      if (!response.ok || typeof data.attemptId !== "string") {
+        throw new Error(typeof data.error === "string" ? data.error : "start_failed");
+      }
+      const parsed = typeof data.startedAt === "string" ? Date.parse(data.startedAt) : NaN;
+      const startedAt = Number.isFinite(parsed) ? parsed : Date.now();
+      attemptId.current = data.attemptId;
+      setPending([]);
+      setNow(Date.now());
+      questionStart.current = Date.now();
+      submitted.current = false;
+      setSession(
+        createSession(
+          questions.map((q) => q.id),
+          { durationSec, now: startedAt },
+        ),
+      );
+    } catch {
+      setStartError(t("common.error"));
+    } finally {
+      setStarting(false);
+    }
   }
 
   function choose(optionIds: string[]) {
@@ -227,13 +278,26 @@ export function ExamRunner({
             </ul>
           </div>
 
+          {startError ? (
+            <div className="border-t border-line px-6 py-3">
+              <p className="rounded-xl border border-bad-500/40 bg-bad-50/60 p-3 text-xs font-semibold text-bad-700">
+                {startError}
+              </p>
+            </div>
+          ) : null}
+
           <div className="flex justify-end border-t border-line p-4">
             <button
               type="button"
               onClick={start}
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800"
+              disabled={starting}
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800 disabled:opacity-60"
             >
-              <Play className="size-4" />
+              {starting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Play className="size-4" />
+              )}
               {t("exam.start")}
             </button>
           </div>

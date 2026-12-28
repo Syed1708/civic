@@ -1,4 +1,6 @@
 import "server-only";
+import type { Lang } from "@civic/core";
+import { t } from "@civic/i18n";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
@@ -18,6 +20,7 @@ export function emailLayout(
   title: string,
   paragraphs: string[],
   cta?: { href: string; label: string },
+  lang: Lang = "fr",
 ): string {
   const body = paragraphs
     .map(
@@ -28,7 +31,7 @@ export function emailLayout(
   const button = cta
     ? `<p style="margin:20px 0 0;"><a href="${escapeHtml(cta.href)}" style="display:inline-block;background:#c2410c;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px;">${escapeHtml(cta.label)}</a></p>`
     : "";
-  return `<!doctype html><html lang="fr"><body style="margin:0;background:#faf9f8;padding:24px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;"><div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e7e5e4;border-radius:16px;padding:28px;"><p style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#c2410c;">Civic</p><h1 style="margin:0 0 18px;font-size:22px;color:#1c1917;">${escapeHtml(title)}</h1>${body}${button}<p style="margin:24px 0 0;font-size:12px;color:#78716c;">Civic — préparation à l'examen civique. Cet e-mail vous est envoyé car vous avez un compte ou une demande en cours sur Civic.</p></div></body></html>`;
+  return `<!doctype html><html lang="${escapeHtml(lang)}"><body style="margin:0;background:#faf9f8;padding:24px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;"><div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e7e5e4;border-radius:16px;padding:28px;"><p style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#c2410c;">Civic</p><h1 style="margin:0 0 18px;font-size:22px;color:#1c1917;">${escapeHtml(title)}</h1>${body}${button}<p style="margin:24px 0 0;font-size:12px;color:#78716c;">${escapeHtml(t(lang, "email.footer"))}</p></div></body></html>`;
 }
 
 export async function sendEmail(message: {

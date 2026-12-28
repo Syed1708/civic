@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
 import { Logo } from "@/components/logo";
 import { getSession, isAdminRole } from "@/lib/session";
+import { isGoogleConfigured } from "@/lib/auth";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
 
@@ -46,7 +47,7 @@ export default async function LoginPage() {
       </div>
 
       <div className="flex items-center justify-center px-5 py-12">
-        <AuthForm mode="login" />
+        <AuthForm mode="login" googleEnabled={isGoogleConfigured()} />
       </div>
     </div>
   );
