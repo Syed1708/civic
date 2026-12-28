@@ -10,6 +10,8 @@ import {
   localizedAlternates,
 } from "@/lib/seo-locales";
 import { getPublicExamType, getPublicQuizQuestions } from "@/lib/public-content";
+import { getSiteSettings } from "@/lib/site-settings";
+import { isPublicPageEnabled } from "@/lib/public-pages";
 import { ExamFacts } from "@/components/exam-facts";
 import { PublicQuiz } from "@/components/public-quiz";
 
@@ -21,6 +23,8 @@ export async function generateMetadata({
   const { lang, exam } = await params;
   const info = getExamSlugInfo(exam);
   if (!isSeoLocale(lang) || !info) return {};
+  const site = await getSiteSettings();
+  if (!isPublicPageEnabled(site, "examGuide")) return {};
   const t = getT(lang);
   const examType = await getPublicExamType(lang, info.slug);
   return {
@@ -38,6 +42,8 @@ export default async function ExamTypePage({
   const { lang, exam } = await params;
   const info = getExamSlugInfo(exam);
   if (!isSeoLocale(lang) || !info) notFound();
+  const site = await getSiteSettings();
+  if (!isPublicPageEnabled(site, "examGuide")) notFound();
   const t = getT(lang);
 
   const [examType, quizQuestions] = await Promise.all([
@@ -58,10 +64,10 @@ export default async function ExamTypePage({
       </div>
 
       <header className="max-w-3xl">
-        <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white px-3 py-1 text-xs font-bold uppercase tracking-wide text-brand-800">
+        <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-surface px-3 py-1 text-xs font-bold uppercase tracking-wide text-accent">
           {t("guide.levelLabel", { level: examType.minLevel })}
         </span>
-        <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           {examType.label}
         </h1>
         <p className="mt-3 text-pretty text-base leading-relaxed text-ink-soft sm:text-lg">
@@ -86,13 +92,13 @@ export default async function ExamTypePage({
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href={localePath(lang, `/reponses/${info.slug}`)}
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
+          className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:border-brand-300"
         >
           {t("examType.answersCta")}
         </Link>
         <Link
           href="/register"
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover"
         >
           {t("examType.registerCta")}
           <ArrowRight className="size-4 rtl:rotate-180" />

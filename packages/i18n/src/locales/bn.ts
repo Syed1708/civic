@@ -713,6 +713,8 @@ export const bn: Dict = {
   "admin.announcementText": "ঘোষণার লেখা",
   "admin.announcementPlaceholder": "যেমন: এ সপ্তাহে নতুন মক পরীক্ষা উপলব্ধ।",
   "admin.registrationMaintenance": "নিবন্ধন ও রক্ষণাবেক্ষণ",
+  "admin.publicPages": "পাবলিক পেজ",
+  "admin.publicPagesHint": "সাইটের পাবলিক পেজগুলো দেখান বা লুকান। নিষ্ক্রিয় পেজ 404 দেখায় এবং মেনু ও ফুটার থেকে সরে যায়।",
   "admin.registrationMaintenanceHint": "প্ল্যাটফর্মে প্রবেশ নিয়ন্ত্রণ করুন।",
   "admin.allowRegistration": "নতুন নিবন্ধন অনুমোদন",
   "admin.allowRegistrationHint": "নিষ্ক্রিয় থাকলে নিবন্ধন পাতা বন্ধ থাকে ও API নতুন অ্যাকাউন্ট প্রত্যাখ্যান করে।",

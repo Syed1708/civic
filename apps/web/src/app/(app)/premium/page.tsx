@@ -80,7 +80,7 @@ export default async function PremiumPage({
           </p>
         </div>
       ) : checkoutState === "pending" ? (
-        <div className="card border-amber-200 bg-amber-50/60 p-4 text-sm text-amber-900">
+        <div className="card border-warn-200 bg-warn-50/60 p-4 text-sm text-warn-900">
           <p className="font-bold">{t("premium.pendingTitle")}</p>
           <p className="mt-1">{t("premium.pendingBody")}</p>
         </div>
@@ -117,7 +117,7 @@ export default async function PremiumPage({
             {!session?.user ? (
               <Link
                 href="/login"
-                className="inline-flex h-11 items-center justify-center rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800"
+                className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"
               >
                 {t("premium.loginCta")}
               </Link>
@@ -138,7 +138,7 @@ export default async function PremiumPage({
                 {stripeReady ? (
                   <PremiumCheckout renew={Boolean(status?.active)} />
                 ) : (
-                  <p className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs font-semibold text-amber-800">
+                  <p className="rounded-xl border border-warn-200 bg-warn-50/60 p-3 text-xs font-semibold text-warn-800">
                     {t("premium.paymentUnavailable")}
                   </p>
                 )}
@@ -149,7 +149,7 @@ export default async function PremiumPage({
 
         <section className="card p-6">
           <div className="flex items-center gap-2 text-sm font-bold text-ink">
-            <Lock className="size-4 text-brand-700" />
+            <Lock className="size-4 text-accent" />
             {t("premium.freeTitle")}
           </div>
           <p className="mt-2 text-sm leading-relaxed text-muted">{t("premium.freeBody")}</p>
@@ -159,7 +159,7 @@ export default async function PremiumPage({
       {session?.user ? (
         <section className="card flex flex-wrap items-center justify-between gap-3 p-4">
           <div className="flex items-center gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent">
               <Receipt className="size-4" />
             </span>
             <div>
@@ -169,7 +169,7 @@ export default async function PremiumPage({
           </div>
           <Link
             href="/invoices"
-            className="inline-flex h-9 items-center rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink hover:border-brand-300"
+            className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3 text-xs font-bold text-ink hover:border-brand-300"
           >
             {t("invoices.open")}
           </Link>

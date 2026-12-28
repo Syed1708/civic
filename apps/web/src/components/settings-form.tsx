@@ -57,7 +57,7 @@ function SectionHeader({
 }) {
   return (
     <div className="flex items-start gap-3 border-b border-line px-5 py-4">
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent">
         {icon}
       </span>
       <div className="min-w-0">
@@ -152,8 +152,8 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
                     className={cn(
                       "relative rounded-xl border px-3 py-2.5 text-center transition-all",
                       selected
-                        ? "border-brand-500 bg-brand-50 ring-2 ring-brand-100"
-                        : "border-line bg-white hover:border-brand-300 hover:bg-brand-50/30",
+                        ? "border-primary bg-brand-50 ring-2 ring-accent/20"
+                        : "border-line bg-surface hover:border-brand-300 hover:bg-brand-50",
                     )}
                   >
                     <span className="block text-sm font-bold text-ink">
@@ -163,7 +163,7 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
                       {LANG_LABELS[code].latin}
                     </span>
                     {selected ? (
-                      <Check className="absolute top-1.5 right-1.5 size-3 text-brand-700" />
+                      <Check className="absolute top-1.5 right-1.5 size-3 text-accent" />
                     ) : null}
                   </button>
                 );
@@ -188,8 +188,8 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
                     className={cn(
                       "relative rounded-xl border px-3 py-2.5 text-center transition-all",
                       selected
-                        ? "border-brand-500 bg-brand-50 ring-2 ring-brand-100"
-                        : "border-line bg-white hover:border-brand-300 hover:bg-brand-50/30",
+                        ? "border-primary bg-brand-50 ring-2 ring-accent/20"
+                        : "border-line bg-surface hover:border-brand-300 hover:bg-brand-50",
                     )}
                   >
                     <span className="block text-sm font-bold text-ink">
@@ -199,7 +199,7 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
                       {LANG_LABELS[code].latin}
                     </span>
                     {selected ? (
-                      <Check className="absolute top-1.5 right-1.5 size-3 text-brand-700" />
+                      <Check className="absolute top-1.5 right-1.5 size-3 text-accent" />
                     ) : null}
                   </button>
                 );
@@ -207,7 +207,7 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
             </div>
             <p className="mt-2 text-xs text-muted">{t("settings.questionLanguageHint")}</p>
 
-            <div className="mt-4 overflow-hidden rounded-xl border border-line bg-stone-50/50">
+            <div className="mt-4 overflow-hidden rounded-xl border border-line bg-surface-muted/50">
               <div className="flex items-center justify-between gap-2 border-b border-line px-3.5 py-2">
                 <span className="text-[10px] font-bold uppercase tracking-wide text-muted">
                   {t("settings.preview")}
@@ -216,7 +216,7 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
                   {LANG_LABELS.fr.native} + {LANG_LABELS[questionLang].native}
                 </span>
               </div>
-              <div className="space-y-1.5 bg-white px-3.5 py-3">
+              <div className="space-y-1.5 bg-surface px-3.5 py-3">
                 {showFrenchLine ? (
                   <p className="text-sm font-semibold leading-snug text-ink">{SAMPLE_FRENCH}</p>
                 ) : null}
@@ -273,8 +273,8 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
                     className={cn(
                       "rounded-xl border px-2 py-2.5 text-center transition-all",
                       selected
-                        ? "border-brand-500 bg-brand-50 ring-2 ring-brand-100"
-                        : "border-line bg-white hover:border-brand-300 hover:bg-brand-50/30",
+                        ? "border-primary bg-brand-50 ring-2 ring-accent/20"
+                        : "border-line bg-surface hover:border-brand-300 hover:bg-brand-50",
                     )}
                   >
                     <span className="block text-sm font-extrabold text-ink">{goal}</span>
@@ -322,7 +322,7 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <p className="text-xs text-muted">{t("settings.examDateHint")}</p>
               {daysUntilExam != null && daysUntilExam > 0 ? (
-                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-800">
+                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-accent">
                   {t("settings.daysUntilExam", { count: daysUntilExam })}
                 </span>
               ) : null}
@@ -362,8 +362,8 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
                       className={cn(
                         "rounded-xl border px-1.5 py-2 text-center transition-all",
                         selected
-                          ? "border-brand-500 bg-brand-50 ring-2 ring-brand-100"
-                          : "border-line bg-white hover:border-brand-300 hover:bg-brand-50/30",
+                          ? "border-primary bg-brand-50 ring-2 ring-accent/20"
+                          : "border-line bg-surface hover:border-brand-300 hover:bg-brand-50",
                       )}
                     >
                       <span className="block text-sm font-extrabold text-ink">
@@ -392,7 +392,7 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
             {error ? (
               <span className="text-bad-700">{error}</span>
             ) : dirty ? (
-              <span className="text-amber-700">{t("settings.unsavedChanges")}</span>
+              <span className="text-warn-700">{t("settings.unsavedChanges")}</span>
             ) : saved ? (
               <span className="inline-flex items-center gap-1 text-ok-700">
                 <Check className="size-3.5" />

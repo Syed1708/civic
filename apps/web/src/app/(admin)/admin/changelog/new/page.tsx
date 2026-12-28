@@ -39,7 +39,7 @@ export default async function NewChangelogPage() {
           {t("admin.changelogTitle")}
         </Link>
       </div>
-      <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+      <h1 className="text-2xl font-semibold tracking-tight text-ink">
         {t("admin.newChangelog")}
       </h1>
       <ChangelogForm initial={EMPTY} />

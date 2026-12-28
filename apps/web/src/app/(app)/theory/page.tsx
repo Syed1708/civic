@@ -60,16 +60,16 @@ export default async function TheoryPage() {
                   <li key={entry.submoduleCode}>
                     <Link
                       href={`/modules/${mod.code}/theory/${entry.submoduleCode}`}
-                      className="group flex h-full items-start gap-3 rounded-xl border border-line bg-white p-3.5 transition-all hover:border-brand-300 hover:bg-brand-50/30"
+                      className="group flex h-full items-start gap-3 rounded-xl border border-line bg-surface p-3.5 transition-all hover:border-brand-300 hover:bg-brand-50"
                     >
-                      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700">
+                      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-accent">
                         <BookOpen className="size-4" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-[11px] font-bold uppercase tracking-wide text-muted">
                           {entry.submoduleLabel}
                         </span>
-                        <span className="mt-0.5 block text-sm font-bold leading-snug text-ink group-hover:text-brand-700">
+                        <span className="mt-0.5 block text-sm font-bold leading-snug text-ink group-hover:text-accent">
                           {entry.title}
                         </span>
                         {entry.readingMinutes != null ? (
@@ -79,7 +79,7 @@ export default async function TheoryPage() {
                           </span>
                         ) : null}
                       </span>
-                      <ArrowRight className="mt-1 size-4 shrink-0 text-stone-300 transition-all group-hover:translate-x-0.5 group-hover:text-brand-600" />
+                      <ArrowRight className="mt-1 size-4 shrink-0 text-muted/50 transition-all group-hover:translate-x-0.5 group-hover:text-accent" />
                     </Link>
                   </li>
                 ))}

@@ -7,7 +7,7 @@ import { Loader2 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
-import { Input, Label, FieldError } from "@/components/ui/input";
+import { Input, Label } from "@/components/ui/input";
 
 export function ResetPasswordForm() {
   const { t } = useLang();
@@ -43,18 +43,20 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <div className="w-full max-w-sm">
-      <h1 className="text-2xl font-extrabold tracking-tight text-ink">{t("auth.resetTitle")}</h1>
+    <div className="w-full">
+      <h1 className="text-[1.9rem] font-semibold leading-tight tracking-tight text-ink">
+        {t("auth.resetTitle")}
+      </h1>
 
       {invalidToken ? (
         <>
-          <p className="mt-5 rounded-xl border border-bad-500/40 bg-bad-50/60 p-4 text-sm text-bad-700">
+          <p className="mt-5 rounded-xl border border-bad-200 bg-bad-50/70 p-4 text-sm leading-relaxed text-bad-800">
             {t("auth.resetInvalidToken")}
           </p>
-          <div className="mt-5 flex justify-center">
+          <div className="mt-6 flex justify-center">
             <Link
               href="/forgot-password"
-              className="inline-flex h-11 items-center rounded-xl bg-brand-700 px-5 text-sm font-bold text-white hover:bg-brand-800"
+              className="inline-flex h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
             >
               {t("auth.forgotCta")}
             </Link>
@@ -62,13 +64,13 @@ export function ResetPasswordForm() {
         </>
       ) : done ? (
         <>
-          <p className="mt-5 rounded-xl border border-ok-200 bg-ok-50/60 p-4 text-sm text-ok-900">
+          <p className="mt-5 rounded-xl border border-ok-200 bg-ok-50/70 p-4 text-sm leading-relaxed text-ok-900">
             {t("auth.resetSuccess")}
           </p>
-          <div className="mt-5 flex justify-center">
+          <div className="mt-6 flex justify-center">
             <Link
               href="/login"
-              className="inline-flex h-11 items-center rounded-xl bg-brand-700 px-5 text-sm font-bold text-white hover:bg-brand-800"
+              className="inline-flex h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
             >
               {t("auth.backToLogin")}
             </Link>
@@ -76,8 +78,8 @@ export function ResetPasswordForm() {
         </>
       ) : (
         <>
-          <p className="mt-1.5 text-sm text-muted">{t("auth.resetSubtitle")}</p>
-          <form onSubmit={handleSubmit} className="mt-6 grid gap-4">
+          <p className="mt-2 text-sm leading-relaxed text-muted">{t("auth.resetSubtitle")}</p>
+          <form onSubmit={handleSubmit} className="mt-7 grid gap-4">
             <div>
               <Label htmlFor="password">{t("auth.newPassword")}</Label>
               <Input
@@ -103,7 +105,14 @@ export function ResetPasswordForm() {
                 onChange={(e) => setConfirm(e.target.value)}
               />
             </div>
-            <FieldError>{error}</FieldError>
+            {error ? (
+              <p
+                role="alert"
+                className="rounded-xl border border-bad-200 bg-bad-50/70 px-3.5 py-2.5 text-sm font-medium leading-relaxed text-bad-800"
+              >
+                {error}
+              </p>
+            ) : null}
             <Button type="submit" size="lg" disabled={busy} className="w-full">
               {busy ? <Loader2 className="size-4 animate-spin" /> : null}
               {t("auth.resetCta")}
@@ -112,8 +121,8 @@ export function ResetPasswordForm() {
         </>
       )}
 
-      <p className="mt-5 text-center text-sm text-muted">
-        <Link href="/login" className="font-bold text-brand-700 hover:underline">
+      <p className="mt-6 text-center text-sm text-muted">
+        <Link href="/login" className="font-semibold text-accent hover:underline">
           {t("auth.backToLogin")}
         </Link>
       </p>

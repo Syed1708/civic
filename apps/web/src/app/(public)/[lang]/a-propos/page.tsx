@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getT } from "@/lib/i18n";
+import { getSiteSettings } from "@/lib/site-settings";
+import { publicPagesFromSettings } from "@/lib/public-pages";
 import { isSeoLocale, localePath, localizedAlternates } from "@/lib/seo-locales";
 
 export async function generateMetadata({
@@ -12,6 +14,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   if (!isSeoLocale(lang)) return {};
+  const site = await getSiteSettings();
+  if (!publicPagesFromSettings(site).about) return {};
   const t = getT(lang);
   return {
     title: t("about.title"),
@@ -27,6 +31,9 @@ export default async function AboutPage({
 }) {
   const { lang } = await params;
   if (!isSeoLocale(lang)) notFound();
+  const site = await getSiteSettings();
+  const pages = publicPagesFromSettings(site);
+  if (!pages.about) notFound();
   const t = getT(lang);
 
   const sections = [
@@ -38,7 +45,7 @@ export default async function AboutPage({
   return (
     <div className="animate-in space-y-8">
       <header className="max-w-3xl">
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+        <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           {t("about.title")}
         </h1>
         <p className="mt-3 text-pretty text-base leading-relaxed text-ink-soft sm:text-lg">
@@ -55,21 +62,27 @@ export default async function AboutPage({
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href={localePath(lang, "/examen-civique")}
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
-        >
-          {t("guide.openExam")}
-          <ArrowRight className="size-4 rtl:rotate-180" />
-        </Link>
-        <Link
-          href={localePath(lang, "/reponses")}
-          className="inline-flex h-10 items-center rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
-        >
-          {t("nav.answers")}
-        </Link>
-      </div>
+      {pages.examGuide || pages.answers ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {pages.examGuide ? (
+            <Link
+              href={localePath(lang, "/examen-civique")}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover"
+            >
+              {t("guide.openExam")}
+              <ArrowRight className="size-4 rtl:rotate-180" />
+            </Link>
+          ) : null}
+          {pages.answers ? (
+            <Link
+              href={localePath(lang, "/reponses")}
+              className="inline-flex h-10 items-center rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:border-brand-300"
+            >
+              {t("nav.answers")}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -1,23 +1,17 @@
-import { prisma } from "@civic/db";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { LearnerShell } from "@/components/learner-shell";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSession, isAdminRole } from "@/lib/session";
 import { getPremiumStatus } from "@/lib/access";
 import { getSiteSettings } from "@/lib/site-settings";
+import { getInitialDarkMode } from "@/lib/theme";
+import { publicPagesFromSettings } from "@/lib/public-pages";
 import { isEmailConfigured } from "@/lib/email";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
   const role = (session?.user as { role?: string } | undefined)?.role;
-
-  const userSettings = session?.user
-    ? await prisma.userSettings.findUnique({
-        where: { userId: session.user.id },
-        select: { darkMode: true },
-      })
-    : null;
-  const darkMode = Boolean(userSettings?.darkMode);
+  const darkMode = await getInitialDarkMode();
 
   if (session?.user && isAdminRole(role)) {
     return (
@@ -56,6 +50,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       announcement={announcement}
       emailVerificationEnabled={isEmailConfigured()}
       initialDarkMode={darkMode}
+      pages={publicPagesFromSettings(site)}
     >
       {children}
     </LearnerShell>

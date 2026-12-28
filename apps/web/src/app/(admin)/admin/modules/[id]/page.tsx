@@ -45,7 +45,7 @@ export default async function EditModulePage({
   return (
     <div className="animate-in space-y-5">
       <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">
           {pickLabel(lang, mod)}
         </h1>
         <p className="mt-1 text-sm text-muted">
@@ -61,7 +61,7 @@ export default async function EditModulePage({
           code: mod.code,
           order: mod.order,
           icon: mod.icon ?? "BookOpen",
-          color: mod.color ?? "#c2410c",
+          color: mod.color ?? "#b2450c",
           isPremium: mod.isPremium,
           label: {
             fr: mod.labelFr,
@@ -92,7 +92,7 @@ export default async function EditModulePage({
           </h2>
           <Link
             href={`/admin/submodules/new?module=${mod.id}`}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink hover:border-brand-300"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-xs font-bold text-ink hover:border-brand-300"
           >
             <Plus className="size-3.5" />
             {t("admin.add")}
@@ -112,7 +112,7 @@ export default async function EditModulePage({
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/admin/submodules/${sub.id}`}
-                    className="block truncate text-sm font-semibold text-ink hover:text-brand-700"
+                    className="block truncate text-sm font-semibold text-ink hover:text-accent"
                   >
                     {pickLabel(lang, sub)}
                   </Link>
@@ -131,7 +131,7 @@ export default async function EditModulePage({
                 />
                 <Link
                   href={`/admin/submodules/${sub.id}`}
-                  className="hidden h-8 items-center rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink hover:border-brand-300 sm:inline-flex"
+                  className="hidden h-8 items-center rounded-lg border border-line bg-surface px-2.5 text-xs font-bold text-ink hover:border-brand-300 sm:inline-flex"
                 >
                   {t("common.edit")}
                 </Link>
@@ -143,7 +143,7 @@ export default async function EditModulePage({
       </section>
 
       <p className="text-xs text-muted">
-        <Link href="/admin/modules" className="font-bold text-brand-700 hover:underline">
+        <Link href="/admin/modules" className="font-bold text-accent hover:underline">
           ← {t("admin.backToModules")}
         </Link>
       </p>

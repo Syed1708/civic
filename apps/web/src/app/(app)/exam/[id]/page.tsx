@@ -104,8 +104,8 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
           className={cn(
             "px-6 py-8 text-center",
             passed
-              ? "bg-[linear-gradient(135deg,var(--color-ok-50),#ecfdf5)]"
-              : "bg-[linear-gradient(135deg,var(--color-bad-50),#fff1f2)]",
+              ? "bg-[linear-gradient(135deg,var(--color-ok-50),var(--color-surface))]"
+              : "bg-[linear-gradient(135deg,var(--color-bad-50),var(--color-surface))]",
           )}
         >
           <span
@@ -130,7 +130,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
           >
             {t("exam.score")}
           </p>
-          <p className="mt-1 text-5xl font-extrabold tracking-tight text-ink">
+          <p className="mt-1 font-display text-5xl font-semibold tracking-tight text-ink">
             {formatPoints(score)}
             <span className="text-2xl font-bold text-muted">/{formatPoints(total)}</span>
           </p>
@@ -147,14 +147,14 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
         <div className="flex flex-wrap gap-2.5 border-t border-line p-4">
           <Link
             href="/exam"
-            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover"
           >
             <RotateCcw className="size-3.5" />
             {t("exam.newExam")}
           </Link>
           <Link
             href="/dashboard"
-            className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
+            className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:border-brand-300"
           >
             {t("nav.dashboard")}
           </Link>
@@ -234,7 +234,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                   {answer.isCorrect ? <Check className="size-3.5" /> : <X className="size-3.5" />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-stone-400">
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
                     {index + 1}
                   </span>
                   <Bilingual
@@ -325,7 +325,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                 {question.explanationFr ? (
                   <div className="mt-1 rounded-lg bg-brand-50/60 px-3 py-2">
                     <div className="mb-1 flex items-center justify-between gap-2">
-                      <p className="text-[10px] font-bold uppercase tracking-wide text-brand-700">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-accent">
                         {t("exam.explanation")}
                       </p>
                       <SpeakButton

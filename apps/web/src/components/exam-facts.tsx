@@ -70,7 +70,7 @@ export function ExamFacts({ lang, full = false }: { lang: Lang; full?: boolean }
         const Icon = item.icon;
         return (
           <div key={item.label} className="card flex items-center gap-3 p-4">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent">
               <Icon className="size-4" />
             </span>
             <div className="min-w-0">

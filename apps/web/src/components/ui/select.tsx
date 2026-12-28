@@ -1,24 +1,30 @@
 "use client";
 
 import * as React from "react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type SelectProps = React.SelectHTMLAttributes<HTMLSelectElement>;
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   ({ className, children, ...props }, ref) => (
-    <select
-      ref={ref}
-      className={cn(
-        "h-11 w-full appearance-none rounded-xl border border-line bg-white px-3.5 text-sm text-ink",
-        "bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22none%22 stroke=%22%2378716c%22 stroke-width=%222%22%3E%3Cpath d=%22M4 6l4 4 4-4%22/%3E%3C/svg%3E')] bg-[right_0.75rem_center] bg-no-repeat pr-9",
-        "transition-colors focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </select>
+    <span className="relative block">
+      <select
+        ref={ref}
+        className={cn(
+          "h-11 w-full appearance-none rounded-xl border border-field-border bg-surface px-3.5 pe-9 text-sm text-ink",
+          "transition-[border-color,box-shadow] duration-150",
+          "hover:border-accent/70",
+          "focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15",
+          "disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-muted disabled:text-muted",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </select>
+      <ChevronDown className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+    </span>
   ),
 );
 Select.displayName = "Select";

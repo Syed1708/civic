@@ -7,7 +7,7 @@ import { Loader2 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
-import { Input, Label, FieldError } from "@/components/ui/input";
+import { Input, Label } from "@/components/ui/input";
 import { TurnstileWidget, useCaptchaToken } from "@/components/turnstile-widget";
 import type { TranslationKey } from "@civic/i18n";
 
@@ -125,11 +125,11 @@ export function AuthForm({
   }
 
   return (
-    <div className="w-full max-w-sm">
-      <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+    <div className="w-full max-w-[25rem]">
+      <h1 className="text-[1.9rem] font-semibold leading-tight tracking-tight text-ink">
         {mode === "login" ? t("auth.loginTitle") : t("auth.registerTitle")}
       </h1>
-      <p className="mt-1.5 text-sm text-muted">
+      <p className="mt-2 text-sm leading-relaxed text-muted">
         {mode === "login" ? t("auth.loginSubtitle") : t("auth.registerSubtitle")}
       </p>
 
@@ -139,7 +139,7 @@ export function AuthForm({
             type="button"
             onClick={handleGoogle}
             disabled={googleBusy}
-            className="mt-6 flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-white text-sm font-semibold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50/40 disabled:opacity-60"
+            className="mt-7 flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-field-border bg-surface text-sm font-semibold text-ink transition-colors hover:border-accent/60 hover:bg-surface-muted disabled:opacity-60"
           >
             {googleBusy ? (
               <Loader2 className="size-4 animate-spin" />
@@ -154,21 +154,21 @@ export function AuthForm({
             {t("auth.continueGoogle")}
           </button>
 
-          <div className="my-5 flex items-center gap-3">
+          <div className="my-6 flex items-center gap-3">
             <span className="h-px flex-1 bg-line" />
-            <span className="text-xs font-semibold text-muted">{t("auth.orEmail")}</span>
+            <span className="text-xs font-medium text-muted">{t("auth.orEmail")}</span>
             <span className="h-px flex-1 bg-line" />
           </div>
         </>
       ) : null}
 
       {success ? (
-        <p className="mt-5 rounded-xl border border-ok-200 bg-ok-50/60 p-3 text-sm text-ok-900">
+        <p className="mt-5 rounded-xl border border-ok-200 bg-ok-50/70 px-3.5 py-3 text-sm leading-relaxed text-ok-900">
           {success}
         </p>
       ) : null}
 
-      <form onSubmit={handleSubmit} className={`grid gap-4 ${googleEnabled ? "" : "mt-6"}`}>
+      <form onSubmit={handleSubmit} className={`grid gap-4 ${googleEnabled ? "" : "mt-7"}`}>
         {mode === "register" ? (
           <div>
             <Label htmlFor="name">{t("auth.name")}</Label>
@@ -202,7 +202,7 @@ export function AuthForm({
             {mode === "login" ? (
               <Link
                 href="/forgot-password"
-                className="text-xs font-semibold text-brand-700 hover:underline"
+                className="text-xs font-semibold text-accent hover:underline"
               >
                 {t("auth.forgotPassword")}
               </Link>
@@ -222,7 +222,14 @@ export function AuthForm({
           ) : null}
         </div>
 
-        <FieldError>{error}</FieldError>
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-bad-200 bg-bad-50/70 px-3.5 py-2.5 text-sm font-medium leading-relaxed text-bad-800"
+          >
+            {error}
+          </p>
+        ) : null}
 
         {captcha.siteKey ? (
           <TurnstileWidget
@@ -238,11 +245,11 @@ export function AuthForm({
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-sm text-muted">
+      <p className="mt-6 text-center text-sm text-muted">
         {mode === "login" ? t("auth.noAccount") : t("auth.haveAccount")}{" "}
         <Link
           href={mode === "login" ? "/register" : "/login"}
-          className="font-bold text-brand-700 hover:underline"
+          className="font-semibold text-accent hover:underline"
         >
           {mode === "login" ? t("nav.signUp") : t("nav.signIn")}
         </Link>

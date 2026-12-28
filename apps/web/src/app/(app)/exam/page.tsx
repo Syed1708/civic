@@ -74,10 +74,10 @@ export default async function ExamPage() {
                       <h2 className="text-lg font-extrabold tracking-tight text-ink">
                         {pickLabel(lang, examType)}
                       </h2>
-                      <span className="rounded-full border border-line bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-muted">
+                      <span className="rounded-full border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold text-muted">
                         {examType.code}
                       </span>
-                      <span className="rounded-full border border-line bg-white px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">
+                      <span className="rounded-full border border-line bg-surface px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">
                         {examType.minLevel}
                       </span>
                     </div>
@@ -110,13 +110,13 @@ export default async function ExamPage() {
                       <li key={mockTest.id}>
                         <Link
                           href={`/exam/start/${mockTest.id}`}
-                          className="group flex h-full items-center gap-3 rounded-xl border border-line bg-stone-50/40 p-3.5 transition-all hover:border-brand-300 hover:bg-brand-50/40"
+                          className="group flex h-full items-center gap-3 rounded-xl border border-line bg-surface-muted/40 p-3.5 transition-all hover:border-brand-300 hover:bg-brand-50"
                         >
-                          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white font-mono text-xs font-extrabold text-brand-800 ring-1 ring-brand-100 transition-colors group-hover:bg-brand-700 group-hover:text-white group-hover:ring-brand-700">
+                          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface font-mono text-xs font-extrabold text-accent ring-1 ring-accent/20 transition-colors group-hover:bg-primary group-hover:text-white group-hover:ring-primary">
                             #{mockTest.order + 1}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-bold text-ink group-hover:text-brand-700">
+                            <span className="block truncate text-sm font-bold text-ink group-hover:text-accent">
                               {t("exam.mockNumber", { number: mockTest.order + 1 })}
                             </span>
                             <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-muted">
@@ -143,7 +143,7 @@ export default async function ExamPage() {
                               </span>
                             ) : null}
                           </span>
-                          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-brand-700 ring-1 ring-line transition-colors group-hover:bg-brand-700 group-hover:text-white group-hover:ring-brand-700">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface text-accent ring-1 ring-line transition-colors group-hover:bg-primary group-hover:text-white group-hover:ring-primary">
                             <ArrowRight className="size-4" />
                           </span>
                         </Link>

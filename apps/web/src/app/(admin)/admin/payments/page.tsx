@@ -233,14 +233,14 @@ export default async function AdminPaymentsPage({
       value: formatMoney(paymentSums.paid ?? 0, "EUR", lang),
       meta: t("admin.paymentsCount", { count: paidCount }),
       icon: Wallet,
-      tone: "bg-brand-50 text-brand-700",
+      tone: "bg-brand-50 text-accent",
     },
     {
       label: t("admin.totalRefunded"),
       value: formatMoney(paymentSums.refunded ?? 0, "EUR", lang),
       meta: t("admin.refundsCount", { count: refundedCount }),
       icon: RotateCcw,
-      tone: "bg-stone-100 text-ink-soft",
+      tone: "bg-surface-strong text-ink-soft",
     },
     {
       label: t("admin.paymentsPendingFailed"),
@@ -251,14 +251,14 @@ export default async function AdminPaymentsPage({
         expired: expiredCount,
       }),
       icon: Clock,
-      tone: "bg-amber-50 text-amber-700",
+      tone: "bg-warn-50 text-warn-700",
     },
     {
       label: t("admin.manualGrants"),
       value: String(manualActiveGrants),
       meta: t("admin.manualGrantsMeta"),
       icon: ShieldCheck,
-      tone: "bg-brand-50 text-brand-700",
+      tone: "bg-brand-50 text-accent",
     },
   ];
 
@@ -332,15 +332,15 @@ export default async function AdminPaymentsPage({
           className={cn(
             "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors",
             view === "premium"
-              ? "bg-brand-700 text-white"
-              : "border border-line bg-white text-muted hover:border-brand-300 hover:text-ink",
+              ? "bg-primary text-white"
+              : "border border-line bg-surface text-muted hover:border-brand-300 hover:text-ink",
           )}
         >
           {t("admin.tabPremiumUsers")}
           <span
             className={cn(
               "rounded-full px-1.5 text-[10px] font-bold",
-              view === "premium" ? "bg-white/20 text-white" : "bg-stone-100 text-muted",
+              view === "premium" ? "bg-surface/20 text-white" : "bg-surface-strong text-muted",
             )}
           >
             {totalPremiumUsers}
@@ -351,15 +351,15 @@ export default async function AdminPaymentsPage({
           className={cn(
             "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors",
             view === "payments"
-              ? "bg-brand-700 text-white"
-              : "border border-line bg-white text-muted hover:border-brand-300 hover:text-ink",
+              ? "bg-primary text-white"
+              : "border border-line bg-surface text-muted hover:border-brand-300 hover:text-ink",
           )}
         >
           {t("admin.tabPayments")}
           <span
             className={cn(
               "rounded-full px-1.5 text-[10px] font-bold",
-              view === "payments" ? "bg-white/20 text-white" : "bg-stone-100 text-muted",
+              view === "payments" ? "bg-surface/20 text-white" : "bg-surface-strong text-muted",
             )}
           >
             {totalPayments}
@@ -380,15 +380,15 @@ export default async function AdminPaymentsPage({
                     className={cn(
                       "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors",
                       active
-                        ? "bg-brand-700 text-white"
-                        : "border border-line bg-white text-muted hover:border-brand-300 hover:text-ink",
+                        ? "bg-primary text-white"
+                        : "border border-line bg-surface text-muted hover:border-brand-300 hover:text-ink",
                     )}
                   >
                     {t(filter.labelKey)}
                     <span
                       className={cn(
                         "rounded-full px-1.5 text-[10px] font-bold",
-                        active ? "bg-white/20 text-white" : "bg-stone-100 text-muted",
+                        active ? "bg-surface/20 text-white" : "bg-surface-strong text-muted",
                       )}
                     >
                       {filter.count}
@@ -414,7 +414,7 @@ export default async function AdminPaymentsPage({
               </div>
               <button
                 type="submit"
-                className="inline-flex h-9 items-center rounded-lg bg-brand-700 px-3.5 text-xs font-bold text-white hover:bg-brand-800"
+                className="inline-flex h-9 items-center rounded-lg bg-primary px-3.5 text-xs font-bold text-white hover:bg-primary-hover"
               >
                 {t("common.search")}
               </button>
@@ -462,16 +462,16 @@ export default async function AdminPaymentsPage({
                 return (
                   <li
                     key={u.id}
-                    className="flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors hover:bg-stone-50/60"
+                    className="flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors hover:bg-surface-muted/60"
                   >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-extrabold uppercase text-brand-800 ring-1 ring-brand-100">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-extrabold uppercase text-accent ring-1 ring-accent/20">
                       {initials(u.name, u.email)}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/admin/users/${u.id}`}
-                          className="truncate text-sm font-bold text-ink hover:text-brand-700 hover:underline"
+                          className="truncate text-sm font-bold text-ink hover:text-accent hover:underline"
                         >
                           {u.name || t("admin.unnamed")}
                         </Link>
@@ -528,7 +528,7 @@ export default async function AdminPaymentsPage({
                             href={`/api/billing/invoices/${lastPayment.id}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
                           >
                             <ExternalLink className="size-3.5" />
                             {t("invoices.view")}
@@ -538,7 +538,7 @@ export default async function AdminPaymentsPage({
                               href={`/api/billing/invoices/${lastPayment.id}?format=pdf`}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
+                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
                             >
                               <Download className="size-3.5" />
                               {t("invoices.downloadPdf")}
@@ -548,7 +548,7 @@ export default async function AdminPaymentsPage({
                       ) : null}
                       <Link
                         href={`/admin/users/${u.id}`}
-                        className="inline-flex h-8 items-center rounded-lg border border-line bg-white px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
+                        className="inline-flex h-8 items-center rounded-lg border border-line bg-surface px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
                       >
                         {t("admin.viewUser")}
                       </Link>
@@ -573,7 +573,7 @@ export default async function AdminPaymentsPage({
                   href={premiumPageHref(Math.max(1, data.safePage - 1))}
                   aria-disabled={data.safePage <= 1}
                   className={cn(
-                    "grid size-8 place-items-center rounded-lg border border-line bg-white hover:border-brand-300 hover:text-ink",
+                    "grid size-8 place-items-center rounded-lg border border-line bg-surface hover:border-brand-300 hover:text-ink",
                     data.safePage <= 1 && "pointer-events-none opacity-40",
                   )}
                 >
@@ -583,7 +583,7 @@ export default async function AdminPaymentsPage({
                   href={premiumPageHref(Math.min(data.totalPages, data.safePage + 1))}
                   aria-disabled={data.safePage >= data.totalPages}
                   className={cn(
-                    "grid size-8 place-items-center rounded-lg border border-line bg-white hover:border-brand-300 hover:text-ink",
+                    "grid size-8 place-items-center rounded-lg border border-line bg-surface hover:border-brand-300 hover:text-ink",
                     data.safePage >= data.totalPages && "pointer-events-none opacity-40",
                   )}
                 >
@@ -622,7 +622,7 @@ export default async function AdminPaymentsPage({
               </div>
               <button
                 type="submit"
-                className="inline-flex h-9 items-center rounded-lg bg-brand-700 px-3.5 text-xs font-bold text-white hover:bg-brand-800"
+                className="inline-flex h-9 items-center rounded-lg bg-primary px-3.5 text-xs font-bold text-white hover:bg-primary-hover"
               >
                 {t("common.search")}
               </button>
@@ -648,16 +648,16 @@ export default async function AdminPaymentsPage({
                 return (
                   <li
                     key={payment.id}
-                    className="flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors hover:bg-stone-50/60"
+                    className="flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors hover:bg-surface-muted/60"
                   >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-stone-100 text-xs font-extrabold uppercase text-ink-soft">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-strong text-xs font-extrabold uppercase text-ink-soft">
                       {initials(payment.user.name, payment.user.email)}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/admin/users/${payment.user.id}`}
-                          className="truncate text-sm font-bold text-ink hover:text-brand-700 hover:underline"
+                          className="truncate text-sm font-bold text-ink hover:text-accent hover:underline"
                         >
                           {payment.user.name || t("admin.unnamed")}
                         </Link>
@@ -704,7 +704,7 @@ export default async function AdminPaymentsPage({
                             href={`/api/billing/invoices/${payment.id}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
                           >
                             <ExternalLink className="size-3.5" />
                             {t("invoices.view")}
@@ -714,7 +714,7 @@ export default async function AdminPaymentsPage({
                               href={`/api/billing/invoices/${payment.id}?format=pdf`}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
+                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
                             >
                               <Download className="size-3.5" />
                               {t("invoices.downloadPdf")}
@@ -728,7 +728,7 @@ export default async function AdminPaymentsPage({
                       ) : null}
                       <Link
                         href={`/admin/users/${payment.user.id}`}
-                        className="inline-flex h-8 items-center rounded-lg border border-line bg-white px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
+                        className="inline-flex h-8 items-center rounded-lg border border-line bg-surface px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
                       >
                         {t("admin.viewUser")}
                       </Link>
@@ -753,7 +753,7 @@ export default async function AdminPaymentsPage({
                   href={paymentsPageHref(Math.max(1, data.safePage - 1))}
                   aria-disabled={data.safePage <= 1}
                   className={cn(
-                    "grid size-8 place-items-center rounded-lg border border-line bg-white hover:border-brand-300 hover:text-ink",
+                    "grid size-8 place-items-center rounded-lg border border-line bg-surface hover:border-brand-300 hover:text-ink",
                     data.safePage <= 1 && "pointer-events-none opacity-40",
                   )}
                 >
@@ -763,7 +763,7 @@ export default async function AdminPaymentsPage({
                   href={paymentsPageHref(Math.min(data.totalPages, data.safePage + 1))}
                   aria-disabled={data.safePage >= data.totalPages}
                   className={cn(
-                    "grid size-8 place-items-center rounded-lg border border-line bg-white hover:border-brand-300 hover:text-ink",
+                    "grid size-8 place-items-center rounded-lg border border-line bg-surface hover:border-brand-300 hover:text-ink",
                     data.safePage >= data.totalPages && "pointer-events-none opacity-40",
                   )}
                 >

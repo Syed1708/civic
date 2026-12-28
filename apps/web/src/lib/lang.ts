@@ -4,6 +4,7 @@ import { prisma } from "@civic/db";
 import { LANG_COOKIE, resolveLang } from "@/lib/i18n";
 import { getSession } from "@/lib/session";
 import { getSiteSettings } from "@/lib/site-settings";
+import { resolveThemeCookie, THEME_COOKIE } from "@/lib/theme";
 
 /**
  * Interface language for the current request.
@@ -41,6 +42,7 @@ export interface ContentSettings {
 export async function getContentSettings(): Promise<ContentSettings> {
   const lang = await getLang();
   const session = await getSession();
+  const themeCookie = resolveThemeCookie((await cookies()).get(THEME_COOKIE)?.value);
 
   if (session?.user) {
     const settings = await prisma.userSettings.findUnique({
@@ -52,7 +54,7 @@ export async function getContentSettings(): Promise<ContentSettings> {
         questionLanguage: resolveLang(settings.questionLanguage),
         showFrench: settings.showFrench,
         showTranslation: settings.showTranslation,
-        darkMode: settings.darkMode,
+        darkMode: themeCookie ?? settings.darkMode,
       };
     }
   }
@@ -63,6 +65,6 @@ export async function getContentSettings(): Promise<ContentSettings> {
     questionLanguage: site.defaultQuestionLanguage,
     showFrench: site.defaultShowFrench,
     showTranslation: site.defaultShowTranslation,
-    darkMode: false,
+    darkMode: themeCookie ?? false,
   };
 }

@@ -175,10 +175,10 @@ export default async function AdminUsersPage({
   };
 
   const stats = [
-    { label: t("admin.nav.users"), value: totalUsers, icon: Users, tone: "bg-stone-100 text-ink-soft" },
-    { label: t("role.learners"), value: counts.LEARNER, icon: GraduationCap, tone: "bg-brand-50 text-brand-700" },
+    { label: t("admin.nav.users"), value: totalUsers, icon: Users, tone: "bg-surface-strong text-ink-soft" },
+    { label: t("role.learners"), value: counts.LEARNER, icon: GraduationCap, tone: "bg-brand-50 text-accent" },
     { label: t("admin.activePremiumUsers"), value: activePremiumCount, icon: Crown, tone: "bg-ok-50 text-ok-700" },
-    { label: t("role.editors"), value: counts.EDITOR, icon: PenLine, tone: "bg-stone-100 text-ink-soft" },
+    { label: t("role.editors"), value: counts.EDITOR, icon: PenLine, tone: "bg-surface-strong text-ink-soft" },
     { label: t("role.admins"), value: counts.ADMIN, icon: ShieldCheck, tone: "bg-ok-50 text-ok-700" },
   ];
 
@@ -224,15 +224,15 @@ export default async function AdminUsersPage({
                   className={cn(
                     "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors",
                     active
-                      ? "bg-brand-700 text-white"
-                      : "border border-line bg-white text-muted hover:border-brand-300 hover:text-ink",
+                      ? "bg-primary text-white"
+                      : "border border-line bg-surface text-muted hover:border-brand-300 hover:text-ink",
                   )}
                 >
                   {t(filter.labelKey)}
                   <span
                     className={cn(
                       "rounded-full px-1.5 text-[10px] font-bold",
-                      active ? "bg-white/20 text-white" : "bg-stone-100 text-muted",
+                      active ? "bg-surface/20 text-white" : "bg-surface-strong text-muted",
                     )}
                   >
                     {count}
@@ -278,7 +278,7 @@ export default async function AdminUsersPage({
             </div>
             <button
               type="submit"
-              className="inline-flex h-9 items-center rounded-lg bg-brand-700 px-3.5 text-xs font-bold text-white hover:bg-brand-800"
+              className="inline-flex h-9 items-center rounded-lg bg-primary px-3.5 text-xs font-bold text-white hover:bg-primary-hover"
             >
               {t("common.search")}
             </button>
@@ -309,16 +309,16 @@ export default async function AdminUsersPage({
               return (
                 <li
                   key={user.id}
-                  className="flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors hover:bg-stone-50/60"
+                  className="flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors hover:bg-surface-muted/60"
                 >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-extrabold uppercase text-brand-800 ring-1 ring-brand-100">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-extrabold uppercase text-accent ring-1 ring-accent/20">
                     {initials(user.name, user.email)}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
                         href={`/admin/users/${user.id}`}
-                        className="truncate text-sm font-bold text-ink hover:text-brand-700 hover:underline"
+                        className="truncate text-sm font-bold text-ink hover:text-accent hover:underline"
                       >
                         {user.name || t("admin.unnamed")}
                       </Link>
@@ -366,7 +366,7 @@ export default async function AdminUsersPage({
                       </span>
                       <Link
                         href={`/admin/users/${user.id}`}
-                        className="font-bold text-brand-700 hover:underline"
+                        className="font-bold text-accent hover:underline"
                       >
                         {t("admin.viewUser")}
                       </Link>
@@ -410,7 +410,7 @@ export default async function AdminUsersPage({
                 href={pageHref(Math.max(1, safePage - 1))}
                 aria-disabled={safePage <= 1}
                 className={cn(
-                  "grid size-8 place-items-center rounded-lg border border-line bg-white hover:border-brand-300 hover:text-ink",
+                  "grid size-8 place-items-center rounded-lg border border-line bg-surface hover:border-brand-300 hover:text-ink",
                   safePage <= 1 && "pointer-events-none opacity-40",
                 )}
               >
@@ -420,7 +420,7 @@ export default async function AdminUsersPage({
                 href={pageHref(Math.min(totalPages, safePage + 1))}
                 aria-disabled={safePage >= totalPages}
                 className={cn(
-                  "grid size-8 place-items-center rounded-lg border border-line bg-white hover:border-brand-300 hover:text-ink",
+                  "grid size-8 place-items-center rounded-lg border border-line bg-surface hover:border-brand-300 hover:text-ink",
                   safePage >= totalPages && "pointer-events-none opacity-40",
                 )}
               >

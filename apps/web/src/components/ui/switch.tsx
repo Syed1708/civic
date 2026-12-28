@@ -37,14 +37,16 @@ export function Switch({
         disabled={disabled}
         onClick={() => onCheckedChange(!checked)}
         className={cn(
-          "relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors duration-200",
-          checked ? "bg-brand-600" : "bg-stone-200",
+          "relative mt-0.5 h-6 w-11 shrink-0 rounded-full border transition-colors duration-200",
+          checked
+            ? "border-primary bg-primary"
+            : "border-field-border/60 bg-surface-strong hover:border-field-border",
         )}
       >
         <span
           className={cn(
-            "absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200",
-            checked && "translate-x-5",
+            "absolute top-0.5 start-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-out",
+            checked && "translate-x-5 rtl:-translate-x-5",
           )}
         />
       </button>

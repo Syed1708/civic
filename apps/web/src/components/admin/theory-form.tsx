@@ -161,16 +161,16 @@ export function TheoryForm({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors",
                     activeLang === lang
-                      ? "bg-brand-700 text-white"
-                      : "border border-line bg-white text-ink-soft hover:border-brand-300",
+                      ? "bg-primary text-white"
+                      : "border border-line bg-surface text-ink-soft hover:border-brand-300",
                   )}
                 >
                   {LANG_LABELS[lang].native}
                   <span
                     className={cn(
                       "size-1.5 rounded-full",
-                      filled ? "bg-ok-500" : "bg-stone-300",
-                      activeLang === lang && filled ? "bg-white" : "",
+                      filled ? "bg-ok-500" : "bg-line-strong",
+                      activeLang === lang && filled ? "bg-surface" : "",
                     )}
                   />
                 </button>

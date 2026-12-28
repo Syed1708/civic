@@ -713,6 +713,8 @@ export const ar: Dict = {
   "admin.announcementText": "نص الإعلان",
   "admin.announcementPlaceholder": "مثال: امتحانات تجريبية جديدة متاحة هذا الأسبوع.",
   "admin.registrationMaintenance": "التسجيل والصيانة",
+  "admin.publicPages": "الصفحات العامة",
+  "admin.publicPagesHint": "أظهر أو أخفِ الصفحات العامة للموقع. الصفحة المعطلة تُرجع خطأ 404 وتختفي من القوائم والتذييل.",
   "admin.registrationMaintenanceHint": "تحكم في الوصول إلى المنصة.",
   "admin.allowRegistration": "السماح بالتسجيلات الجديدة",
   "admin.allowRegistrationHint": "عند التعطيل، تُغلق صفحة التسجيل وترفض الـ API الحسابات الجديدة.",

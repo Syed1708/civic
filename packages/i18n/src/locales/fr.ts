@@ -711,6 +711,8 @@ export const fr = {
   "admin.announcementText": "Texte de l'annonce",
   "admin.announcementPlaceholder": "Ex. : Nouveaux examens blancs disponibles cette semaine.",
   "admin.registrationMaintenance": "Inscription & maintenance",
+  "admin.publicPages": "Pages publiques",
+  "admin.publicPagesHint": "Affichez ou masquez les pages publiques du site. Une page désactivée renvoie une 404 et disparaît des menus et du pied de page.",
   "admin.registrationMaintenanceHint": "Contrôlez l'accès à la plateforme.",
   "admin.allowRegistration": "Autoriser les nouvelles inscriptions",
   "admin.allowRegistrationHint": "Quand désactivé, la page d'inscription est fermée et l'API refuse les nouveaux comptes.",

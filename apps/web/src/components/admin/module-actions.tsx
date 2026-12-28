@@ -35,7 +35,7 @@ export function ModuleOrderButtons({
   }
 
   const base =
-    "grid size-8 place-items-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-brand-300 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40";
+    "grid size-8 place-items-center rounded-lg border border-line bg-surface text-muted transition-colors hover:border-brand-300 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
     <div className="flex items-center gap-1">
@@ -95,7 +95,7 @@ export function ModuleDeleteButton({ id, label }: { id: string; label: string })
       disabled={busy}
       aria-label={t("common.delete")}
       className={cn(
-        "grid size-8 place-items-center rounded-lg border border-line bg-white text-muted transition-colors",
+        "grid size-8 place-items-center rounded-lg border border-line bg-surface text-muted transition-colors",
         "hover:border-bad-500/40 hover:text-bad-700 disabled:opacity-40",
       )}
     >

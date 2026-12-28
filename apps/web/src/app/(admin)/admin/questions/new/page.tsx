@@ -44,10 +44,10 @@ export default async function NewQuestionPage({
           {t("admin.questions")}
         </Link>
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-accent">
             {t("admin.content")}
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">
             {t("admin.newQuestion")}
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-pretty text-muted">

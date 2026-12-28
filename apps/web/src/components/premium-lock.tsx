@@ -16,7 +16,7 @@ export function PremiumLock({
   return (
     <section className="card overflow-hidden">
       <div className="flex flex-col items-center px-6 py-12 text-center">
-        <span className="grid size-14 place-items-center rounded-2xl bg-brand-50 text-brand-700">
+        <span className="grid size-14 place-items-center rounded-2xl bg-brand-50 text-accent">
           <Lock className="size-6" />
         </span>
         <h2 className="mt-4 text-xl font-extrabold tracking-tight text-ink">
@@ -27,7 +27,7 @@ export function PremiumLock({
         </p>
         <Link
           href="/premium"
-          className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800"
+          className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"
         >
           <Crown className="size-4" />
           {t("premium.cta")}

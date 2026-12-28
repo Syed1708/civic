@@ -16,9 +16,9 @@ const OPTIONS: { value: string; labelKey: TranslationKey }[] = [
 ];
 
 const STATUS_CLASS: Record<string, string> = {
-  ACTIVE: "border-green-200 bg-ok-50 text-ok-700",
-  INACTIVE: "border-line bg-white text-ink-soft",
-  SUSPENDED: "border-red-200 bg-bad-50 text-bad-700",
+  ACTIVE: "border-ok-200 bg-ok-50 text-ok-700",
+  INACTIVE: "border-line bg-surface text-ink-soft",
+  SUSPENDED: "border-bad-200 bg-bad-50 text-bad-700",
 };
 
 export function UserStatusSelect({

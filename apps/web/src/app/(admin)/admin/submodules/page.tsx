@@ -43,7 +43,7 @@ export default async function AdminSubmodulesPage() {
         actions={
           <Link
             href="/admin/submodules/new"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover"
           >
             <Plus className="size-4" />
             {t("admin.newSubmodule")}
@@ -66,7 +66,7 @@ export default async function AdminSubmodulesPage() {
               </div>
               <Link
                 href={`/admin/submodules/new?module=${mod.id}`}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink hover:border-brand-300"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-xs font-bold text-ink hover:border-brand-300"
               >
                 <Plus className="size-3.5" />
                 {t("admin.add")}
@@ -87,7 +87,7 @@ export default async function AdminSubmodulesPage() {
                     <div className="min-w-0 flex-1">
                       <Link
                         href={`/admin/submodules/${sub.id}`}
-                        className="block truncate text-sm font-semibold text-ink hover:text-brand-700"
+                        className="block truncate text-sm font-semibold text-ink hover:text-accent"
                       >
                         {pickLabel(lang, sub)}
                       </Link>
@@ -106,7 +106,7 @@ export default async function AdminSubmodulesPage() {
                     />
                     <Link
                       href={`/admin/submodules/${sub.id}`}
-                      className="hidden h-8 items-center rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink hover:border-brand-300 sm:inline-flex"
+                      className="hidden h-8 items-center rounded-lg border border-line bg-surface px-2.5 text-xs font-bold text-ink hover:border-brand-300 sm:inline-flex"
                     >
                       {t("common.edit")}
                     </Link>

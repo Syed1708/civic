@@ -6,6 +6,7 @@ import {
   Bell,
   Building2,
   Check,
+  Eye,
   Globe2,
   Loader2,
   RotateCcw,
@@ -32,6 +33,12 @@ export interface SiteSettingsFormValues {
   defaultShowFrench: boolean;
   defaultShowTranslation: boolean;
   registrationEnabled: boolean;
+  pageExamGuideEnabled: boolean;
+  pageAnswersEnabled: boolean;
+  pageResourcesEnabled: boolean;
+  pageOrganismesEnabled: boolean;
+  pageAboutEnabled: boolean;
+  pageChangelogEnabled: boolean;
   maintenanceMode: boolean;
   maintenanceMessage: string;
   announcementEnabled: boolean;
@@ -62,7 +69,7 @@ function SectionHeader({
 }) {
   return (
     <div className="flex items-start gap-3 border-b border-line px-5 py-4">
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent">
         {icon}
       </span>
       <div className="min-w-0">
@@ -254,6 +261,7 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
           </section>
         </div>
 
+        <div className="space-y-5">
         <section className="card overflow-hidden">
           <SectionHeader
             icon={<ShieldCheck className="size-4" />}
@@ -295,6 +303,51 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
             ) : null}
           </div>
         </section>
+
+        <section className="card overflow-hidden">
+          <SectionHeader
+            icon={<Eye className="size-4" />}
+            title={t("admin.publicPages")}
+            description={t("admin.publicPagesHint")}
+          />
+          <div className="grid gap-x-6 px-5 py-2 sm:grid-cols-2">
+            <div className="divide-y divide-line">
+              <Switch
+                checked={values.pageExamGuideEnabled}
+                onCheckedChange={(value) => update("pageExamGuideEnabled", value)}
+                label={t("nav.examGuide")}
+              />
+              <Switch
+                checked={values.pageAnswersEnabled}
+                onCheckedChange={(value) => update("pageAnswersEnabled", value)}
+                label={t("nav.answers")}
+              />
+              <Switch
+                checked={values.pageResourcesEnabled}
+                onCheckedChange={(value) => update("pageResourcesEnabled", value)}
+                label={t("nav.resources")}
+              />
+            </div>
+            <div className="divide-y divide-line">
+              <Switch
+                checked={values.pageOrganismesEnabled}
+                onCheckedChange={(value) => update("pageOrganismesEnabled", value)}
+                label={t("nav.organisations")}
+              />
+              <Switch
+                checked={values.pageAboutEnabled}
+                onCheckedChange={(value) => update("pageAboutEnabled", value)}
+                label={t("nav.about")}
+              />
+              <Switch
+                checked={values.pageChangelogEnabled}
+                onCheckedChange={(value) => update("pageChangelogEnabled", value)}
+                label={t("nav.changelog")}
+              />
+            </div>
+          </div>
+        </section>
+        </div>
       </div>
 
       <section className="card overflow-hidden">
@@ -418,7 +471,7 @@ export function SiteSettingsForm({ initial }: { initial: SiteSettingsFormValues 
             {error ? (
               <span className="text-bad-700">{error}</span>
             ) : dirty ? (
-              <span className="text-amber-700">{t("settings.unsavedChanges")}</span>
+              <span className="text-warn-700">{t("settings.unsavedChanges")}</span>
             ) : saved ? (
               <span className="inline-flex items-center gap-1 text-ok-700">
                 <Check className="size-3.5" />

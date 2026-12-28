@@ -131,13 +131,13 @@ export default async function AdminUserDetailPage({
       label: t("admin.attemptsCount", { count: user._count.attempts }),
       value: user._count.attempts,
       icon: ListChecks,
-      tone: "bg-brand-50 text-brand-700",
+      tone: "bg-brand-50 text-accent",
     },
     {
       label: t("admin.trackedQuestions"),
       value: user._count.progress,
       icon: BookOpen,
-      tone: "bg-stone-100 text-ink-soft",
+      tone: "bg-surface-strong text-ink-soft",
     },
     {
       label: t("admin.premiumStatusLabel"),
@@ -156,7 +156,7 @@ export default async function AdminUserDetailPage({
       label: t("admin.totalPaid"),
       value: formatMoney(paidTotal, "EUR", lang),
       icon: Wallet,
-      tone: "bg-brand-50 text-brand-700",
+      tone: "bg-brand-50 text-accent",
       compact: true,
     },
   ];
@@ -176,12 +176,12 @@ export default async function AdminUserDetailPage({
       <header className="card overflow-hidden">
         <div className="flex flex-wrap items-start justify-between gap-4 bg-brand-50/40 p-5 sm:p-6">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="grid size-14 shrink-0 place-items-center rounded-full bg-white text-sm font-extrabold uppercase text-brand-800 ring-1 ring-brand-200">
+            <span className="grid size-14 shrink-0 place-items-center rounded-full bg-surface text-sm font-extrabold uppercase text-accent ring-1 ring-accent/30">
               {initials(user.name, user.email)}
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-2xl font-extrabold tracking-tight text-ink">
+                <h1 className="truncate text-2xl font-semibold tracking-tight text-ink">
                   {user.name || t("admin.unnamed")}
                 </h1>
                 {isSelf ? (
@@ -264,7 +264,7 @@ export default async function AdminUserDetailPage({
         <section className="card overflow-hidden">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
             <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent">
                 <MonitorSmartphone className="size-4" />
               </span>
               <div>
@@ -285,7 +285,7 @@ export default async function AdminUserDetailPage({
                 {t("admin.activeSessions")}
               </h3>
               {user.sessions.length === 0 ? (
-                <p className="mt-2 rounded-xl border border-line bg-stone-50/60 px-3 py-4 text-xs text-muted">
+                <p className="mt-2 rounded-xl border border-line bg-surface-muted/60 px-3 py-4 text-xs text-muted">
                   {t("admin.noActiveSessions")}
                 </p>
               ) : (
@@ -326,7 +326,7 @@ export default async function AdminUserDetailPage({
                 {t("admin.loginHistoryTitle")}
               </h3>
               {user.loginEvents.length === 0 ? (
-                <p className="mt-2 rounded-xl border border-line bg-stone-50/60 px-3 py-4 text-xs text-muted">
+                <p className="mt-2 rounded-xl border border-line bg-surface-muted/60 px-3 py-4 text-xs text-muted">
                   {t("admin.noLoginHistory")}
                 </p>
               ) : (
@@ -359,7 +359,7 @@ export default async function AdminUserDetailPage({
           <section className="card overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
               <div className="flex items-start gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent">
                   <Crown className="size-4" />
                 </span>
                 <div>
@@ -369,7 +369,7 @@ export default async function AdminUserDetailPage({
               </div>
               <Link
                 href="/admin/access-requests"
-                className="text-xs font-bold text-brand-700 hover:underline"
+                className="text-xs font-bold text-accent hover:underline"
               >
                 {t("admin.nav.accessRequests")}
               </Link>
@@ -429,7 +429,7 @@ export default async function AdminUserDetailPage({
                           {ent.grantedBy ? ` · ${t("admin.grantedBy", { id: ent.grantedBy })}` : ""}
                         </p>
                         {ent.note ? (
-                          <p className="mt-1 rounded-lg bg-stone-50 px-2.5 py-1.5 text-[11px] text-ink-soft">
+                          <p className="mt-1 rounded-lg bg-surface-muted px-2.5 py-1.5 text-[11px] text-ink-soft">
                             {ent.note}
                           </p>
                         ) : null}
@@ -444,7 +444,7 @@ export default async function AdminUserDetailPage({
 
           <section className="card overflow-hidden">
             <div className="flex items-start gap-3 border-b border-line px-5 py-4">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent">
                 <ShieldCheck className="size-4" />
               </span>
               <div>
@@ -485,7 +485,7 @@ export default async function AdminUserDetailPage({
       <section className="card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
           <div className="flex items-start gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent">
               <CreditCard className="size-4" />
             </span>
             <div>
@@ -495,7 +495,7 @@ export default async function AdminUserDetailPage({
           </div>
           <Link
             href={`/admin/payments?view=payments&q=${encodeURIComponent(user.email)}`}
-            className="inline-flex h-8 items-center rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink hover:border-brand-300"
+            className="inline-flex h-8 items-center rounded-lg border border-line bg-surface px-3 text-xs font-bold text-ink hover:border-brand-300"
           >
             {t("admin.viewAllPayments")}
           </Link>
@@ -544,7 +544,7 @@ export default async function AdminUserDetailPage({
                           href={`/api/billing/invoices/${payment.id}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
                         >
                           <ExternalLink className="size-3.5" />
                           {t("invoices.view")}
@@ -554,7 +554,7 @@ export default async function AdminUserDetailPage({
                             href={`/api/billing/invoices/${payment.id}?format=pdf`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
                           >
                             <Download className="size-3.5" />
                             {t("invoices.downloadPdf")}

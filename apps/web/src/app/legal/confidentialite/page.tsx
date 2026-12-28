@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 const tableClass = "w-full border-collapse text-left text-xs";
-const thClass = "border-b border-line bg-stone-50 px-2.5 py-2 font-bold text-ink";
+const thClass = "border-b border-line bg-surface-muted px-2.5 py-2 font-bold text-ink";
 const tdClass = "border-b border-line px-2.5 py-2 align-top text-ink-soft";
 
 export default async function ConfidentialitePage() {
@@ -17,10 +17,10 @@ export default async function ConfidentialitePage() {
 
   return (
     <article className="card p-6 sm:p-8">
-      <p className="text-[11px] font-bold uppercase tracking-wide text-brand-700">
+      <p className="text-[11px] font-bold uppercase tracking-wide text-accent">
         Protection des données
       </p>
-      <h1 className="mt-1 font-serif text-3xl font-extrabold tracking-tight text-ink">
+      <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink">
         Politique de confidentialité
       </h1>
       <p className="mt-2 text-xs font-semibold text-muted">
@@ -267,7 +267,7 @@ export default async function ConfidentialitePage() {
             l&apos;informatique et des libertés (CNIL) —{" "}
             <a
               href="https://www.cnil.fr"
-              className="font-semibold text-brand-700 underline"
+              className="font-semibold text-accent underline"
               target="_blank"
               rel="noreferrer"
             >
@@ -305,13 +305,13 @@ export default async function ConfidentialitePage() {
             La présente politique peut être mise à jour pour tenir compte de l&apos;évolution du
             service ou de la réglementation. La date de dernière mise à jour et la version figurent
             en tête du document. Pour toute question, consultez les{" "}
-            <Link href="/legal/cgv" className="font-semibold text-brand-700 underline">
+            <Link href="/legal/cgv" className="font-semibold text-accent underline">
               conditions générales de vente
             </Link>{" "}
             ou les{" "}
             <Link
               href="/legal/mentions-legales"
-              className="font-semibold text-brand-700 underline"
+              className="font-semibold text-accent underline"
             >
               mentions légales
             </Link>

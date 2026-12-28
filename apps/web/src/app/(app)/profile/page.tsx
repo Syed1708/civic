@@ -107,7 +107,7 @@ export default async function ProfilePage({
                 className="size-14 shrink-0 rounded-2xl object-cover ring-1 ring-line"
               />
             ) : (
-              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-700 text-lg font-extrabold text-white">
+              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary text-lg font-extrabold text-white">
                 {initials || "?"}
               </span>
             )}

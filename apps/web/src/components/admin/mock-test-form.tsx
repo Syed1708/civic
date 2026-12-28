@@ -154,7 +154,7 @@ export function MockTestForm({
               onChange={(e) =>
                 setValues((prev) => ({ ...prev, isActive: e.target.checked }))
               }
-              className="size-4 accent-brand-700"
+              className="size-4 accent-primary"
             />
             {t("admin.examActiveLabel")}
           </label>
@@ -178,7 +178,7 @@ export function MockTestForm({
           </div>
           <Link
             href="/admin/submodules"
-            className="inline-flex h-8 items-center rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink hover:border-brand-300"
+            className="inline-flex h-8 items-center rounded-lg border border-line bg-surface px-2.5 text-xs font-bold text-ink hover:border-brand-300"
           >
             {t("admin.editQuotas")}
           </Link>
@@ -212,7 +212,7 @@ export function MockTestForm({
                     <span
                       className={cn(
                         "w-8 text-right font-mono text-sm font-bold",
-                        short ? "text-red-600" : count === 0 ? "text-muted" : "text-ink",
+                        short ? "text-bad-700" : count === 0 ? "text-muted" : "text-ink",
                       )}
                     >
                       {count}
@@ -225,7 +225,7 @@ export function MockTestForm({
               })}
             </ul>
             {totalAvailable < questionCount ? (
-              <p className="border-t border-line px-5 py-3 text-xs font-semibold text-amber-700">
+              <p className="border-t border-line px-5 py-3 text-xs font-semibold text-warn-700">
                 {t("admin.quotaShortage", {
                   available: totalAvailable,
                   requested: questionCount,

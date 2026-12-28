@@ -98,7 +98,7 @@ export function PublicQuiz({
           <span
             className={cn(
               "mx-auto grid size-16 place-items-center rounded-full",
-              passed ? "bg-ok-50 text-ok-700" : "bg-brand-50 text-brand-700",
+              passed ? "bg-ok-50 text-ok-700" : "bg-brand-50 text-accent",
             )}
           >
             {passed ? <Check className="size-8" /> : <RotateCcw className="size-7" />}
@@ -118,20 +118,20 @@ export function PublicQuiz({
             <button
               type="button"
               onClick={reset}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:border-brand-300"
             >
               <RotateCcw className="size-4" />
               {t("publicQuiz.retry")}
             </button>
             <Link
               href={localePath(lang, `/reponses/${examSlug}`)}
-              className="inline-flex h-10 items-center rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
+              className="inline-flex h-10 items-center rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:border-brand-300"
             >
               {t("examType.answersCta")}
             </Link>
             <Link
               href="/register"
-              className="inline-flex h-10 items-center rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+              className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover"
             >
               {t("examType.registerCta")}
             </Link>
@@ -188,9 +188,9 @@ export function PublicQuiz({
                             >
                               <span className="mt-0.5 grid size-4 shrink-0 place-items-center">
                                 {isCorrect ? (
-                                  <Check className="size-4 text-ok-600" />
+                                  <Check className="size-4 text-ok-700" />
                                 ) : isChosen ? (
-                                  <X className="size-4 text-bad-600" />
+                                  <X className="size-4 text-bad-700" />
                                 ) : (
                                   <span className="text-[10px] font-bold text-muted">
                                     {String.fromCharCode(96 + option.ord)}
@@ -209,8 +209,8 @@ export function PublicQuiz({
                       </ul>
                       {outcome?.explanation &&
                       (outcome.explanation.fr || outcome.explanation[lang]) ? (
-                        <div className="mt-3 rounded-xl bg-stone-50 px-3.5 py-2.5">
-                          <p className="text-[11px] font-bold uppercase tracking-wide text-brand-700">
+                        <div className="mt-3 rounded-xl bg-surface-muted px-3.5 py-2.5">
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-accent">
                             {t("exam.explanation")}
                           </p>
                           <div className="mt-1">
@@ -269,16 +269,16 @@ export function PublicQuiz({
                   className={cn(
                     "flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-start transition-all",
                     chosen
-                      ? "border-brand-400 bg-brand-50"
-                      : "border-line bg-white hover:border-brand-300 hover:bg-brand-50/40",
+                      ? "border-accent bg-brand-50"
+                      : "border-line bg-surface hover:border-brand-300 hover:bg-brand-50",
                   )}
                 >
                   <span
                     className={cn(
                       "mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border text-[11px] font-bold",
                       chosen
-                        ? "border-brand-500 bg-brand-500 text-white"
-                        : "border-stone-300 text-muted",
+                        ? "border-primary bg-primary text-white"
+                        : "border-line-strong text-muted",
                     )}
                   >
                     {chosen ? <Check className="size-3.5" /> : String.fromCharCode(96 + option.ord)}
@@ -306,7 +306,7 @@ export function PublicQuiz({
             type="button"
             onClick={() => setIndex((value) => Math.max(0, value - 1))}
             disabled={index === 0 || busy}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:border-brand-300 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronLeft className="size-4 rtl:rotate-180" />
             {t("publicQuiz.previous")}
@@ -317,7 +317,7 @@ export function PublicQuiz({
               type="button"
               onClick={() => setIndex((value) => Math.min(total - 1, value + 1))}
               disabled={busy}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t("publicQuiz.next")}
               <ChevronRight className="size-4 rtl:rotate-180" />
@@ -327,7 +327,7 @@ export function PublicQuiz({
               type="button"
               onClick={submit}
               disabled={busy}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy ? t("publicQuiz.sending") : t("publicQuiz.submit")}
             </button>

@@ -151,7 +151,7 @@ export function ModuleForm({
                 type="color"
                 value={values.color}
                 onChange={(e) => update("color", e.target.value)}
-                className="size-11 shrink-0 rounded-xl border border-line bg-white p-1"
+                className="size-11 shrink-0 rounded-xl border border-line bg-surface p-1"
               />
               <Input
                 value={values.color}
@@ -183,8 +183,8 @@ export function ModuleForm({
                 className={cn(
                   "rounded-lg px-2.5 py-1 text-xs font-bold transition-colors",
                   activeLang === lang
-                    ? "bg-brand-700 text-white"
-                    : "border border-line bg-white text-ink-soft hover:border-brand-300",
+                    ? "bg-primary text-white"
+                    : "border border-line bg-surface text-ink-soft hover:border-brand-300",
                 )}
               >
                 {LANG_LABELS[lang].native}
@@ -238,8 +238,8 @@ export function ModuleForm({
                   className={cn(
                     "rounded-xl border px-3 py-2 text-sm font-semibold transition-colors",
                     checked
-                      ? "border-brand-500 bg-brand-50 text-brand-800"
-                      : "border-line bg-white text-ink-soft hover:border-brand-300",
+                      ? "border-primary bg-brand-50 text-accent"
+                      : "border-line bg-surface text-ink-soft hover:border-brand-300",
                   )}
                 >
                   {examType.label} · {examType.code}

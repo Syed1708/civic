@@ -16,9 +16,9 @@ const OPTIONS: { value: string; labelKey: TranslationKey }[] = [
 ];
 
 const ROLE_CLASS: Record<string, string> = {
-  LEARNER: "border-line bg-white text-ink",
-  EDITOR: "border-brand-200 bg-brand-50 text-brand-800",
-  ADMIN: "border-green-200 bg-ok-50 text-ok-700",
+  LEARNER: "border-line bg-surface text-ink",
+  EDITOR: "border-brand-200 bg-brand-50 text-accent",
+  ADMIN: "border-ok-200 bg-ok-50 text-ok-700",
 };
 
 export function UserRoleSelect({

@@ -57,7 +57,7 @@ export function PracticeRunner({
         <span
           className={cn(
             "mx-auto grid size-16 place-items-center rounded-full",
-            pct >= 80 ? "bg-ok-50 text-ok-700" : "bg-brand-50 text-brand-700",
+            pct >= 80 ? "bg-ok-50 text-ok-700" : "bg-brand-50 text-accent",
           )}
         >
           {pct >= 80 ? <Check className="size-8" /> : <RotateCcw className="size-7" />}
@@ -76,14 +76,14 @@ export function PracticeRunner({
               setRevealed({});
               setDone(false);
             }}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-white text-sm font-bold text-ink hover:border-brand-300"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface text-sm font-bold text-ink hover:border-brand-300"
           >
             <RotateCcw className="size-4" />
             {t("train.restart")}
           </button>
           <Link
             href={backHref}
-            className="inline-flex h-11 items-center justify-center rounded-xl bg-brand-700 text-sm font-bold text-white hover:bg-brand-800"
+            className="inline-flex h-11 items-center justify-center rounded-xl bg-primary text-sm font-bold text-white hover:bg-primary-hover"
           >
             {t("exam.finish")}
           </Link>
@@ -181,11 +181,11 @@ export function PracticeRunner({
                   disabled={isRevealed || busy}
                   className={cn(
                     "flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-all",
-                    !isRevealed && "border-line bg-white hover:border-brand-300 hover:bg-brand-50/40",
-                    !isRevealed && isChosen && "border-brand-400 bg-brand-50",
+                    !isRevealed && "border-line bg-surface hover:border-brand-300 hover:bg-brand-50",
+                    !isRevealed && isChosen && "border-accent bg-brand-50",
                     showCorrect && "border-ok-500 bg-ok-50",
                     showWrong && "border-bad-500 bg-bad-50",
-                    isRevealed && !showCorrect && !showWrong && "border-line bg-white opacity-60",
+                    isRevealed && !showCorrect && !showWrong && "border-line bg-surface opacity-60",
                   )}
                 >
                   <span
@@ -193,8 +193,8 @@ export function PracticeRunner({
                       "mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border text-[11px] font-bold",
                       showCorrect && "border-ok-600 bg-ok-600 text-white",
                       showWrong && "border-bad-600 bg-bad-600 text-white",
-                      !showCorrect && !showWrong && isChosen && "border-brand-500 bg-brand-500 text-white",
-                      !showCorrect && !showWrong && !isChosen && "border-stone-300 text-muted",
+                      !showCorrect && !showWrong && isChosen && "border-primary bg-primary text-white",
+                      !showCorrect && !showWrong && !isChosen && "border-line-strong text-muted",
                     )}
                   >
                     {showCorrect ? (
@@ -226,7 +226,7 @@ export function PracticeRunner({
               type="button"
               onClick={() => reveal(chosen)}
               disabled={busy || chosen.length === 0}
-              className="inline-flex h-10 items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t("exam.validate")}
             </button>
@@ -234,9 +234,9 @@ export function PracticeRunner({
         ) : null}
 
         {isRevealed ? (
-          <div className="border-t border-line bg-stone-50/60 px-5 py-4">
+          <div className="border-t border-line bg-surface-muted/60 px-5 py-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold uppercase tracking-wide text-brand-700">
+              <p className="text-xs font-bold uppercase tracking-wide text-accent">
                 {t("exam.explanation")}
               </p>
               <SpeakButton
@@ -257,7 +257,7 @@ export function PracticeRunner({
             <button
               type="button"
               onClick={next}
-              className="mt-4 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+              className="mt-4 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover"
             >
               {index + 1 >= questions.length
                 ? t("train.finishSession")

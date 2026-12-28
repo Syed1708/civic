@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import {
   BookOpen,
   Home,
@@ -30,11 +31,8 @@ export function ModuleIcon({
 
   return (
     <span
-      className={`grid ${dimension} shrink-0 place-items-center rounded-xl`}
-      style={{
-        backgroundColor: color ? `${color}14` : "var(--color-brand-50)",
-        color: color ?? "var(--color-brand-700)",
-      }}
+      className={`module-tile grid ${dimension} shrink-0 place-items-center rounded-xl`}
+      style={color ? ({ "--module-color": color } as CSSProperties) : undefined}
     >
       <Icon className={iconSize} />
     </span>

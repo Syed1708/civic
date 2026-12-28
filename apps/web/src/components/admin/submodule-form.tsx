@@ -161,8 +161,8 @@ export function SubmoduleForm({
                 className={cn(
                   "rounded-lg px-2.5 py-1 text-xs font-bold transition-colors",
                   activeLang === lang
-                    ? "bg-brand-700 text-white"
-                    : "border border-line bg-white text-ink-soft hover:border-brand-300",
+                    ? "bg-primary text-white"
+                    : "border border-line bg-surface text-ink-soft hover:border-brand-300",
                 )}
               >
                 {LANG_LABELS[lang].native}

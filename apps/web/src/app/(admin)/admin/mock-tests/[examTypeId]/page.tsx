@@ -47,7 +47,7 @@ export default async function EditMockTestPage({
     <div className="animate-in space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">
             {t("admin.mockExamHeading", { label: pickLabel(lang, examType) })}
           </h1>
           <p className="mt-1 text-sm text-muted">
@@ -78,7 +78,7 @@ export default async function EditMockTestPage({
       />
 
       <p className="text-xs text-muted">
-        <Link href="/admin/mock-tests" className="font-bold text-brand-700 hover:underline">
+        <Link href="/admin/mock-tests" className="font-bold text-accent hover:underline">
           ← {t("admin.backToMockTests")}
         </Link>
       </p>

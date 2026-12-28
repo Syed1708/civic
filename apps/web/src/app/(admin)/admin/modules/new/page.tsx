@@ -21,7 +21,7 @@ export default async function NewModulePage() {
   return (
     <div className="animate-in space-y-5">
       <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">{t("admin.newModule")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">{t("admin.newModule")}</h1>
         <p className="mt-1 text-sm text-muted">
           {t("admin.newModuleHint")}
         </p>

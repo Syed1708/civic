@@ -27,6 +27,7 @@ import { DarkModeToggle } from "@/components/dark-mode-toggle";
 import { useLang } from "@/components/language-provider";
 import { Logo } from "@/components/logo";
 import { SiteFooter } from "@/components/site-footer";
+import { ALL_PUBLIC_PAGES, type PublicPages } from "@/lib/public-pages";
 import { cn } from "@/lib/utils";
 import type { TranslationKey } from "@civic/i18n";
 
@@ -50,12 +51,22 @@ const NAV: NavItem[] = [
   { href: "/settings", labelKey: "nav.settings", icon: Settings },
 ];
 
+const iconButton =
+  "grid size-10 place-items-center rounded-xl border border-line bg-surface text-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink";
+
+function initialsOf(value: string) {
+  const parts = value.trim().split(/\s+/).slice(0, 2);
+  const letters = parts.map((part) => part[0] ?? "").join("").toUpperCase();
+  return letters || "C";
+}
+
 export function LearnerShell({
   user,
   premiumActive,
   announcement,
   emailVerificationEnabled,
   initialDarkMode,
+  pages = ALL_PUBLIC_PAGES,
   children,
 }: {
   user?: {
@@ -68,6 +79,7 @@ export function LearnerShell({
   announcement?: string | null;
   emailVerificationEnabled?: boolean;
   initialDarkMode?: boolean;
+  pages?: PublicPages;
   children: React.ReactNode;
 }) {
   const { t, dir } = useLang();
@@ -83,9 +95,10 @@ export function LearnerShell({
 
   const roleKey =
     user?.role === "ADMIN" ? "role.admin" : user?.role === "EDITOR" ? "role.editor" : "role.learner";
+  const displayName = user?.name || user?.email || "Civic";
 
   const navigation = (
-    <nav className="flex flex-col gap-1">
+    <nav className="flex flex-col gap-0.5">
       {NAV.map((item) => {
         const active = item.exact
           ? pathname === item.href
@@ -98,13 +111,19 @@ export function LearnerShell({
             onClick={() => setOpen(false)}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+              "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
               active
-                ? "bg-brand-50 text-brand-800"
-                : "text-ink-soft hover:bg-stone-100 hover:text-ink",
+                ? "bg-brand-50 font-semibold text-accent"
+                : "font-medium text-ink-soft hover:bg-surface-muted hover:text-ink",
             )}
           >
-            <Icon className="size-4 shrink-0" />
+            {active ? (
+              <span aria-hidden className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-primary" />
+            ) : null}
+            <Icon
+              className={cn("size-[18px] shrink-0", active ? "text-accent" : "text-muted")}
+              strokeWidth={active ? 2 : 1.75}
+            />
             <span className="flex-1 text-start">{t(item.labelKey)}</span>
           </Link>
         );
@@ -113,21 +132,25 @@ export function LearnerShell({
   );
 
   return (
-    <div className="min-h-dvh bg-stone-50">
+    <div className="min-h-dvh bg-canvas">
       {open ? (
         <div
-          className="fixed inset-0 z-30 bg-stone-950/30 md:hidden"
+          className="fixed inset-0 z-30 bg-stone-950/50 backdrop-blur-sm md:hidden"
           onClick={() => setOpen(false)}
         />
       ) : null}
 
       <aside
         className={cn(
-          "fixed inset-y-0 start-0 z-40 flex w-64 flex-col border-e border-line bg-white transition-transform md:translate-x-0",
-          open ? "translate-x-0" : dir === "rtl" ? "translate-x-full" : "-translate-x-full",
+          "fixed inset-y-0 start-0 z-40 flex w-[17rem] flex-col border-e border-line bg-surface transition-transform duration-200 ease-out md:translate-x-0",
+          open
+            ? "translate-x-0 shadow-lift"
+            : dir === "rtl"
+              ? "translate-x-full"
+              : "-translate-x-full",
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b border-line px-4">
+        <div className="flex h-16 items-center justify-between border-b border-line/80 px-5">
           <Link href={user ? "/dashboard" : "/"} onClick={() => setOpen(false)}>
             <Logo />
           </Link>
@@ -135,52 +158,57 @@ export function LearnerShell({
             type="button"
             onClick={() => setOpen(false)}
             aria-label={t("common.close")}
-            className="grid size-8 place-items-center rounded-lg border border-line text-muted md:hidden"
+            className="grid size-9 place-items-center rounded-lg border border-line text-muted transition-colors hover:bg-surface-muted md:hidden"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        <div className="border-b border-line px-4 py-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-brand-800">
-            <GraduationCap className="size-3" />
+        <div className="px-5 pt-5 pb-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+            <GraduationCap className="size-3.5 text-accent" />
             {t("learner.area")}
           </span>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3">{navigation}</div>
+        <div className="flex-1 overflow-y-auto px-3 pb-3">{navigation}</div>
 
-        <div className="border-t border-line p-3">
+        <div className="border-t border-line/80 p-3">
           {user ? (
-            <>
-              <Link
-                href="/profile"
-                onClick={() => setOpen(false)}
-                className="block truncate px-2 text-xs font-semibold text-ink-soft hover:text-brand-700"
-              >
-                {user.name || user.email}
-              </Link>
-              <div className="mt-1 flex flex-wrap items-center gap-1.5 px-2">
-                <span className="text-[11px] uppercase tracking-wide text-muted">{t(roleKey)}</span>
-                {premiumActive ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-800">
-                    <Crown className="size-3" />
-                    {t("premium.badge")}
-                  </span>
-                ) : null}
-              </div>
-            </>
+            <Link
+              href="/profile"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 rounded-2xl border border-line bg-surface-muted/60 p-2.5 transition-colors hover:border-brand-300"
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-bold text-accent">
+                {initialsOf(displayName)}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-semibold text-ink">
+                  {user.name || user.email}
+                </span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-muted">
+                  <span>{t(roleKey)}</span>
+                  {premiumActive ? (
+                    <span className="inline-flex items-center gap-1 text-accent">
+                      <Crown className="size-3" />
+                      {t("premium.badge")}
+                    </span>
+                  ) : null}
+                </span>
+              </span>
+            </Link>
           ) : (
             <div className="grid gap-2">
               <Link
                 href="/login"
-                className="rounded-lg px-3 py-2 text-center text-sm font-semibold text-ink-soft hover:bg-stone-100 hover:text-ink"
+                className="rounded-xl px-3 py-2 text-center text-sm font-semibold text-ink-soft transition-colors hover:bg-surface-muted hover:text-ink"
               >
                 {t("nav.signIn")}
               </Link>
               <Link
                 href="/register"
-                className="rounded-lg bg-brand-700 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-brand-800"
+                className="rounded-xl bg-primary px-3 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
               >
                 {t("nav.signUp")}
               </Link>
@@ -189,20 +217,20 @@ export function LearnerShell({
         </div>
       </aside>
 
-      <div className="md:ps-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-white/85 px-4 backdrop-blur-xl sm:px-6">
+      <div className="md:ps-[17rem]">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-surface/85 px-4 backdrop-blur-xl sm:px-6">
           <button
             type="button"
             onClick={() => setOpen(true)}
             aria-label={t("common.menu")}
-            className="grid size-9 place-items-center rounded-lg border border-line bg-white text-ink-soft md:hidden"
+            className={cn(iconButton, "text-ink-soft md:hidden")}
           >
-            <Menu className="size-4" />
+            <Menu className="size-[18px]" />
           </button>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
             {premiumActive ? (
-              <span className="hidden items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-800 sm:inline-flex">
+              <span className="hidden items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-accent sm:inline-flex">
                 <Crown className="size-3" />
                 {t("premium.badge")}
               </span>
@@ -215,14 +243,14 @@ export function LearnerShell({
                 onClick={handleSignOut}
                 title={t("nav.signOut")}
                 aria-label={t("nav.signOut")}
-                className="grid size-9 place-items-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-bad-500/40 hover:text-bad-700"
+                className={cn(iconButton, "hover:border-bad-500/40 hover:bg-bad-50 hover:text-bad-700")}
               >
-                <LogOut className="size-4" />
+                <LogOut className="size-[18px]" />
               </button>
             ) : (
               <Link
                 href="/login"
-                className="rounded-lg px-3 py-2 text-sm font-semibold text-ink-soft hover:text-ink"
+                className="inline-flex h-10 items-center rounded-xl px-3 text-sm font-semibold text-ink-soft hover:text-ink"
               >
                 {t("nav.signIn")}
               </Link>
@@ -231,22 +259,22 @@ export function LearnerShell({
         </header>
 
         {announcement ? (
-          <div className="border-b border-brand-200 bg-brand-50/60">
-            <div className="flex w-full items-start gap-2.5 px-4 py-2.5 text-sm font-medium text-brand-900 sm:px-6">
-              <Megaphone className="mt-0.5 size-4 shrink-0 text-brand-700" />
+          <div className="border-b border-brand-200/80 bg-brand-50/70">
+            <div className="mx-auto flex w-full max-w-[1480px] items-start gap-2.5 px-4 py-2.5 text-sm font-medium text-ink sm:w-[92%] sm:px-0 lg:w-[86%]">
+              <Megaphone className="mt-0.5 size-4 shrink-0 text-accent" />
               <p className="whitespace-pre-line">{announcement}</p>
             </div>
           </div>
         ) : null}
 
         {user && user.emailVerified === false && emailVerificationEnabled ? (
-          <div className="border-b border-amber-200 bg-amber-50/70">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm font-medium text-amber-900 sm:px-6">
+          <div className="border-b border-warn-200 bg-warn-50">
+            <div className="mx-auto flex w-full max-w-[1480px] flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm font-medium text-warn-900 sm:w-[92%] sm:px-0 lg:w-[86%]">
               <span>{t("profile.verifyBody")}</span>
               <Link
                 href="/profile"
                 onClick={() => setOpen(false)}
-                className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-bold text-white hover:bg-amber-700"
+                className="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-primary-hover"
               >
                 {t("profile.verifyBannerCta")}
               </Link>
@@ -254,8 +282,12 @@ export function LearnerShell({
           </div>
         ) : null}
 
-        <main className="w-full px-4 py-8 sm:px-6">{children}</main>
-        <SiteFooter />
+        <div className="flex min-h-[calc(100dvh-4rem)] flex-col">
+          <main className="mx-auto w-full max-w-[1480px] flex-1 px-4 py-8 sm:w-[92%] sm:px-0 lg:w-[86%]">
+            {children}
+          </main>
+          <SiteFooter pages={pages} />
+        </div>
       </div>
     </div>
   );

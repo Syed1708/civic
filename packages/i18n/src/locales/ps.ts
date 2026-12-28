@@ -714,6 +714,8 @@ export const ps: Dict = {
     "admin.announcementText": "د اعلان متن",
     "admin.announcementPlaceholder": "مثال: دې اونۍ نوې آزمایي ازموینې شته.",
     "admin.registrationMaintenance": "ثبت نام او ساتنه",
+    "admin.publicPages": "عامه پاڼې",
+    "admin.publicPagesHint": "د سایټ عامه پاڼې ښکاره یا پټې کړئ. غیرفعاله پاڼه 404 ورکوي او له مینو او فوټر څخه لرې کیږي.",
     "admin.registrationMaintenanceHint": "پلیټ فارم ته لاسرسی کنټرول کړئ.",
     "admin.allowRegistration": "نوي ثبت نامونه اجازه",
     "admin.allowRegistrationHint": "چې غیر فعال شي، د ثبت نام پاڼه بندیږي او API نوي حسابونه رد کوي.",

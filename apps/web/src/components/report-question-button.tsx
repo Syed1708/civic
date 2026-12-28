@@ -100,7 +100,7 @@ export function ReportQuestionButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 text-[11px] font-bold text-muted transition-colors hover:text-brand-700"
+        className="inline-flex items-center gap-1.5 text-[11px] font-bold text-muted transition-colors hover:text-accent"
       >
         <Flag className="size-3.5" />
         {t("report.button")}
@@ -135,13 +135,13 @@ export function ReportQuestionButton({
             {outcome ? (
               <div className="mt-4 space-y-4">
                 <p className="flex items-start gap-2 rounded-xl bg-ok-50 px-3.5 py-3 text-sm font-semibold text-ok-800">
-                  <Check className="mt-0.5 size-4 shrink-0 text-ok-600" />
+                  <Check className="mt-0.5 size-4 shrink-0 text-ok-700" />
                   {outcome === "success" ? t("report.success") : t("report.duplicate")}
                 </p>
                 <button
                   type="button"
                   onClick={close}
-                  className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+                  className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover"
                 >
                   {t("common.close")}
                 </button>
@@ -163,7 +163,7 @@ export function ReportQuestionButton({
                     onChange={(event) => {
                       if (isReportReason(event.target.value)) setReason(event.target.value);
                     }}
-                    className="h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-brand-400 focus:outline-none"
+                    className="h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none"
                   >
                     {REPORT_REASONS.map((value) => (
                       <option key={value} value={value}>
@@ -183,7 +183,7 @@ export function ReportQuestionButton({
                     rows={4}
                     maxLength={REPORT_MESSAGE_MAX}
                     placeholder={t("report.messagePlaceholder")}
-                    className="w-full resize-y rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-brand-400 focus:outline-none"
+                    className="w-full resize-y rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                   />
                 </label>
 
@@ -204,14 +204,14 @@ export function ReportQuestionButton({
                     type="button"
                     onClick={close}
                     disabled={busy}
-                    className="inline-flex h-10 items-center rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300 disabled:opacity-50"
+                    className="inline-flex h-10 items-center rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:border-brand-300 disabled:opacity-50"
                   >
                     {t("common.cancel")}
                   </button>
                   <button
                     type="submit"
                     disabled={busy}
-                    className="inline-flex h-10 items-center rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-50"
+                    className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover disabled:opacity-50"
                   >
                     {busy ? t("report.sending") : t("report.submit")}
                   </button>

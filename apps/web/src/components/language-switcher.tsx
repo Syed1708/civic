@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Globe, Check } from "lucide-react";
+import { Check, ChevronDown, Globe } from "lucide-react";
 import type { Lang } from "@civic/core";
 import { LANG_LABELS } from "@civic/core";
 import { useLang } from "@/components/language-provider";
@@ -14,20 +14,30 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="relative">
+    <div
+      className="relative"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setOpen(false);
+      }}
+    >
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen((value) => !value)}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={t("common.language")}
         className={cn(
-          "inline-flex items-center gap-2 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-soft",
-          "transition-colors hover:border-brand-300 hover:text-ink",
+          "inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-xs font-semibold text-ink-soft",
+          "transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink",
         )}
       >
-        <Globe className="size-3.5" />
-        {compact ? LANG_LABELS[lang].native : LANG_LABELS[lang].native}
+        <Globe className="size-4 text-muted" />
+        <span className={cn("hidden sm:inline", compact && "sm:sr-only xl:not-sr-only")}>
+          {LANG_LABELS[lang].native}
+        </span>
+        <ChevronDown
+          className={cn("size-3.5 text-muted transition-transform duration-150", open && "rotate-180")}
+        />
       </button>
 
       {open ? (
@@ -35,7 +45,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <ul
             role="listbox"
-            className="absolute right-0 z-50 mt-1.5 w-44 overflow-hidden rounded-xl border border-line bg-white p-1 shadow-lift"
+            className="absolute end-0 z-50 mt-2 w-48 overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-lift"
           >
             {LANGS.map((code) => (
               <li key={code}>
@@ -48,16 +58,12 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
                     setOpen(false);
                   }}
                   className={cn(
-                    "flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm",
-                    "transition-colors hover:bg-brand-50",
-                    code === lang ? "font-semibold text-brand-800" : "text-ink-soft",
+                    "flex w-full items-center justify-between rounded-xl px-3 py-2 text-start text-sm transition-colors hover:bg-surface-muted",
+                    code === lang ? "font-semibold text-accent" : "text-ink-soft",
                   )}
                 >
-                  <span className="flex items-center gap-2">
-                    <span aria-hidden>{LANG_LABELS[code].flag}</span>
-                    {LANG_LABELS[code].native}
-                  </span>
-                  {code === lang ? <Check className="size-3.5 text-brand-600" /> : null}
+                  <span>{LANG_LABELS[code].native}</span>
+                  {code === lang ? <Check className="size-4 text-accent" /> : null}
                 </button>
               </li>
             ))}

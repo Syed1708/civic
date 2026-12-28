@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Civic Design System</title>
+  <link rel="stylesheet" href="../../apps/web/src/app/globals.css" />
+  <!-- Mirror of the @theme / .dark tokens in apps/web/src/app/globals.css so this preview also renders as a plain file. -->
+  <style>
+    :root {
+      --c-canvas: oklch(0.972 0.006 70);
+      --c-surface: oklch(0.995 0.003 75);
+      --c-surface-muted: oklch(0.955 0.008 70);
+      --c-surface-strong: oklch(0.925 0.01 68);
+      --c-line: oklch(0.895 0.009 65);
+      --c-line-strong: oklch(0.84 0.011 65);
+      --c-field: oklch(0.625 0.012 55);
+      --c-ink: oklch(0.235 0.014 55);
+      --c-ink-soft: oklch(0.365 0.014 55);
+      --c-muted: oklch(0.47 0.012 55);
+      --c-primary: oklch(0.532 0.155 42);
+      --c-primary-hover: oklch(0.462 0.14 42);
+      --c-accent: oklch(0.5 0.155 42);
+      --c-brand-50: oklch(0.972 0.022 72);
+      --c-brand-200: oklch(0.875 0.078 66);
+      --c-ok-50: oklch(0.965 0.02 152);
+      --c-ok-700: oklch(0.44 0.1 152);
+      --c-bad-50: oklch(0.966 0.02 25);
+      --c-bad-700: oklch(0.46 0.16 25);
+      --c-bad-600: oklch(0.535 0.185 25);
+      --c-warn-50: oklch(0.97 0.025 82);
+      --c-warn-900: oklch(0.35 0.07 60);
+      --c-info: oklch(0.5 0.085 215);
+      --font-display: "Newsreader", ui-serif, Georgia, serif;
+      --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+    }
+    html[data-theme="dark"] {
+      --c-canvas: oklch(0.165 0.012 55);
+      --c-surface: oklch(0.205 0.013 55);
+      --c-surface-muted: oklch(0.245 0.014 55);
+      --c-surface-strong: oklch(0.295 0.015 55);
+      --c-line: oklch(0.33 0.014 55);
+      --c-line-strong: oklch(0.43 0.016 55);
+      --c-field: oklch(0.585 0.016 55);
+      --c-ink: oklch(0.96 0.008 75);
+      --c-ink-soft: oklch(0.86 0.012 70);
+      --c-muted: oklch(0.72 0.014 65);
+      --c-primary: oklch(0.55 0.15 42);
+      --c-primary-hover: oklch(0.49 0.14 42);
+      --c-accent: oklch(0.8 0.115 58);
+      --c-brand-50: oklch(0.245 0.038 45);
+      --c-brand-200: oklch(0.36 0.075 45);
+      --c-ok-50: oklch(0.245 0.035 152);
+      --c-ok-700: oklch(0.82 0.11 152);
+      --c-bad-50: oklch(0.25 0.045 25);
+      --c-bad-700: oklch(0.82 0.1 25);
+      --c-bad-600: oklch(0.54 0.18 25);
+      --c-warn-50: oklch(0.255 0.035 80);
+      --c-warn-900: oklch(0.91 0.05 75);
+      --c-info: oklch(0.72 0.08 215);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 40px; background: var(--c-canvas); color: var(--c-ink); font-family: var(--font-sans); }
+    main { max-width: 1040px; margin: 0 auto; display: grid; gap: 32px; }
+    h1, h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.015em; margin: 0; }
+    h1 { font-size: 2.4rem; } h2 { font-size: 1.5rem; }
+    p { margin: 0; color: var(--c-muted); font-size: 0.9rem; line-height: 1.6; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .swatch { border: 1px solid var(--c-line); border-radius: 14px; padding: 10px; background: var(--c-surface); }
+    .chip { height: 44px; border-radius: 10px; border: 1px solid var(--c-line); margin-bottom: 8px; }
+    .swatch code { font-size: 11px; color: var(--c-muted); }
+    .panel { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 18px; padding: 20px; box-shadow: 0 1px 2px oklch(0.235 0.014 55 / 0.04), 0 12px 32px -20px oklch(0.235 0.014 55 / 0.18); display: grid; gap: 14px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 20px; border-radius: 12px; font-weight: 600; font-size: 14px; border: 1px solid transparent; cursor: pointer; }
+    .btn-primary { background: var(--c-primary); color: #fff; }
+    .btn-primary:hover { background: var(--c-primary-hover); }
+    .btn-secondary { background: var(--c-brand-50); color: var(--c-accent); border-color: var(--c-brand-200); }
+    .btn-outline { background: var(--c-surface); color: var(--c-ink); border-color: var(--c-line); }
+    .btn-ghost { background: transparent; color: var(--c-ink-soft); }
+    .btn-danger { background: var(--c-bad-600); color: #fff; }
+    .input { height: 44px; width: 100%; border-radius: 12px; border: 1px solid var(--c-field); padding: 0 14px; background: var(--c-surface); color: var(--c-ink); font-size: 14px; }
+    .badge { display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid; padding: 2px 10px; font-size: 11px; font-weight: 600; }
+    .badge-neutral { background: var(--c-surface-strong); color: var(--c-ink-soft); border-color: var(--c-line); }
+    .badge-ok { background: var(--c-ok-50); color: var(--c-ok-700); border-color: var(--c-ok-50); }
+    .badge-bad { background: var(--c-bad-50); color: var(--c-bad-700); border-color: var(--c-bad-50); }
+    .badge-brand { background: var(--c-brand-50); color: var(--c-accent); border-color: var(--c-brand-200); }
+    .warn { background: var(--c-warn-50); color: var(--c-warn-900); border: 1px solid var(--c-warn-50); border-radius: 12px; padding: 12px 14px; font-size: 13px; font-weight: 600; }
+    .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+    .toggle { border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-ink); border-radius: 12px; height: 40px; padding: 0 14px; font-weight: 600; cursor: pointer; }
+    @media (prefers-reduced-motion: no-preference) { * { transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top">
+      <div>
+        <h1>Civic Design System</h1>
+        <p>Warm editorial study desk: parchment, espresso ink, copper actions. Tokens live in <code>apps/web/src/app/globals.css</code>.</p>
+      </div>
+      <button class="toggle" onclick="const r=document.documentElement;const d=r.dataset.theme!=='dark';r.dataset.theme=d?'dark':'light';this.textContent=d?'Light theme':'Dark theme';">Dark theme</button>
+    </div>
+
+    <section class="panel">
+      <h2>Core palette</h2>
+      <div class="swatches">
+        <div class="swatch"><div class="chip" style="background: var(--c-canvas)"></div><code>canvas</code></div>
+        <div class="swatch"><div class="chip" style="background: var(--c-surface)"></div><code>surface</code></div>
+        <div class="swatch"><div class="chip" style="background: var(--c-surface-muted)"></div><code>surface-muted</code></div>
+        <div class="swatch"><div class="chip" style="background: var(--c-surface-strong)"></div><code>surface-strong</code></div>
+        <div class="swatch"><div class="chip" style="background: var(--c-line)"></div><code>line</code></div>
+        <div class="swatch"><div class="chip" style="background: var(--c-field)"></div><code>field-border</code></div>
+        <div class="swatch"><div class="chip" style="background: var(--c-primary)"></div><code>primary</code></div>
+        <div class="swatch"><div class="chip" style="background: var(--c-accent)"></div><code>accent</code></div>
+        <div class="swatch"><div class="chip" style="background: var(--c-ink)"></div><code>ink</code></div>
+        <div class="swatch"><div class="chip" style="background: var(--c-muted)"></div><code>muted</code></div>
+        <div class="swatch"><div class="chip" style="background: var(--c-ok-700)"></div><code>ok-700</code></div>
+        <div class="swatch"><div class="chip" style="background: var(--c-bad-700)"></div><code>bad-700</code></div>
+        <div class="swatch"><div class="chip" style="background: var(--c-info)"></div><code>info</code></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Typography</h2>
+      <h1 style="font-size: 2rem">Préparez l'examen civique</h1>
+      <h2>Qu'est-ce que l'examen civique ?</h2>
+      <p>Body copy uses Inter at 14-16px, 1.6 line-height. Display headings use Newsreader; Bengali and Arabic switch to their script faces automatically.</p>
+      <div class="row"><span class="badge badge-neutral">Neutral</span><span class="badge badge-brand">Brand</span><span class="badge badge-ok">Verified</span><span class="badge badge-bad">Failed</span></div>
+    </section>
+
+    <section class="panel">
+      <h2>Controls</h2>
+      <div class="row">
+        <button class="btn btn-primary">Start exam</button>
+        <button class="btn btn-secondary">Secondary</button>
+        <button class="btn btn-outline">Outline</button>
+        <button class="btn btn-ghost">Ghost</button>
+        <button class="btn btn-danger">Delete</button>
+      </div>
+      <input class="input" placeholder="Email address" />
+      <div class="warn">Verify your email to unlock every module.</div>
+    </section>
+  </main>
+</body>
+</html>

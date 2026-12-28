@@ -53,7 +53,7 @@ export default async function PracticePage({
     return (
       <div className="card w-full p-8 text-center">
         <p className="text-sm text-muted">{t("train.empty")}</p>
-        <Link href={`/modules/${code}`} className="mt-4 inline-block text-sm font-bold text-brand-700">
+        <Link href={`/modules/${code}`} className="mt-4 inline-block text-sm font-bold text-accent">
           {t("common.back")}
         </Link>
       </div>

@@ -122,15 +122,15 @@ export default async function AdminReportsPage({
               className={cn(
                 "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors",
                 active
-                  ? "bg-brand-700 text-white"
-                  : "border border-line bg-white text-muted hover:border-brand-300 hover:text-ink",
+                  ? "bg-primary text-white"
+                  : "border border-line bg-surface text-muted hover:border-brand-300 hover:text-ink",
               )}
             >
               {t(REPORT_FILTER_KEYS[status])}
               <span
                 className={cn(
                   "rounded-full px-1.5 text-[10px] font-bold",
-                  active ? "bg-white/20 text-white" : "bg-stone-100 text-muted",
+                  active ? "bg-surface/20 text-white" : "bg-surface-strong text-muted",
                 )}
               >
                 {countMap[status]}
@@ -200,7 +200,7 @@ export default async function AdminReportsPage({
                       ) : null}
                       <Link
                         href={`/admin/questions/${report.question.id}`}
-                        className="font-bold text-brand-700 hover:underline"
+                        className="font-bold text-accent hover:underline"
                       >
                         {t("admin.reportViewQuestion")}
                       </Link>
@@ -208,7 +208,7 @@ export default async function AdminReportsPage({
                   </div>
 
                   {report.message ? (
-                    <div className="rounded-xl bg-stone-50 px-3.5 py-2.5 text-sm leading-relaxed text-ink-soft">
+                    <div className="rounded-xl bg-surface-muted px-3.5 py-2.5 text-sm leading-relaxed text-ink-soft">
                       {report.message}
                     </div>
                   ) : null}
@@ -218,7 +218,7 @@ export default async function AdminReportsPage({
                     {report.user ? (
                       <Link
                         href={`/admin/users/${report.user.id}`}
-                        className="font-bold text-brand-700 hover:underline"
+                        className="font-bold text-accent hover:underline"
                       >
                         {report.user.name || report.user.email}
                       </Link>

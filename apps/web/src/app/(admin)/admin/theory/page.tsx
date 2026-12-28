@@ -109,7 +109,7 @@ export default async function AdminTheoryPage() {
                     )}
                     <Link
                       href={`/admin/theory/${sub.id}`}
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink hover:border-brand-300"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-xs font-bold text-ink hover:border-brand-300"
                     >
                       <PenLine className="size-3.5" />
                       {theory ? t("common.edit") : t("admin.write")}

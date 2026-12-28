@@ -35,10 +35,10 @@ export async function generateMetadata() {
 }
 
 const STAT_TONES = {
-  brand: "bg-brand-50 text-brand-700",
+  brand: "bg-brand-50 text-accent",
   ok: "bg-ok-50 text-ok-700",
-  neutral: "bg-stone-100 text-ink-soft",
-  amber: "bg-amber-50 text-amber-700",
+  neutral: "bg-surface-strong text-ink-soft",
+  amber: "bg-warn-50 text-warn-700",
 } as const;
 
 function roleKey(role: string) {
@@ -87,7 +87,7 @@ function StatCard({
           >
             {icon}
           </span>
-          <ArrowUpRight className="size-4 text-stone-300 transition-colors group-hover:text-brand-600" />
+          <ArrowUpRight className="size-4 text-muted/50 transition-colors group-hover:text-accent" />
         </div>
         <p className="mt-4 text-3xl font-extrabold tracking-tight text-ink">{value}</p>
         <p className="mt-1 text-sm font-bold text-ink-soft">{label}</p>
@@ -109,7 +109,7 @@ function PanelHeader({
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
       <div className="flex items-center gap-2.5">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-accent">
           {icon}
         </span>
         <h2 className="text-sm font-bold text-ink">{title}</h2>
@@ -123,7 +123,7 @@ function ManageLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:underline"
+      className="inline-flex items-center gap-1 text-xs font-bold text-accent hover:underline"
     >
       {label}
       <ArrowRight className="size-3.5" />
@@ -141,11 +141,11 @@ function StatusRow({
   children: ReactNode;
 }) {
   return (
-    <li className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-stone-50/60">
+    <li className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-surface-muted/60">
       {href ? (
         <Link
           href={href}
-          className="text-sm font-semibold text-ink-soft hover:text-brand-700 hover:underline"
+          className="text-sm font-semibold text-ink-soft hover:text-accent hover:underline"
         >
           {label}
         </Link>
@@ -300,13 +300,13 @@ export default async function AdminDashboardPage() {
       key: "DRAFT",
       label: t("status.draft"),
       count: statusCounts.DRAFT ?? 0,
-      bar: "bg-stone-300",
+      bar: "bg-line-strong",
     },
     {
       key: "RETIRED",
       label: t("status.retired"),
       count: statusCounts.RETIRED ?? 0,
-      bar: "bg-stone-400",
+      bar: "bg-muted/60",
     },
   ];
 
@@ -320,21 +320,21 @@ export default async function AdminDashboardPage() {
           <>
             <Link
               href="/admin/users"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:border-brand-300"
             >
               <Users className="size-4" />
               {t("admin.nav.users")}
             </Link>
             <Link
               href="/admin/modules/new"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:border-brand-300"
             >
               <Plus className="size-4" />
               {t("admin.newModule")}
             </Link>
             <Link
               href="/admin/questions/new"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover"
             >
               <Plus className="size-4" />
               {t("admin.newQuestion")}
@@ -370,7 +370,7 @@ export default async function AdminDashboardPage() {
                   admins: counts.ADMIN,
                 })}
               </span>
-              <span className="block font-semibold text-brand-700">
+              <span className="block font-semibold text-accent">
                 {t("admin.newThisWeek", { count: newUsersThisWeek })}
               </span>
             </>
@@ -406,7 +406,7 @@ export default async function AdminDashboardPage() {
               action={<ManageLink href="/admin/questions" label={t("admin.manage")} />}
             />
             <div className="space-y-4 p-5">
-              <div className="flex h-2.5 overflow-hidden rounded-full bg-stone-100">
+              <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-strong">
                 {pipeline.map((row) =>
                   row.count > 0 ? (
                     <div
@@ -424,7 +424,7 @@ export default async function AdminDashboardPage() {
                 {pipeline.map((row) => (
                   <li
                     key={row.key}
-                    className="rounded-xl border border-line bg-stone-50/60 px-3 py-2.5"
+                    className="rounded-xl border border-line bg-surface-muted/60 px-3 py-2.5"
                   >
                     <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">
                       <span className={cn("size-1.5 rounded-full", row.bar)} />
@@ -512,7 +512,7 @@ export default async function AdminDashboardPage() {
                     <li key={mod.id}>
                       <Link
                         href={`/admin/modules/${mod.id}`}
-                        className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-brand-50/40"
+                        className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-brand-50"
                       >
                         <ModuleIcon icon={mod.icon} color={mod.color} size="sm" />
                         <span className="min-w-0 flex-1">
@@ -557,9 +557,9 @@ export default async function AdminDashboardPage() {
                   <li key={user.id}>
                     <Link
                       href={`/admin/users?q=${encodeURIComponent(user.email)}`}
-                      className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-brand-50/40"
+                      className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-brand-50"
                     >
-                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-extrabold uppercase text-brand-800 ring-1 ring-brand-100">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-extrabold uppercase text-accent ring-1 ring-accent/20">
                         {initials(user.name, user.email)}
                       </span>
                       <span className="min-w-0 flex-1">
@@ -588,7 +588,7 @@ export default async function AdminDashboardPage() {
               action={<ManageLink href="/admin/payments" label={t("admin.manage")} />}
             />
             <div className="grid grid-cols-2 gap-3 p-4">
-              <div className="rounded-xl border border-line bg-stone-50/60 px-3 py-2.5">
+              <div className="rounded-xl border border-line bg-surface-muted/60 px-3 py-2.5">
                 <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
                   {t("admin.activePremiumUsers")}
                 </p>
@@ -596,7 +596,7 @@ export default async function AdminDashboardPage() {
                   {activePremiumUsers}
                 </p>
               </div>
-              <div className="rounded-xl border border-line bg-stone-50/60 px-3 py-2.5">
+              <div className="rounded-xl border border-line bg-surface-muted/60 px-3 py-2.5">
                 <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
                   {t("admin.totalCollected")}
                 </p>
@@ -620,7 +620,7 @@ export default async function AdminDashboardPage() {
                   <li key={payment.id}>
                     <Link
                       href={`/admin/users/${payment.user.id}`}
-                      className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-brand-50/40"
+                      className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-brand-50"
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-ink">

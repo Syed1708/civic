@@ -51,7 +51,7 @@ export default async function ProgressPage() {
           <p className="text-sm font-semibold text-ink">{t("premium.upsellShort")}</p>
           <Link
             href="/premium"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-800"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-bold text-white hover:bg-primary-hover"
           >
             <Crown className="size-3.5" />
             {t("premium.cta")}
@@ -74,7 +74,7 @@ export default async function ProgressPage() {
       <section className="card overflow-hidden">
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 className="text-sm font-bold text-ink">{t("progress.byModule")}</h2>
-          <Link href="/review" className="text-xs font-bold text-brand-700 hover:underline">
+          <Link href="/review" className="text-xs font-bold text-accent hover:underline">
             {t("progress.due")}: {overview.dueCount}
           </Link>
         </div>
@@ -116,7 +116,7 @@ export default async function ProgressPage() {
                 <div className="min-w-0">
                   <Link
                     href={`/exam/${attempt.id}`}
-                    className="block truncate text-sm font-semibold text-ink hover:text-brand-700"
+                    className="block truncate text-sm font-semibold text-ink hover:text-accent"
                   >
                     {attempt.examType}
                   </Link>

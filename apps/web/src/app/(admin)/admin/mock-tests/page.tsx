@@ -45,7 +45,7 @@ export default async function AdminMockTestsPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
                         href={`/admin/mock-tests/${examType.id}`}
-                        className="text-base font-extrabold tracking-tight text-ink hover:text-brand-700"
+                        className="text-base font-extrabold tracking-tight text-ink hover:text-accent"
                       >
                         {pickLabel(lang, examType)}
                       </Link>
@@ -74,11 +74,11 @@ export default async function AdminMockTestsPage() {
                           })}
                         </p>
                         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-stone-50 px-2.5 py-1 font-semibold text-ink-soft">
+                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-muted px-2.5 py-1 font-semibold text-ink-soft">
                             <ClipboardList className="size-3.5 text-muted" />
                             {t("admin.mockTestsCount", { count: totalTests })}
                           </span>
-                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-ok-50 px-2.5 py-1 font-semibold text-ok-700">
+                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-ok-200 bg-ok-50 px-2.5 py-1 font-semibold text-ok-700">
                             <span className="size-1.5 rounded-full bg-ok-500" />
                             {t("admin.activeCount", { count: activeTests })}
                           </span>
@@ -88,7 +88,7 @@ export default async function AdminMockTestsPage() {
                         </div>
                       </>
                     ) : (
-                      <p className="mt-1.5 text-xs font-semibold text-amber-700">
+                      <p className="mt-1.5 text-xs font-semibold text-warn-700">
                         {t("admin.noConfigDefaults")}
                       </p>
                     )}
@@ -96,7 +96,7 @@ export default async function AdminMockTestsPage() {
 
                   <Link
                     href={`/admin/mock-tests/${examType.id}`}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50/40"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50"
                   >
                     {t("admin.manage")}
                     <ArrowRight className="size-4" />
@@ -109,7 +109,7 @@ export default async function AdminMockTestsPage() {
       )}
 
       <p className="text-xs text-muted">
-        <Link href="/admin/submodules" className="font-bold text-brand-700 hover:underline">
+        <Link href="/admin/submodules" className="font-bold text-accent hover:underline">
           {t("admin.nav.submodules")}
         </Link>{" "}
         · {t("admin.quotasNote")}

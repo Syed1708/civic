@@ -73,7 +73,7 @@ export default async function InvoicesPage({
         actions={
           <Link
             href="/premium"
-            className="inline-flex h-10 items-center rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
+            className="inline-flex h-10 items-center rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:border-brand-300"
           >
             {t("nav.premium")}
           </Link>
@@ -82,7 +82,7 @@ export default async function InvoicesPage({
 
       {total === 0 ? (
         <section className="card p-8 text-center">
-          <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-50 text-brand-700">
+          <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-50 text-accent">
             <Receipt className="size-5" />
           </span>
           <p className="mt-4 text-sm font-bold text-ink">{t("invoices.emptyTitle")}</p>
@@ -91,7 +91,7 @@ export default async function InvoicesPage({
           </p>
           <Link
             href="/premium"
-            className="mt-4 inline-flex h-10 items-center rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+            className="mt-4 inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover"
           >
             {t("premium.title")}
           </Link>
@@ -104,9 +104,9 @@ export default async function InvoicesPage({
               return (
                 <li
                   key={payment.id}
-                  className="flex flex-wrap items-center gap-3 px-5 py-4 transition-colors hover:bg-stone-50/60"
+                  className="flex flex-wrap items-center gap-3 px-5 py-4 transition-colors hover:bg-surface-muted/60"
                 >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent">
                     <Receipt className="size-4" />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -138,7 +138,7 @@ export default async function InvoicesPage({
                             href={`/api/billing/invoices/${payment.id}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
                           >
                             <ExternalLink className="size-3.5" />
                             {t("invoices.view")}
@@ -148,7 +148,7 @@ export default async function InvoicesPage({
                               href={`/api/billing/invoices/${payment.id}?format=pdf`}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
+                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-[11px] font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
                             >
                               <Download className="size-3.5" />
                               {t("invoices.downloadPdf")}
@@ -188,7 +188,7 @@ export default async function InvoicesPage({
               aria-label={t("common.back")}
               aria-disabled={safePage <= 1}
               className={cn(
-                "grid size-8 place-items-center rounded-lg border border-line bg-white hover:border-brand-300 hover:text-ink",
+                "grid size-8 place-items-center rounded-lg border border-line bg-surface hover:border-brand-300 hover:text-ink",
                 safePage <= 1 && "pointer-events-none opacity-40",
               )}
             >
@@ -199,7 +199,7 @@ export default async function InvoicesPage({
               aria-label={t("common.next")}
               aria-disabled={safePage >= totalPages}
               className={cn(
-                "grid size-8 place-items-center rounded-lg border border-line bg-white hover:border-brand-300 hover:text-ink",
+                "grid size-8 place-items-center rounded-lg border border-line bg-surface hover:border-brand-300 hover:text-ink",
                 safePage >= totalPages && "pointer-events-none opacity-40",
               )}
             >

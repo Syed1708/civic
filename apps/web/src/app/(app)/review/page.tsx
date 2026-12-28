@@ -61,23 +61,23 @@ export default async function ReviewPage() {
     return (
       <div className="card w-full p-8 text-center">
         <div className="mx-auto max-w-md">
-        <span className="mx-auto grid size-14 place-items-center rounded-full bg-brand-50 text-brand-700">
+        <span className="mx-auto grid size-14 place-items-center rounded-full bg-brand-50 text-accent">
           <Repeat2 className="size-7" />
         </span>
-        <h1 className="mt-4 text-lg font-extrabold text-ink">{t("progress.due")}</h1>
+        <h1 className="mt-4 text-lg font-semibold text-ink">{t("progress.due")}</h1>
         <p className="mt-1.5 text-sm text-muted">
           {t("review.empty")}
         </p>
           <div className="mt-5 grid gap-2">
             <Link
               href="/exam"
-              className="inline-flex h-11 items-center justify-center rounded-xl bg-brand-700 text-sm font-bold text-white hover:bg-brand-800"
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-primary text-sm font-bold text-white hover:bg-primary-hover"
             >
               {t("exam.start")}
             </Link>
             <Link
               href="/modules"
-              className="inline-flex h-11 items-center justify-center rounded-xl border border-line bg-white text-sm font-bold text-ink hover:border-brand-300"
+              className="inline-flex h-11 items-center justify-center rounded-xl border border-line bg-surface text-sm font-bold text-ink hover:border-brand-300"
             >
               {t("nav.modules")}
             </Link>

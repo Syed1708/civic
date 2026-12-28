@@ -13,6 +13,8 @@ import {
   localizedAlternates,
 } from "@/lib/seo-locales";
 import { getPublicAnswers, getPublicExamType } from "@/lib/public-content";
+import { getSiteSettings } from "@/lib/site-settings";
+import { publicPagesFromSettings } from "@/lib/public-pages";
 import { LocalizedText } from "@/components/localized-text";
 import { ReportQuestionButton } from "@/components/report-question-button";
 import { SpeakButton } from "@/components/speak-button";
@@ -25,6 +27,8 @@ export async function generateMetadata({
   const { lang, exam } = await params;
   const info = getExamSlugInfo(exam);
   if (!isSeoLocale(lang) || !info) return {};
+  const site = await getSiteSettings();
+  if (!publicPagesFromSettings(site).answers) return {};
   const t = getT(lang);
   const examType = await getPublicExamType(lang, info.slug);
   return {
@@ -47,6 +51,9 @@ export default async function AnswersPage({
   const { lang, exam } = await params;
   const info = getExamSlugInfo(exam);
   if (!isSeoLocale(lang) || !info) notFound();
+  const site = await getSiteSettings();
+  const pages = publicPagesFromSettings(site);
+  if (!pages.answers) notFound();
   const t = getT(lang);
   const num = new Intl.NumberFormat(INTL_LOCALES[lang]);
   const dateFormatter = new Intl.DateTimeFormat(INTL_LOCALES[lang], {
@@ -68,18 +75,20 @@ export default async function AnswersPage({
 
   return (
     <div className="animate-in space-y-8">
-      <div>
-        <Link
-          href={localePath(lang, "/examen-civique")}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink"
-        >
-          <ArrowLeft className="size-3.5 rtl:rotate-180" />
-          {t("examType.backToGuide")}
-        </Link>
-      </div>
+      {pages.examGuide ? (
+        <div>
+          <Link
+            href={localePath(lang, "/examen-civique")}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink"
+          >
+            <ArrowLeft className="size-3.5 rtl:rotate-180" />
+            {t("examType.backToGuide")}
+          </Link>
+        </div>
+      ) : null}
 
       <header className="max-w-3xl">
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+        <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           {t("answers.heading", { exam: examType.label })}
         </h1>
         <p className="mt-3 text-pretty text-base leading-relaxed text-ink-soft sm:text-lg">
@@ -114,7 +123,7 @@ export default async function AnswersPage({
                 <a
                   key={module.code}
                   href={`#module-${module.code}`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-xs font-bold text-ink-soft hover:border-brand-300 hover:text-ink"
                 >
                   <span
                     className="size-2 rounded-full"
@@ -122,7 +131,7 @@ export default async function AnswersPage({
                     aria-hidden
                   />
                   {module.label}
-                  <span className="rounded-full bg-stone-100 px-1.5 text-[10px] font-bold text-muted">
+                  <span className="rounded-full bg-surface-strong px-1.5 text-[10px] font-bold text-muted">
                     {num.format(moduleCount)}
                   </span>
                 </a>
@@ -150,14 +159,14 @@ export default async function AnswersPage({
                   <h2 className="text-xl font-extrabold tracking-tight text-ink">
                     {module.label}
                   </h2>
-                  <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-bold text-muted">
+                  <span className="rounded-full bg-surface-strong px-2 py-0.5 text-[11px] font-bold text-muted">
                     {num.format(moduleCount)}
                   </span>
                 </div>
 
                 {module.submodules.map((submodule) => (
                   <div key={submodule.code} className="space-y-3">
-                    <h3 className="text-sm font-extrabold uppercase tracking-wide text-brand-800">
+                    <h3 className="text-sm font-extrabold uppercase tracking-wide text-accent">
                       {submodule.label}
                     </h3>
                     <ol className="grid gap-3">
@@ -186,7 +195,7 @@ export default async function AnswersPage({
                             <ul className="mt-1.5 grid gap-1">
                               {question.correctAnswers.map((answer, answerIndex) => (
                                 <li key={answerIndex} className="flex items-start gap-2">
-                                  <Check className="mt-0.5 size-4 shrink-0 text-ok-600" />
+                                  <Check className="mt-0.5 size-4 shrink-0 text-ok-700" />
                                   <LocalizedText
                                     text={answer}
                                     lang={lang}
@@ -234,27 +243,31 @@ export default async function AnswersPage({
       )}
 
       <section className="flex flex-wrap items-center gap-2 border-t border-line pt-6">
-        <Link
-          href={localePath(lang, "/examen-civique")}
-          className="inline-flex h-10 items-center rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
-        >
-          {t("answers.guideCta")}
-        </Link>
+        {pages.examGuide ? (
+          <Link
+            href={localePath(lang, "/examen-civique")}
+            className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover"
+          >
+            {t("answers.guideCta")}
+          </Link>
+        ) : null}
         {otherExams.map((other) => (
           <Link
             key={other.slug}
             href={localePath(lang, `/reponses/${other.slug}`)}
-            className="inline-flex h-10 items-center rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
+            className="inline-flex h-10 items-center rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:border-brand-300"
           >
             {other.label}
           </Link>
         ))}
-        <Link
-          href={localePath(lang, "/changelog")}
-          className="inline-flex h-10 items-center rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink hover:border-brand-300"
-        >
-          {t("nav.changelog")}
-        </Link>
+        {pages.changelog ? (
+          <Link
+            href={localePath(lang, "/changelog")}
+            className="inline-flex h-10 items-center rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:border-brand-300"
+          >
+            {t("nav.changelog")}
+          </Link>
+        ) : null}
       </section>
     </div>
   );

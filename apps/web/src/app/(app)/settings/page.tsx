@@ -61,7 +61,7 @@ export default async function SettingsPage() {
 
       <section className="card p-5">
         <div className="flex items-start gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent">
             <MonitorSmartphone className="size-4" />
           </span>
           <div className="min-w-0 flex-1">

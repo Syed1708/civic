@@ -41,17 +41,17 @@ export function PremiumCheckout({ renew }: { renew: boolean }) {
       <label className="flex items-start gap-2 text-xs leading-relaxed text-ink">
         <input
           type="checkbox"
-          className="mt-0.5 size-4 accent-brand-700"
+          className="mt-0.5 size-4 accent-primary"
           checked={acceptTerms}
           onChange={(event) => setAcceptTerms(event.target.checked)}
         />
         <span>
           {t("premium.checkoutTerms")}{" "}
-          <Link href="/legal/cgv" className="font-bold text-brand-700 underline">
+          <Link href="/legal/cgv" className="font-bold text-accent underline">
             {t("premium.termsLink")}
           </Link>{" "}
           ·{" "}
-          <Link href="/legal/confidentialite" className="font-bold text-brand-700 underline">
+          <Link href="/legal/confidentialite" className="font-bold text-accent underline">
             {t("premium.privacyLink")}
           </Link>
         </span>
@@ -60,7 +60,7 @@ export function PremiumCheckout({ renew }: { renew: boolean }) {
       <label className="flex items-start gap-2 text-xs leading-relaxed text-ink">
         <input
           type="checkbox"
-          className="mt-0.5 size-4 accent-brand-700"
+          className="mt-0.5 size-4 accent-primary"
           checked={waiveWithdrawal}
           onChange={(event) => setWaiveWithdrawal(event.target.checked)}
         />

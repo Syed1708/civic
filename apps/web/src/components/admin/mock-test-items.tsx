@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { localizeApiError } from "@/lib/api-errors";
 
 const iconButton =
-  "grid size-8 place-items-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-brand-300 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40";
+  "grid size-8 place-items-center rounded-lg border border-line bg-surface text-muted transition-colors hover:border-brand-300 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40";
 
 type ItemAction = "toggle" | "up" | "down" | "regenerate" | "delete";
 
@@ -135,15 +135,15 @@ export function MockTestItems({
             {t("admin.activeCount", { count: activeCount })}
           </span>
           <span className="inline-flex items-center gap-1.5 text-muted">
-            <span className="size-1.5 rounded-full bg-stone-300" />
+            <span className="size-1.5 rounded-full bg-line-strong" />
             {t("admin.inactiveCount", { count: inactiveCount })}
           </span>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line bg-stone-50/40 px-5 py-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line bg-surface-muted/40 px-5 py-4">
         <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-white text-brand-700 ring-1 ring-line">
+          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-surface text-accent ring-1 ring-line">
             <Sparkles className="size-4" />
           </span>
           <div>
@@ -188,14 +188,14 @@ export function MockTestItems({
       </div>
 
       {error ? (
-        <div className="border-b border-red-100 bg-bad-50/60 px-5 py-2.5 text-xs font-semibold text-bad-700">
+        <div className="border-b border-bad-100 bg-bad-50/60 px-5 py-2.5 text-xs font-semibold text-bad-700">
           {error}
         </div>
       ) : null}
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 px-5 py-12 text-center">
-          <span className="grid size-11 place-items-center rounded-2xl bg-stone-100 text-muted">
+          <span className="grid size-11 place-items-center rounded-2xl bg-surface-strong text-muted">
             <ClipboardList className="size-5" />
           </span>
           <p className="text-sm font-bold text-ink">{t("admin.noMockTestsGenerated")}</p>
@@ -212,7 +212,7 @@ export function MockTestItems({
               <li
                 key={item.id}
                 className={cn(
-                  "flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors hover:bg-stone-50/60",
+                  "flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors hover:bg-surface-muted/60",
                   !item.isActive && "opacity-75",
                 )}
               >
@@ -220,8 +220,8 @@ export function MockTestItems({
                   className={cn(
                     "grid size-10 shrink-0 place-items-center rounded-xl font-mono text-xs font-extrabold",
                     item.isActive
-                      ? "bg-brand-50 text-brand-800 ring-1 ring-brand-100"
-                      : "bg-stone-100 text-stone-400",
+                      ? "bg-brand-50 text-accent ring-1 ring-accent/20"
+                      : "bg-surface-strong text-muted",
                   )}
                 >
                   #{item.order + 1}
@@ -260,8 +260,8 @@ export function MockTestItems({
                     className={cn(
                       "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                       item.isActive
-                        ? "border-green-200 bg-ok-50 text-ok-700 hover:border-ok-500"
-                        : "border-line bg-white text-muted hover:border-brand-300 hover:text-ink",
+                        ? "border-ok-200 bg-ok-50 text-ok-700 hover:border-ok-500"
+                        : "border-line bg-surface text-muted hover:border-brand-300 hover:text-ink",
                     )}
                   >
                     {actionBusy === "toggle" ? (

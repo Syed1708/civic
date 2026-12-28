@@ -92,8 +92,8 @@ function ToolbarButton({
       className={cn(
         "grid size-8 place-items-center rounded-lg transition-colors disabled:opacity-40",
         active
-          ? "bg-brand-50 text-brand-800"
-          : "text-ink-soft hover:bg-stone-100 hover:text-ink",
+          ? "bg-brand-50 text-accent"
+          : "text-ink-soft hover:bg-surface-strong hover:text-ink",
       )}
     >
       {children}
@@ -132,7 +132,7 @@ export function RichTextEditor({
       attributes: {
         dir,
         class:
-          "rich-content ProseMirror min-h-48 rounded-xl border border-line bg-white px-4 py-3 focus:outline-none",
+          "rich-content ProseMirror min-h-48 rounded-xl border border-line bg-surface px-4 py-3 focus:outline-none",
       },
     },
     onUpdate: ({ editor: current }) => onChange(current.getHTML()),
@@ -184,7 +184,7 @@ export function RichTextEditor({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-0.5 rounded-xl border border-line bg-white p-1.5">
+      <div className="flex flex-wrap items-center gap-0.5 rounded-xl border border-line bg-surface p-1.5">
         {editor ? (
           <>
             <ToolbarButton

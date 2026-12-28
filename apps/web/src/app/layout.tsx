@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Noto_Sans_Bengali, Noto_Naskh_Arabic } from "next/font/google";
+import { Inter, Newsreader, Noto_Sans_Bengali, Noto_Naskh_Arabic } from "next/font/google";
 import { LanguageProvider } from "@/components/language-provider";
 import { getContentSettings, getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
@@ -8,6 +8,12 @@ import "./globals.css";
 
 const inter = Inter({
   variable: "--font-inter",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
   subsets: ["latin"],
   display: "swap",
 });
@@ -68,7 +74,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#c2410c",
+  themeColor: "#b2450c",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -81,7 +87,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang={lang}
       dir={dir}
-      className={`${inter.variable} ${bengali.variable} ${arabic.variable}${settings.darkMode ? " dark" : ""}`}
+      className={`${inter.variable} ${newsreader.variable} ${bengali.variable} ${arabic.variable}${settings.darkMode ? " dark" : ""}`}
     >
       <body className="min-h-dvh">
         <LanguageProvider initialLang={lang}>{children}</LanguageProvider>

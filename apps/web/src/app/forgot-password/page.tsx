@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ForgotPasswordForm } from "@/components/forgot-password-form";
+import { DarkModeToggle } from "@/components/dark-mode-toggle";
 import { Logo } from "@/components/logo";
 import { getSession, isAdminRole } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
+import { getInitialDarkMode } from "@/lib/theme";
 import { isEmailConfigured } from "@/lib/email";
 
 export async function generateMetadata() {
@@ -20,10 +22,15 @@ export default async function ForgotPasswordPage() {
     redirect(isAdminRole(role) ? "/admin" : "/dashboard");
   }
 
+  const initialDark = await getInitialDarkMode();
+
   return (
-    <div className="grid min-h-dvh place-items-center px-5 py-12">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex justify-center">
+    <div className="relative grid min-h-dvh place-items-center bg-canvas px-5 py-14">
+      <div className="absolute end-5 top-5">
+        <DarkModeToggle initialDark={initialDark} />
+      </div>
+      <div className="w-full max-w-[25rem]">
+        <div className="mb-7 flex justify-center">
           <Link href="/">
             <Logo />
           </Link>

@@ -15,16 +15,16 @@ export async function MaintenanceScreen({
   const t = getT(resolvedLang);
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-stone-50 px-4 py-10">
+    <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-5 flex justify-center">
           <Logo />
         </div>
-        <div className="card p-6 text-center">
-          <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-50 text-brand-700">
+        <div className="card p-7 text-center">
+          <span className="mx-auto grid size-12 place-items-center rounded-2xl border border-brand-200/80 bg-brand-50 text-accent">
             <Wrench className="size-5" />
           </span>
-          <h1 className="mt-4 text-xl font-extrabold tracking-tight text-ink">
+          <h1 className="mt-4 text-2xl font-semibold leading-tight tracking-tight text-ink">
             {t("maintenance.title")}
           </h1>
           <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted">

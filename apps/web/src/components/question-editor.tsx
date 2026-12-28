@@ -568,7 +568,7 @@ export function QuestionEditor({
     <div className="space-y-6">
       <section className="card overflow-hidden">
         <div className="flex items-start gap-3 border-b border-line px-5 py-4">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent">
             <SlidersHorizontal className="size-4" />
           </span>
           <div>
@@ -589,7 +589,7 @@ export function QuestionEditor({
                 value={submoduleId}
                 onChange={(event) => setSubmoduleId(event.target.value)}
                 aria-label={t("admin.submodule")}
-                className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
+                className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
               >
                 {submodules.map((sub) => (
                   <option key={sub.id} value={sub.id}>
@@ -609,7 +609,7 @@ export function QuestionEditor({
                   setKind(event.target.value as "KNOWLEDGE" | "SITUATION")
                 }
                 aria-label={t("admin.nature")}
-                className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
+                className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
               >
                 <option value="KNOWLEDGE">{t("question.kindKnowledge")}</option>
                 <option value="SITUATION">{t("question.kindSituation")}</option>
@@ -624,7 +624,7 @@ export function QuestionEditor({
                 value={status}
                 onChange={(event) => setStatus(event.target.value)}
                 aria-label={t("admin.status")}
-                className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
+                className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
               >
                 <option value="DRAFT">{t("status.draft")}</option>
                 <option value="REVIEW">{t("status.review")}</option>
@@ -635,7 +635,7 @@ export function QuestionEditor({
           </div>
 
           {groupSize === 2 ? (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-brand-100 bg-brand-50/70 px-3 py-2.5 text-xs text-brand-800">
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-brand-100 bg-brand-50/70 px-3 py-2.5 text-xs text-accent">
               <Info className="mt-0.5 size-3.5 shrink-0" />
               <p>
                 <span className="font-bold">{t("admin.twoPartsLabel")}</span>{" "}
@@ -643,7 +643,7 @@ export function QuestionEditor({
               </p>
             </div>
           ) : groupSize > 2 ? (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-stone-50 px-3 py-2.5 text-xs text-muted">
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-surface-muted px-3 py-2.5 text-xs text-muted">
               <Info className="mt-0.5 size-3.5 shrink-0" />
               <p>{t("admin.threePartsNote")}</p>
             </div>
@@ -658,7 +658,7 @@ export function QuestionEditor({
                 {t("admin.languagesFilled", { filled: langFilled, total: LANGS.length })}
               </span>
             </div>
-            <div className="mt-2 flex flex-wrap gap-1 rounded-xl border border-line bg-stone-50/70 p-1.5">
+            <div className="mt-2 flex flex-wrap gap-1 rounded-xl border border-line bg-surface-muted/70 p-1.5">
               {LANGS.map((code) => {
                 const filled = countFilled(code);
                 const active = activeLang === code;
@@ -671,8 +671,8 @@ export function QuestionEditor({
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors",
                       active
-                        ? "bg-white text-brand-800 shadow-sm ring-1 ring-brand-200"
-                        : "text-ink-soft hover:bg-white/70",
+                        ? "bg-surface text-accent shadow-sm ring-1 ring-accent/30"
+                        : "text-ink-soft hover:bg-surface/70",
                     )}
                   >
                     {LANG_LABELS[code].native}
@@ -680,8 +680,8 @@ export function QuestionEditor({
                       className={cn(
                         "grid min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold",
                         filled > 0
-                          ? "bg-brand-50 text-brand-700"
-                          : "bg-stone-200 text-ink-soft",
+                          ? "bg-brand-50 text-accent"
+                          : "bg-surface-strong text-ink-soft",
                       )}
                     >
                       {filled || "—"}
@@ -706,9 +706,9 @@ export function QuestionEditor({
 
         return (
           <section key={block.id} className="card overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-stone-50/50 px-5 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface-muted/50 px-5 py-3.5">
               <div className="flex items-center gap-3">
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white text-xs font-extrabold text-brand-700 ring-1 ring-line">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface text-xs font-extrabold text-accent ring-1 ring-line">
                   {index + 1}
                 </span>
                 <div>
@@ -725,7 +725,7 @@ export function QuestionEditor({
               </div>
 
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1.5 rounded-lg border border-line bg-white py-0.5 pl-2 pr-1">
+                <div className="flex items-center gap-1.5 rounded-lg border border-line bg-surface py-0.5 pl-2 pr-1">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
                     {t("admin.scoring")}
                   </span>
@@ -733,7 +733,7 @@ export function QuestionEditor({
                     value={pointsFor(block)}
                     onChange={(event) => setPoints(block.id, Number(event.target.value))}
                     aria-label={t("admin.scoringAria", { number: index + 1 })}
-                    className="h-7 rounded-md border-0 bg-transparent px-1 text-xs font-bold text-ink focus:outline-none focus:ring-2 focus:ring-brand-200"
+                    className="h-7 rounded-md border-0 bg-transparent px-1 text-xs font-bold text-ink focus:outline-none focus:ring-2 focus:ring-accent/20"
                   >
                     {pointOptionsFor(pointsFor(block)).map((value) => (
                       <option key={value} value={value}>
@@ -772,7 +772,7 @@ export function QuestionEditor({
                       changeType(block.id, event.target.value as QuestionType)
                     }
                     aria-label={t("admin.answerTypeAria", { number: index + 1 })}
-                    className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
+                    className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
                   >
                     <option value="SINGLE_CHOICE">{t("question.singleChoiceHint")}</option>
                     <option value="MULTIPLE_CHOICE">{t("question.multipleChoiceHint")}</option>
@@ -789,7 +789,7 @@ export function QuestionEditor({
                       updateMediaKind(block.id, event.target.value as MediaKind)
                     }
                     aria-label={t("admin.contentTypeAria", { number: index + 1 })}
-                    className="h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
+                    className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
                   >
                     <option value="TEXT">{t("media.text")}</option>
                     <option value="IMAGE">{t("media.image")}</option>
@@ -814,7 +814,7 @@ export function QuestionEditor({
                   dir={activeLang === "ar" || activeLang === "ps" ? "rtl" : "ltr"}
                   rows={3}
                   aria-label={t("admin.statementAria", { number: index + 1 })}
-                  className="min-h-24 w-full resize-y rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink leading-relaxed focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
+                  className="min-h-24 w-full resize-y rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink leading-relaxed focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
                   placeholder={
                     activeLang === "fr"
                       ? t("admin.officialTextPlaceholder")
@@ -824,7 +824,7 @@ export function QuestionEditor({
               </div>
 
               {block.mediaKind !== "TEXT" ? (
-                <div className="rounded-xl border border-line bg-stone-50/60 p-3">
+                <div className="rounded-xl border border-line bg-surface-muted/60 p-3">
                   <div className="mb-2 flex items-center justify-between">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
                       {t("admin.mediaSection")}
@@ -849,10 +849,10 @@ export function QuestionEditor({
                         onChange={(event) => updateMediaUrl(block.id, event.target.value)}
                         aria-label={t("admin.mediaUrlAria", { number: index + 1 })}
                         placeholder={t("admin.mediaUrlPlaceholder")}
-                        className="h-10 w-full rounded-lg border border-line bg-white pl-10 pr-3 text-xs text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
+                        className="h-10 w-full rounded-lg border border-line bg-surface pl-10 pr-3 text-xs text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
                       />
                     </div>
-                    <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink-soft transition-colors hover:border-brand-300 hover:text-brand-800">
+                    <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-bold text-ink-soft transition-colors hover:border-brand-300 hover:text-accent">
                       {uploadingId === block.id ? (
                         <Loader2 className="size-3.5 animate-spin" />
                       ) : (
@@ -881,7 +881,7 @@ export function QuestionEditor({
                     placeholder={t("admin.altTextPlaceholder", {
                       lang: LANG_LABELS[activeLang].native,
                     })}
-                    className="mt-2 h-10 w-full rounded-lg border border-line bg-white px-3 text-xs text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
+                    className="mt-2 h-10 w-full rounded-lg border border-line bg-surface px-3 text-xs text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
                   />
                   {block.mediaUrl.trim() ? (
                     <div className="mt-2">
@@ -923,8 +923,8 @@ export function QuestionEditor({
                       className={cn(
                         "rounded-full px-2 py-0.5 text-[10px] font-bold ring-1",
                         correctOk
-                          ? "bg-ok-50 text-ok-700 ring-green-200"
-                          : "bg-bad-50 text-bad-700 ring-red-200",
+                          ? "bg-ok-50 text-ok-700 ring-ok-200"
+                          : "bg-bad-50 text-bad-700 ring-bad-200",
                       )}
                     >
                       {correctCount} / {expected}
@@ -941,7 +941,7 @@ export function QuestionEditor({
                         "group flex items-center gap-3 px-3 py-2.5 transition-colors",
                         option.correct
                           ? "bg-ok-50/60"
-                          : "bg-white focus-within:bg-stone-50/60",
+                          : "bg-surface focus-within:bg-surface-muted/60",
                       )}
                     >
                       <button
@@ -954,7 +954,7 @@ export function QuestionEditor({
                           block.type === "SINGLE_CHOICE" ? "rounded-full" : "rounded-lg",
                           option.correct
                             ? "border-ok-600 bg-ok-600 text-white"
-                            : "border-stone-300 bg-white text-muted hover:border-brand-400",
+                            : "border-line-strong bg-surface text-muted hover:border-accent",
                         )}
                       >
                         {option.correct ? (
@@ -975,7 +975,7 @@ export function QuestionEditor({
                           option: optionIndex + 1,
                           part: index + 1,
                         })}
-                        className="min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-1 text-sm text-ink leading-relaxed focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                        className="min-h-9 flex-1 resize-none border-0 bg-transparent px-0 py-1 text-sm text-ink leading-relaxed focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                       />
 
                       <button
@@ -994,7 +994,7 @@ export function QuestionEditor({
                 <button
                   type="button"
                   onClick={() => addOption(block.id)}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-bold text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-800"
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-bold text-accent transition-colors hover:bg-brand-50 hover:text-accent"
                 >
                   <Plus className="size-3.5" />
                   {t("admin.addAnswer")}
@@ -1021,7 +1021,7 @@ export function QuestionEditor({
                   dir={activeLang === "ar" || activeLang === "ps" ? "rtl" : "ltr"}
                   rows={2}
                   aria-label={t("admin.explanationAria", { number: index + 1 })}
-                  className="w-full resize-y rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink leading-relaxed focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
+                  className="w-full resize-y rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink leading-relaxed focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
                   placeholder={t("admin.explanationPlaceholder")}
                 />
               </div>
@@ -1039,9 +1039,9 @@ export function QuestionEditor({
       <button
         type="button"
         onClick={addBlock}
-        className="group flex w-full items-center gap-3 rounded-2xl border border-dashed border-line bg-white/70 px-4 py-3 text-left transition-colors hover:border-brand-300 hover:bg-brand-50/40"
+        className="group flex w-full items-center gap-3 rounded-2xl border border-dashed border-line bg-surface/70 px-4 py-3 text-left transition-colors hover:border-brand-300 hover:bg-brand-50"
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 transition-colors group-hover:bg-brand-100">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent transition-colors group-hover:bg-brand-100">
           <Plus className="size-4" />
         </span>
         <span className="min-w-0">
@@ -1059,7 +1059,7 @@ export function QuestionEditor({
       ) : null}
 
       {!canSave ? (
-        <p className="rounded-xl border border-line bg-white/70 px-4 py-3 text-xs leading-relaxed text-muted">
+        <p className="rounded-xl border border-line bg-surface/70 px-4 py-3 text-xs leading-relaxed text-muted">
           {t("admin.requiredRules")}
         </p>
       ) : null}
@@ -1067,7 +1067,7 @@ export function QuestionEditor({
       <div>
         <div className="card flex flex-wrap items-center gap-3 px-4 py-3">
           <div className="mr-auto flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-xl bg-brand-50 text-brand-700">
+            <span className="grid size-9 place-items-center rounded-xl bg-brand-50 text-accent">
               <Layers className="size-4" />
             </span>
             <div>
@@ -1097,7 +1097,7 @@ export function QuestionEditor({
                 type="button"
                 onClick={duplicate}
                 disabled={!canSave || saving}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink-soft transition-colors hover:border-brand-300 disabled:opacity-50"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink-soft transition-colors hover:border-brand-300 disabled:opacity-50"
               >
                 <Copy className="size-4" />
                 {t("admin.duplicate")}
@@ -1108,7 +1108,7 @@ export function QuestionEditor({
               type="button"
               onClick={save}
               disabled={!canSave || saving}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? (
                 <Loader2 className="size-4 animate-spin" />

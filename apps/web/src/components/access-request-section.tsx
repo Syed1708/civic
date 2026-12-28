@@ -66,12 +66,12 @@ export function AccessRequestSection({
 
       <div className="space-y-4 px-5 py-5">
         {latestRequest?.status === "PENDING" ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
-            <h3 className="text-sm font-bold text-amber-800">{t("premium.requestPendingTitle")}</h3>
-            <p className="mt-1 text-xs leading-relaxed text-amber-900/80">
+          <div className="rounded-xl border border-warn-200 bg-warn-50/60 p-4">
+            <h3 className="text-sm font-bold text-warn-800">{t("premium.requestPendingTitle")}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-warn-900/80">
               {t("premium.requestPendingBody", { date: formatDate(latestRequest.createdAt) })}
             </p>
-            <p className="mt-3 whitespace-pre-line rounded-lg bg-white/70 p-3 text-sm text-ink">
+            <p className="mt-3 whitespace-pre-line rounded-lg bg-surface/70 p-3 text-sm text-ink">
               {latestRequest.message}
             </p>
           </div>

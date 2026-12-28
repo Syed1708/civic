@@ -90,11 +90,11 @@ export default async function ModulesPage() {
                       {mod.description}
                     </p>
                   </div>
-                  <ArrowRight className="mt-1 size-4 shrink-0 text-stone-300 transition-all group-hover:translate-x-0.5 group-hover:text-brand-600" />
+                  <ArrowRight className="mt-1 size-4 shrink-0 text-muted/50 transition-all group-hover:translate-x-0.5 group-hover:text-accent" />
                 </div>
 
                 {locked ? (
-                  <p className="mt-5 text-xs font-semibold text-brand-700">
+                  <p className="mt-5 text-xs font-semibold text-accent">
                     {t("premium.lockedCardHint")}
                   </p>
                 ) : (

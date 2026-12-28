@@ -34,7 +34,7 @@ export default async function AdminModulesPage() {
         actions={
           <Link
             href="/admin/modules/new"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover"
           >
             <Plus className="size-4" />
             {t("admin.newModule")}
@@ -61,7 +61,7 @@ export default async function AdminModulesPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/admin/modules/${mod.id}`}
-                      className="text-sm font-bold text-ink hover:text-brand-700"
+                      className="text-sm font-bold text-ink hover:text-accent"
                     >
                       {pickLabel(lang, mod)}
                     </Link>
@@ -69,8 +69,8 @@ export default async function AdminModulesPage() {
                     <span
                       className={
                         mod.isPremium
-                          ? "rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-700"
-                          : "rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-stone-600"
+                          ? "rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent"
+                          : "rounded-full bg-surface-strong px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted"
                       }
                     >
                       {mod.isPremium ? t("admin.premiumBadge") : t("admin.freeBadge")}
@@ -92,7 +92,7 @@ export default async function AdminModulesPage() {
 
                 <Link
                   href={`/admin/modules/${mod.id}`}
-                  className="hidden h-8 items-center rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink hover:border-brand-300 sm:inline-flex"
+                  className="hidden h-8 items-center rounded-lg border border-line bg-surface px-3 text-xs font-bold text-ink hover:border-brand-300 sm:inline-flex"
                 >
                   {t("common.edit")}
                 </Link>

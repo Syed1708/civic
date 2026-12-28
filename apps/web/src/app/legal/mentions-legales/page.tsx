@@ -13,10 +13,10 @@ export default async function MentionsLegalesPage() {
 
   return (
     <article className="card p-6 sm:p-8">
-      <p className="text-[11px] font-bold uppercase tracking-wide text-brand-700">
+      <p className="text-[11px] font-bold uppercase tracking-wide text-accent">
         Informations légales
       </p>
-      <h1 className="mt-1 font-serif text-3xl font-extrabold tracking-tight text-ink">
+      <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink">
         Mentions légales
       </h1>
       <p className="mt-2 text-xs font-semibold text-muted">
@@ -97,7 +97,7 @@ export default async function MentionsLegalesPage() {
           <p className="mt-2">
             Les données à caractère personnel et les cookies utilisés par le site sont décrits dans
             la{" "}
-            <Link href="/legal/confidentialite" className="font-semibold text-brand-700 underline">
+            <Link href="/legal/confidentialite" className="font-semibold text-accent underline">
               politique de confidentialité
             </Link>
             .
@@ -117,7 +117,7 @@ export default async function MentionsLegalesPage() {
           <p className="mt-2">
             Le présent site est soumis au droit français. Les conditions applicables à l&apos;achat
             de l&apos;Accès Premium figurent dans les{" "}
-            <Link href="/legal/cgv" className="font-semibold text-brand-700 underline">
+            <Link href="/legal/cgv" className="font-semibold text-accent underline">
               conditions générales de vente
             </Link>
             .

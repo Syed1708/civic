@@ -20,16 +20,26 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { useLang } from "@/components/language-provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { DarkModeToggle } from "@/components/dark-mode-toggle";
 import { Logo } from "@/components/logo";
 import { localePath } from "@/lib/seo-locales";
+import {
+  ALL_PUBLIC_PAGES,
+  type PublicPageKey,
+  type PublicPages,
+} from "@/lib/public-pages";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader({
   user,
   premiumActive,
+  pages = ALL_PUBLIC_PAGES,
+  initialDark = false,
 }: {
   user?: { name?: string | null; email?: string | null; role?: string | null } | null;
   premiumActive?: boolean;
+  pages?: PublicPages;
+  initialDark?: boolean;
 }) {
   const { t, lang } = useLang();
   const pathname = usePathname();
@@ -46,14 +56,33 @@ export function SiteHeader({
     { href: "/settings", label: t("nav.settings"), icon: Settings, auth: true },
   ].filter((link) => !link.auth || user);
 
-  const links = user
-    ? appLinks
-    : [
-        { href: localePath(lang, "/examen-civique"), label: t("nav.examGuide"), icon: BookOpen },
-        { href: localePath(lang, "/reponses"), label: t("nav.answers"), icon: FileText },
-        { href: localePath(lang, "/ressources"), label: t("nav.resources"), icon: BookMarked },
-        { href: localePath(lang, "/a-propos"), label: t("nav.about"), icon: HelpCircle },
-      ];
+  const publicLinkDefs: {
+    href: string;
+    label: string;
+    icon: typeof BookOpen;
+    page: PublicPageKey;
+  }[] = [
+    {
+      href: localePath(lang, "/examen-civique"),
+      label: t("nav.examGuide"),
+      icon: BookOpen,
+      page: "examGuide",
+    },
+    { href: localePath(lang, "/reponses"), label: t("nav.answers"), icon: FileText, page: "answers" },
+    {
+      href: localePath(lang, "/ressources"),
+      label: t("nav.resources"),
+      icon: BookMarked,
+      page: "resources",
+    },
+    { href: localePath(lang, "/a-propos"), label: t("nav.about"), icon: HelpCircle, page: "about" },
+  ];
+  const publicLinks = publicLinkDefs.filter((link) => pages[link.page]);
+
+  const links = user ? appLinks : publicLinks;
+
+  const displayName = user?.name || user?.email || "";
+  const initial = displayName.trim().slice(0, 1).toUpperCase() || "C";
 
   async function handleSignOut() {
     await authClient.signOut();
@@ -62,13 +91,13 @@ export function SiteHeader({
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line/80 bg-white/85 backdrop-blur-xl">
-      <div className="flex h-16 w-full items-center gap-6 px-4 sm:px-6">
+    <header className="sticky top-0 z-30 border-b border-line/80 bg-surface/85 backdrop-blur-xl">
+      <div className="flex h-16 w-full items-center gap-3 px-4 sm:gap-6 sm:px-6">
         <Link href={user ? "/dashboard" : "/"} aria-label="Civic">
           <Logo />
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-0.5 md:flex">
           {links.map((link) => {
             const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
             return (
@@ -76,54 +105,59 @@ export function SiteHeader({
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+                  "flex h-10 items-center rounded-xl px-3 text-sm font-semibold transition-colors",
                   active
-                    ? "bg-brand-50 text-brand-800"
-                    : "text-muted hover:bg-stone-100 hover:text-ink",
+                    ? "bg-brand-50 text-accent"
+                    : "text-muted hover:bg-surface-muted hover:text-ink",
                 )}
               >
-                <link.icon className="size-4" />
                 {link.label}
               </Link>
             );
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
+          <DarkModeToggle initialDark={initialDark} />
           <LanguageSwitcher />
 
           {user ? (
             <>
               {premiumActive ? (
-                <span className="hidden items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-700 sm:inline-flex">
+                <span className="hidden items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-accent sm:inline-flex">
                   <Crown className="size-3" />
                   {t("premium.badge")}
                 </span>
               ) : null}
-              <span className="hidden max-w-32 truncate text-sm font-semibold text-ink-soft sm:block">
-                {user.name || user.email}
+              <span className="hidden items-center gap-2 sm:inline-flex">
+                <span className="grid size-8 place-items-center rounded-full bg-brand-100 text-[11px] font-bold text-accent">
+                  {initial}
+                </span>
+                <span className="max-w-32 truncate text-sm font-semibold text-ink-soft">
+                  {user.name || user.email}
+                </span>
               </span>
               <button
                 type="button"
                 onClick={handleSignOut}
                 title={t("nav.signOut")}
                 aria-label={t("nav.signOut")}
-                className="grid size-9 place-items-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-bad-500/40 hover:text-bad-700"
+                className="grid size-10 place-items-center rounded-xl border border-line bg-surface text-muted transition-colors hover:border-bad-500/40 hover:bg-bad-50 hover:text-bad-700"
               >
-                <LogOut className="size-4" />
+                <LogOut className="size-[18px]" />
               </button>
             </>
           ) : (
             <>
               <Link
                 href="/login"
-                className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-ink-soft hover:text-ink sm:block"
+                className="hidden h-10 items-center rounded-xl px-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-surface-muted hover:text-ink sm:inline-flex"
               >
                 {t("nav.signIn")}
               </Link>
               <Link
                 href="/register"
-                className="rounded-lg bg-brand-700 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800"
+                className="hidden h-10 items-center whitespace-nowrap rounded-xl bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover sm:inline-flex"
               >
                 {t("nav.signUp")}
               </Link>
@@ -132,28 +166,57 @@ export function SiteHeader({
 
           <button
             type="button"
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => setOpen((value) => !value)}
             aria-label={t("common.menu")}
-            className="grid size-9 place-items-center rounded-lg border border-line bg-white text-ink-soft md:hidden"
+            aria-expanded={open}
+            className="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink-soft transition-colors hover:bg-surface-muted md:hidden"
           >
-            {open ? <X className="size-4" /> : <Menu className="size-4" />}
+            {open ? <X className="size-[18px]" /> : <Menu className="size-[18px]" />}
           </button>
         </div>
       </div>
 
-      {open && links.length > 0 ? (
-        <div className="border-t border-line bg-white px-4 py-2 md:hidden">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2 rounded-lg px-2 py-2.5 text-sm font-semibold text-ink-soft hover:bg-stone-100"
-            >
-              <link.icon className="size-4" />
-              {link.label}
-            </Link>
-          ))}
+      {open ? (
+        <div className="border-t border-line bg-surface px-4 py-3 md:hidden">
+          <nav className="flex flex-col gap-0.5">
+            {links.map((link) => {
+              const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
+                    active
+                      ? "bg-brand-50 text-accent"
+                      : "text-ink-soft hover:bg-surface-muted hover:text-ink",
+                  )}
+                >
+                  <link.icon className="size-4" />
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+          {!user ? (
+            <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3">
+              <Link
+                href="/login"
+                onClick={() => setOpen(false)}
+                className="inline-flex h-10 items-center justify-center rounded-xl border border-line bg-surface text-sm font-semibold text-ink"
+              >
+                {t("nav.signIn")}
+              </Link>
+              <Link
+                href="/register"
+                onClick={() => setOpen(false)}
+                className="inline-flex h-10 items-center justify-center rounded-xl bg-primary text-sm font-semibold text-white"
+              >
+                {t("nav.signUp")}
+              </Link>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </header>

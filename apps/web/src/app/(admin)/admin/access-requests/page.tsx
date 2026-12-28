@@ -98,8 +98,8 @@ export default async function AdminAccessRequestsPage({
               href={href}
               className={
                 active
-                  ? "inline-flex h-9 items-center gap-2 rounded-lg bg-brand-700 px-3 text-xs font-bold text-white"
-                  : "inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-white px-3 text-xs font-bold text-ink hover:border-brand-300"
+                  ? "inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-bold text-white"
+                  : "inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-xs font-bold text-ink hover:border-brand-300"
               }
             >
               {t(STATUS_KEYS[value] as Parameters<typeof t>[0])}

@@ -4,7 +4,9 @@ import { useRef, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { useLang } from "@/components/language-provider";
 
-export function DarkModeToggle({ initialDark }: { initialDark: boolean }) {
+const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+export function DarkModeToggle({ initialDark = false }: { initialDark?: boolean }) {
   const { t } = useLang();
   const [dark, setDark] = useState(initialDark);
   const timer = useRef<number | null>(null);
@@ -20,6 +22,7 @@ export function DarkModeToggle({ initialDark }: { initialDark: boolean }) {
       timer.current = null;
     }, 260);
     setDark(next);
+    document.cookie = `civic_theme=${next ? "dark" : "light"};path=/;max-age=${THEME_COOKIE_MAX_AGE};samesite=lax`;
     try {
       await fetch("/api/account/theme", {
         method: "POST",
@@ -27,7 +30,7 @@ export function DarkModeToggle({ initialDark }: { initialDark: boolean }) {
         body: JSON.stringify({ darkMode: next }),
       });
     } catch {
-      // Keep the local toggle even if persistence failed.
+      // Visitors are not signed in; the cookie still remembers their choice.
     }
   }
 
@@ -38,9 +41,9 @@ export function DarkModeToggle({ initialDark }: { initialDark: boolean }) {
       title={t("settings.darkMode")}
       aria-label={t("settings.darkMode")}
       aria-pressed={dark}
-      className="grid size-9 place-items-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-brand-300 hover:text-brand-700"
+      className="grid size-10 place-items-center rounded-xl border border-line bg-surface text-muted transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink"
     >
-      {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
     </button>
   );
 }

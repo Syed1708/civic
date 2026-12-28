@@ -36,7 +36,7 @@ export default async function AdminChangelogPage() {
         actions={
           <Link
             href="/admin/changelog/new"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-800"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-primary-hover"
           >
             <Plus className="size-4" />
             {t("admin.newChangelog")}
@@ -82,7 +82,7 @@ export default async function AdminChangelogPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href={`/admin/changelog/${entry.id}`}
-                    className="inline-flex h-9 items-center rounded-lg border border-line bg-white px-3 text-sm font-bold text-ink hover:border-brand-300"
+                    className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3 text-sm font-bold text-ink hover:border-brand-300"
                   >
                     {t("common.edit")}
                   </Link>

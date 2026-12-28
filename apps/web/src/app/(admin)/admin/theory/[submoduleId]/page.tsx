@@ -42,7 +42,7 @@ export default async function EditTheoryPage({
       </Link>
 
       <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">
           {pickLabel(lang, sub)}
         </h1>
         <p className="mt-1 text-sm text-muted">

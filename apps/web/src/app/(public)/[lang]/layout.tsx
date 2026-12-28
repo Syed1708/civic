@@ -4,6 +4,8 @@ import { PublicFooter } from "@/components/public-footer";
 import { MaintenanceScreen } from "@/components/maintenance-screen";
 import { getSession } from "@/lib/session";
 import { getSiteSettings } from "@/lib/site-settings";
+import { getInitialDarkMode } from "@/lib/theme";
+import { publicPagesFromSettings } from "@/lib/public-pages";
 import { isSeoLocale } from "@/lib/seo-locales";
 
 export default async function PublicLayout({
@@ -25,12 +27,14 @@ export default async function PublicLayout({
   const user = session?.user
     ? { name: session.user.name, email: session.user.email }
     : null;
+  const pages = publicPagesFromSettings(site);
+  const initialDark = await getInitialDarkMode();
 
   return (
     <div className="mx-auto flex min-h-dvh w-full flex-col sm:w-[90%] lg:w-[85%]">
-      <PublicHeader lang={lang} user={user} />
+      <PublicHeader lang={lang} user={user} pages={pages} initialDark={initialDark} />
       <main className="flex-1 px-4 py-8 sm:px-6">{children}</main>
-      <PublicFooter lang={lang} />
+      <PublicFooter lang={lang} pages={pages} />
     </div>
   );
 }

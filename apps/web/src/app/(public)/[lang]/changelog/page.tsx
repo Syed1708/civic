@@ -6,6 +6,8 @@ import { getT } from "@/lib/i18n";
 import { pickText } from "@/lib/labels";
 import { INTL_LOCALES } from "@/lib/premium-shared";
 import { isSeoLocale, localizedAlternates } from "@/lib/seo-locales";
+import { getSiteSettings } from "@/lib/site-settings";
+import { isPublicPageEnabled } from "@/lib/public-pages";
 import { Badge } from "@/components/ui/badge";
 
 export async function generateMetadata({
@@ -15,6 +17,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   if (!isSeoLocale(lang)) return {};
+  const site = await getSiteSettings();
+  if (!isPublicPageEnabled(site, "changelog")) return {};
   const t = getT(lang);
   return {
     title: t("changelog.title"),
@@ -30,6 +34,8 @@ export default async function ChangelogPage({
 }) {
   const { lang } = await params;
   if (!isSeoLocale(lang)) notFound();
+  const site = await getSiteSettings();
+  if (!isPublicPageEnabled(site, "changelog")) notFound();
   const t = getT(lang);
   const dateFormatter = new Intl.DateTimeFormat(INTL_LOCALES[lang], {
     day: "numeric",
@@ -41,10 +47,10 @@ export default async function ChangelogPage({
   return (
     <div className="animate-in space-y-8">
       <header className="max-w-3xl">
-        <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-700">
+        <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-accent">
           <History className="size-5" />
         </span>
-        <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           {t("changelog.title")}
         </h1>
         <p className="mt-3 text-pretty text-base leading-relaxed text-ink-soft sm:text-lg">

@@ -137,7 +137,7 @@ export function ProfileSecurity({
   return (
     <section className="card overflow-hidden">
       <div className="flex items-start gap-3 border-b border-line px-5 py-4">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent">
           <ShieldCheck className="size-4" />
         </span>
         <div className="min-w-0">
@@ -153,9 +153,9 @@ export function ProfileSecurity({
       ) : null}
 
       {!emailVerified ? (
-        <div className="mx-5 mt-4 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
-          <p className="text-xs font-bold text-amber-900">{t("profile.verifyTitle")}</p>
-          <p className="mt-1 text-xs leading-relaxed text-amber-800">
+        <div className="mx-5 mt-4 rounded-xl border border-warn-200 bg-warn-50/60 p-3">
+          <p className="text-xs font-bold text-warn-900">{t("profile.verifyTitle")}</p>
+          <p className="mt-1 text-xs leading-relaxed text-warn-800">
             {emailConfigured ? t("profile.verifyBody") : t("profile.verifyUnavailable")}
           </p>
           {emailConfigured ? (
@@ -188,7 +188,7 @@ export function ProfileSecurity({
       <div className="divide-y divide-line">
         <div className="flex items-center justify-between gap-3 px-5 py-3.5">
           <div className="flex items-center gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-stone-100 text-ink-soft">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-strong text-ink-soft">
               <Mail className="size-4" />
             </span>
             <div>
@@ -203,7 +203,7 @@ export function ProfileSecurity({
 
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
           <div className="flex items-center gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-stone-100 text-ink-soft">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-strong text-ink-soft">
               <Link2 className="size-4" />
             </span>
             <div>
@@ -245,7 +245,7 @@ export function ProfileSecurity({
 
       <div className="border-t border-line px-5 py-4">
         <div className="flex items-center gap-2 text-sm font-bold text-ink">
-          <KeyRound className="size-4 text-brand-700" />
+          <KeyRound className="size-4 text-accent" />
           {hasPassword ? t("profile.changePassword") : t("profile.setPassword")}
         </div>
         <p className="mt-1 text-xs leading-relaxed text-muted">

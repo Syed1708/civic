@@ -713,6 +713,8 @@ export const en: Dict = {
   "admin.announcementText": "Announcement text",
   "admin.announcementPlaceholder": "E.g. New mock exams available this week.",
   "admin.registrationMaintenance": "Registration & maintenance",
+  "admin.publicPages": "Public pages",
+  "admin.publicPagesHint": "Show or hide the site's public pages. A disabled page returns a 404 and is removed from the menus and footer.",
   "admin.registrationMaintenanceHint": "Control access to the platform.",
   "admin.allowRegistration": "Allow new registrations",
   "admin.allowRegistrationHint": "When disabled, the registration page is closed and the API refuses new accounts.",

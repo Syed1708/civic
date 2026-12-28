@@ -44,7 +44,7 @@ function IntroStat({
   value: string;
 }) {
   return (
-    <div className="rounded-xl border border-line bg-white p-3.5">
+    <div className="rounded-xl border border-line bg-surface p-3.5">
       <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-muted">
         {icon}
         {label}
@@ -233,11 +233,11 @@ export function ExamRunner({
         <div className="card overflow-hidden">
           <div className="border-b border-line bg-brand-50/40 px-6 py-6">
             <div className="flex items-start gap-4">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-700 text-white">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-white">
                 <ClipboardCheck className="size-5" />
               </span>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wide text-brand-700">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-accent">
                   {t("exam.title")}
                 </p>
                 <h2 className="mt-0.5 text-xl font-extrabold tracking-tight text-ink">
@@ -268,7 +268,7 @@ export function ExamRunner({
             />
           </div>
 
-          <div className="border-t border-line bg-stone-50/50 px-6 py-4 text-xs leading-relaxed text-muted">
+          <div className="border-t border-line bg-surface-muted/50 px-6 py-4 text-xs leading-relaxed text-muted">
             <ul className="space-y-1.5">
               <li>• {t("exam.introRuleFrench")}</li>
               <li>• {t("exam.introRuleSkip")}</li>
@@ -289,7 +289,7 @@ export function ExamRunner({
               type="button"
               onClick={start}
               disabled={starting}
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800 disabled:opacity-60"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white transition-colors hover:bg-primary-hover disabled:opacity-60"
             >
               {starting ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -308,7 +308,7 @@ export function ExamRunner({
     return (
       <div className="grid min-h-[50vh] place-items-center">
         <div className="text-center">
-          <div className="mx-auto size-10 animate-spin rounded-full border-3 border-brand-200 border-t-brand-700" />
+          <div className="mx-auto size-10 animate-spin rounded-full border-3 border-brand-200 border-t-primary" />
           <p className="mt-4 text-sm font-semibold text-muted">{t("exam.grading")}</p>
         </div>
       </div>
@@ -319,18 +319,18 @@ export function ExamRunner({
     <div className="w-full">
       <div className="mb-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 text-xs font-bold">
-          <span className="hidden rounded-lg bg-white px-2.5 py-1.5 text-ink shadow-sm ring-1 ring-line sm:inline-flex">
+          <span className="hidden rounded-lg bg-surface px-2.5 py-1.5 text-ink shadow-sm ring-1 ring-line sm:inline-flex">
             {examLabel}
           </span>
-          <span className="rounded-lg bg-white px-2.5 py-1.5 text-ink shadow-sm ring-1 ring-line">
+          <span className="rounded-lg bg-surface px-2.5 py-1.5 text-ink shadow-sm ring-1 ring-line">
             {progressInfo.answered}/{progressInfo.total}
           </span>
           <span
             className={cn(
               "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 shadow-sm ring-1",
               urgent
-                ? "bg-bad-50 text-bad-700 ring-red-200"
-                : "bg-white text-ink-soft ring-line",
+                ? "bg-bad-50 text-bad-700 ring-bad-200"
+                : "bg-surface text-ink-soft ring-line",
             )}
           >
             <Clock className="size-3.5" />
@@ -341,7 +341,7 @@ export function ExamRunner({
         <button
           type="button"
           onClick={() => setConfirmFinish(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-bold text-ink-soft hover:border-bad-300 hover:text-bad-700"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-bold text-ink-soft hover:border-bad-300 hover:text-bad-700"
         >
           <Flag className="size-3.5" />
           {t("exam.finish")}
@@ -354,7 +354,7 @@ export function ExamRunner({
         <div className="card overflow-hidden">
           <div className="border-b border-line px-5 py-4">
             <div className="mb-2 flex items-center gap-2">
-              <span className="rounded-md bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              <span className="rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-bold text-white">
                 {progressInfo.answered + 1}
               </span>
               <span className="text-[10px] font-bold uppercase tracking-wide text-muted">
@@ -363,7 +363,7 @@ export function ExamRunner({
                   : t("question.kindKnowledge")}
               </span>
               {isMulti ? (
-                <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">
+                <span className="rounded-md bg-surface-strong px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">
                   {t("question.multipleChoice")}
                 </span>
               ) : null}
@@ -385,16 +385,16 @@ export function ExamRunner({
                     type="button"
                     onClick={() => toggleOption(option.id)}
                     className={cn(
-                      "flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-all hover:border-brand-300 hover:bg-brand-50/40 active:scale-[0.995]",
-                      picked ? "border-brand-400 bg-brand-50" : "border-line bg-white",
+                      "flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-all hover:border-brand-300 hover:bg-brand-50 active:scale-[0.995]",
+                      picked ? "border-accent bg-brand-50" : "border-line bg-surface",
                     )}
                   >
                     <span
                       className={cn(
                         "mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border text-[11px] font-bold",
                         picked
-                          ? "border-brand-500 bg-brand-500 text-white"
-                          : "border-stone-300 text-muted",
+                          ? "border-primary bg-primary text-white"
+                          : "border-line-strong text-muted",
                       )}
                     >
                       {String.fromCharCode(96 + option.ord)}
@@ -417,7 +417,7 @@ export function ExamRunner({
               type="button"
               onClick={skip}
               disabled={!canSkip(session)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink-soft transition-colors hover:border-brand-300 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink-soft transition-colors hover:border-brand-300 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <FastForward className="size-3.5" />
               {t("exam.skip")}
@@ -428,7 +428,7 @@ export function ExamRunner({
                 type="button"
                 onClick={() => choose(pending)}
                 disabled={pending.length === 0}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t("exam.validate")}
                 <ChevronRight className="size-4" />
@@ -455,14 +455,14 @@ export function ExamRunner({
               <button
                 type="button"
                 onClick={finishEarly}
-                className="h-11 rounded-xl bg-brand-700 text-sm font-bold text-white hover:bg-brand-800"
+                className="h-11 rounded-xl bg-primary text-sm font-bold text-white hover:bg-primary-hover"
               >
                 {t("exam.finishYes")}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmFinish(false)}
-                className="h-11 rounded-xl border border-line bg-white text-sm font-bold text-ink-soft"
+                className="h-11 rounded-xl border border-line bg-surface text-sm font-bold text-ink-soft"
               >
                 {t("train.continue")}
               </button>

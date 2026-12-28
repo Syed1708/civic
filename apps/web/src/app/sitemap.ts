@@ -1,13 +1,17 @@
 import type { MetadataRoute } from "next";
 import { EXAM_SLUGS, SEO_LOCALES } from "@/lib/seo-locales";
+import { getSiteSettings } from "@/lib/site-settings";
+import { publicPagesFromSettings } from "@/lib/public-pages";
 
 function baseUrl() {
   return (process.env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000").replace(/\/+$/, "");
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = baseUrl();
   const now = new Date();
+  const site = await getSiteSettings();
+  const pages = publicPagesFromSettings(site);
 
   const entries: MetadataRoute.Sitemap = [
     { url: `${base}/`, lastModified: now, changeFrequency: "weekly", priority: 1 },
@@ -28,23 +32,55 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   const publicPaths = [
-    { path: "/examen-civique", priority: 0.9, changeFrequency: "monthly" as const },
+    {
+      path: "/examen-civique",
+      page: "examGuide" as const,
+      priority: 0.9,
+      changeFrequency: "monthly" as const,
+    },
     ...EXAM_SLUGS.map((slug) => ({
       path: `/examen-civique/${slug}`,
+      page: "examGuide" as const,
       priority: 0.8,
       changeFrequency: "monthly" as const,
     })),
-    { path: "/reponses", priority: 0.8, changeFrequency: "monthly" as const },
+    {
+      path: "/reponses",
+      page: "answers" as const,
+      priority: 0.8,
+      changeFrequency: "monthly" as const,
+    },
     ...EXAM_SLUGS.map((slug) => ({
       path: `/reponses/${slug}`,
+      page: "answers" as const,
       priority: 0.9,
       changeFrequency: "weekly" as const,
     })),
-    { path: "/ressources", priority: 0.5, changeFrequency: "yearly" as const },
-    { path: "/organismes", priority: 0.6, changeFrequency: "monthly" as const },
-    { path: "/changelog", priority: 0.4, changeFrequency: "monthly" as const },
-    { path: "/a-propos", priority: 0.4, changeFrequency: "yearly" as const },
-  ];
+    {
+      path: "/ressources",
+      page: "resources" as const,
+      priority: 0.5,
+      changeFrequency: "yearly" as const,
+    },
+    {
+      path: "/organismes",
+      page: "organismes" as const,
+      priority: 0.6,
+      changeFrequency: "monthly" as const,
+    },
+    {
+      path: "/changelog",
+      page: "changelog" as const,
+      priority: 0.4,
+      changeFrequency: "monthly" as const,
+    },
+    {
+      path: "/a-propos",
+      page: "about" as const,
+      priority: 0.4,
+      changeFrequency: "yearly" as const,
+    },
+  ].filter((item) => pages[item.page]);
 
   for (const item of publicPaths) {
     const languages: Record<string, string> = {};

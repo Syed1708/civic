@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ResetPasswordForm } from "@/components/reset-password-form";
+import { DarkModeToggle } from "@/components/dark-mode-toggle";
 import { Logo } from "@/components/logo";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
+import { getInitialDarkMode } from "@/lib/theme";
 
 export async function generateMetadata() {
   const lang = await getLang();
@@ -11,11 +13,16 @@ export async function generateMetadata() {
   return { title: t("auth.resetTitle") };
 }
 
-export default function ResetPasswordPage() {
+export default async function ResetPasswordPage() {
+  const initialDark = await getInitialDarkMode();
+
   return (
-    <div className="grid min-h-dvh place-items-center px-5 py-12">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex justify-center">
+    <div className="relative grid min-h-dvh place-items-center bg-canvas px-5 py-14">
+      <div className="absolute end-5 top-5">
+        <DarkModeToggle initialDark={initialDark} />
+      </div>
+      <div className="w-full max-w-[25rem]">
+        <div className="mb-7 flex justify-center">
           <Link href="/">
             <Logo />
           </Link>

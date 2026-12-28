@@ -15,6 +15,12 @@ export interface SiteSettings {
   defaultShowFrench: boolean;
   defaultShowTranslation: boolean;
   registrationEnabled: boolean;
+  pageExamGuideEnabled: boolean;
+  pageAnswersEnabled: boolean;
+  pageResourcesEnabled: boolean;
+  pageOrganismesEnabled: boolean;
+  pageAboutEnabled: boolean;
+  pageChangelogEnabled: boolean;
   maintenanceMode: boolean;
   maintenanceMessage: string | null;
   announcementEnabled: boolean;
@@ -38,6 +44,12 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   defaultShowFrench: true,
   defaultShowTranslation: true,
   registrationEnabled: true,
+  pageExamGuideEnabled: true,
+  pageAnswersEnabled: true,
+  pageResourcesEnabled: true,
+  pageOrganismesEnabled: true,
+  pageAboutEnabled: true,
+  pageChangelogEnabled: true,
   maintenanceMode: false,
   maintenanceMessage: null,
   announcementEnabled: false,
@@ -61,6 +73,12 @@ export interface SiteSettingsInput {
   defaultShowFrench?: unknown;
   defaultShowTranslation?: unknown;
   registrationEnabled?: unknown;
+  pageExamGuideEnabled?: unknown;
+  pageAnswersEnabled?: unknown;
+  pageResourcesEnabled?: unknown;
+  pageOrganismesEnabled?: unknown;
+  pageAboutEnabled?: unknown;
+  pageChangelogEnabled?: unknown;
   maintenanceMode?: unknown;
   maintenanceMessage?: unknown;
   announcementEnabled?: unknown;
@@ -120,6 +138,19 @@ export function validateSiteSettings(
   for (const [, value] of booleans) {
     if (typeof value !== "boolean") return t("error.booleanSetting");
   }
+  const pageFlags = [
+    payload.pageExamGuideEnabled,
+    payload.pageAnswersEnabled,
+    payload.pageResourcesEnabled,
+    payload.pageOrganismesEnabled,
+    payload.pageAboutEnabled,
+    payload.pageChangelogEnabled,
+  ];
+  for (const value of pageFlags) {
+    if (value !== undefined && typeof value !== "boolean") {
+      return t("error.booleanSetting");
+    }
+  }
 
   if (
     payload.maintenanceMessage != null &&
@@ -172,6 +203,12 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     defaultShowFrench: row.defaultShowFrench,
     defaultShowTranslation: row.defaultShowTranslation,
     registrationEnabled: row.registrationEnabled,
+    pageExamGuideEnabled: row.pageExamGuideEnabled,
+    pageAnswersEnabled: row.pageAnswersEnabled,
+    pageResourcesEnabled: row.pageResourcesEnabled,
+    pageOrganismesEnabled: row.pageOrganismesEnabled,
+    pageAboutEnabled: row.pageAboutEnabled,
+    pageChangelogEnabled: row.pageChangelogEnabled,
     maintenanceMode: row.maintenanceMode,
     maintenanceMessage: row.maintenanceMessage,
     announcementEnabled: row.announcementEnabled,
@@ -203,6 +240,24 @@ export async function updateSiteSettings(
     defaultShowFrench: Boolean(payload.defaultShowFrench),
     defaultShowTranslation: Boolean(payload.defaultShowTranslation),
     registrationEnabled: Boolean(payload.registrationEnabled),
+    ...(typeof payload.pageExamGuideEnabled === "boolean"
+      ? { pageExamGuideEnabled: payload.pageExamGuideEnabled }
+      : {}),
+    ...(typeof payload.pageAnswersEnabled === "boolean"
+      ? { pageAnswersEnabled: payload.pageAnswersEnabled }
+      : {}),
+    ...(typeof payload.pageResourcesEnabled === "boolean"
+      ? { pageResourcesEnabled: payload.pageResourcesEnabled }
+      : {}),
+    ...(typeof payload.pageOrganismesEnabled === "boolean"
+      ? { pageOrganismesEnabled: payload.pageOrganismesEnabled }
+      : {}),
+    ...(typeof payload.pageAboutEnabled === "boolean"
+      ? { pageAboutEnabled: payload.pageAboutEnabled }
+      : {}),
+    ...(typeof payload.pageChangelogEnabled === "boolean"
+      ? { pageChangelogEnabled: payload.pageChangelogEnabled }
+      : {}),
     maintenanceMode: Boolean(payload.maintenanceMode),
     maintenanceMessage:
       typeof payload.maintenanceMessage === "string" && payload.maintenanceMessage.trim()

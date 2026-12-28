@@ -32,8 +32,8 @@ const PAGE_SIZE = 40;
 const STATUS = {
   PUBLISHED: { dot: "bg-ok-500", labelKey: "status.published" },
   REVIEW: { dot: "bg-brand-400", labelKey: "status.review" },
-  DRAFT: { dot: "bg-stone-300", labelKey: "status.draft" },
-  RETIRED: { dot: "bg-stone-400", labelKey: "status.retired" },
+  DRAFT: { dot: "bg-line-strong", labelKey: "status.draft" },
+  RETIRED: { dot: "bg-muted/60", labelKey: "status.retired" },
 } as const;
 
 const MEDIA_KEYS: Record<string, TranslationKey> = {
@@ -151,7 +151,7 @@ export default async function AdminQuestionsPage({
               <a
                 key={item.format}
                 href={`/api/admin/questions/export?format=${item.format}`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-xs font-bold text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-xs font-bold text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
               >
                 <Download className="size-3.5" />
                 {item.label}
@@ -159,7 +159,7 @@ export default async function AdminQuestionsPage({
             ))}
             <Link
               href={`/admin/questions/new${moduleCode ? `?module=${moduleCode}` : ""}`}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-800"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-primary-hover"
             >
               <Plus className="size-4" />
               {t("admin.newQuestion")}
@@ -169,7 +169,7 @@ export default async function AdminQuestionsPage({
       />
 
       <form
-        className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-2 sm:flex-row sm:items-center"
+        className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-2 sm:flex-row sm:items-center"
         action="/admin/questions"
       >
         <div className="relative flex-1">
@@ -179,14 +179,14 @@ export default async function AdminQuestionsPage({
             defaultValue={q ?? ""}
             placeholder={t("admin.searchQuestionPlaceholder")}
             aria-label={t("admin.searchQuestion")}
-            className="h-10 w-full rounded-xl border-0 bg-transparent pl-9 pr-3 text-sm placeholder:text-muted focus:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-brand-200"
+            className="h-10 w-full rounded-xl border-0 bg-transparent pl-9 pr-3 text-sm placeholder:text-muted focus:bg-surface-muted focus:outline-none focus:ring-2 focus:ring-accent/20"
           />
         </div>
         <select
           name="module"
           defaultValue={moduleCode ?? ""}
           aria-label={t("admin.filterByModule")}
-          className="h-10 rounded-xl border border-line bg-stone-50 px-3 text-sm text-ink focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100 sm:border-0"
+          className="h-10 rounded-xl border border-line bg-surface-muted px-3 text-sm text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15 sm:border-0"
         >
           <option value="">{t("admin.allModules")}</option>
           {modules.map((mod) => (
@@ -197,7 +197,7 @@ export default async function AdminQuestionsPage({
         </select>
         <button
           type="submit"
-          className="h-10 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50/40"
+          className="h-10 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50"
         >
           {t("admin.filter")}
         </button>
@@ -221,7 +221,7 @@ export default async function AdminQuestionsPage({
           const mediaKinds = new Set(group.map((row) => row.media[0]?.kind ?? "TEXT"));
           const statusMeta = STATUS[primary.status as keyof typeof STATUS];
           const status = statusMeta ?? {
-            dot: "bg-stone-300",
+            dot: "bg-line-strong",
             label: primary.status,
           };
           const statusLabel = statusMeta ? t(statusMeta.labelKey) : primary.status;
@@ -255,9 +255,9 @@ export default async function AdminQuestionsPage({
             <li key={primary.groupId ?? primary.id}>
               <Link
                 href={`/admin/questions/${primary.id}`}
-                className="card group flex items-start gap-3.5 p-4 transition-colors hover:border-brand-200 hover:bg-white"
+                className="card group flex items-start gap-3.5 p-4 transition-colors hover:border-brand-200 hover:bg-surface"
               >
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-stone-100 text-ink-soft transition-colors group-hover:bg-brand-50 group-hover:text-brand-700">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-surface-strong text-ink-soft transition-colors group-hover:bg-brand-50 group-hover:text-accent">
                   <Icon className="size-5" />
                 </span>
 
@@ -267,14 +267,14 @@ export default async function AdminQuestionsPage({
                       <span className={cn("size-1.5 rounded-full", status.dot)} />
                       {statusLabel}
                     </span>
-                    <span aria-hidden className="text-stone-300">
+                    <span aria-hidden className="text-muted/50">
                       ·
                     </span>
                     <span className="truncate">
                       {sub ? `${sub.module.code} › ${sub.code}` : t("admin.noSubmodule")}
                     </span>
                     {group.length > 1 ? (
-                      <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-800 ring-1 ring-brand-100">
+                      <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-accent ring-1 ring-accent/20">
                         {t("admin.partsCount", { count: group.length })}
                       </span>
                     ) : null}
@@ -324,7 +324,7 @@ export default async function AdminQuestionsPage({
 
       {pageGroups.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 p-10 text-center">
-          <span className="grid size-12 place-items-center rounded-2xl bg-stone-100 text-muted">
+          <span className="grid size-12 place-items-center rounded-2xl bg-surface-strong text-muted">
             <FileQuestion className="size-5" />
           </span>
           <div>
@@ -335,7 +335,7 @@ export default async function AdminQuestionsPage({
           </div>
           <Link
             href="/admin/questions/new"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white transition-colors hover:bg-brand-800"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white transition-colors hover:bg-primary-hover"
           >
             <Plus className="size-4" />
             Nouvelle question
@@ -355,14 +355,14 @@ export default async function AdminQuestionsPage({
                 <Link
                   href={pageHref(safePage - 1)}
                   aria-label={t("common.previousPage")}
-                  className="grid size-8 place-items-center rounded-lg border border-line bg-white text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
+                  className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
                 >
                   <ChevronLeft className="size-4" />
                 </Link>
               ) : (
                 <span
                   aria-disabled="true"
-                  className="grid size-8 place-items-center rounded-lg border border-line bg-stone-50 text-stone-300"
+                  className="grid size-8 place-items-center rounded-lg border border-line bg-surface-muted text-muted/50"
                 >
                   <ChevronLeft className="size-4" />
                 </span>
@@ -384,8 +384,8 @@ export default async function AdminQuestionsPage({
                     aria-current={item === safePage ? "page" : undefined}
                     className={
                       item === safePage
-                        ? "grid size-8 place-items-center rounded-lg bg-brand-700 text-xs font-bold text-white"
-                        : "grid size-8 place-items-center rounded-lg border border-line bg-white text-xs font-bold text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
+                        ? "grid size-8 place-items-center rounded-lg bg-primary text-xs font-bold text-white"
+                        : "grid size-8 place-items-center rounded-lg border border-line bg-surface text-xs font-bold text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
                     }
                   >
                     {item}
@@ -397,14 +397,14 @@ export default async function AdminQuestionsPage({
                 <Link
                   href={pageHref(safePage + 1)}
                   aria-label={t("common.nextPage")}
-                  className="grid size-8 place-items-center rounded-lg border border-line bg-white text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
+                  className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-ink-soft transition-colors hover:border-brand-300 hover:text-ink"
                 >
                   <ChevronRight className="size-4" />
                 </Link>
               ) : (
                 <span
                   aria-disabled="true"
-                  className="grid size-8 place-items-center rounded-lg border border-line bg-stone-50 text-stone-300"
+                  className="grid size-8 place-items-center rounded-lg border border-line bg-surface-muted text-muted/50"
                 >
                   <ChevronRight className="size-4" />
                 </span>

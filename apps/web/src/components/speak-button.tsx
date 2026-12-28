@@ -73,7 +73,7 @@ export function SpeakButton({
       aria-label={label}
       aria-pressed={speaking}
       className={cn(
-        "inline-grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-white text-brand-700 transition-colors hover:border-brand-300",
+        "inline-grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-surface text-accent transition-colors hover:border-brand-300",
         className,
       )}
     >

@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { useLang } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
-import { Input, Label, FieldError } from "@/components/ui/input";
+import { Input, Label } from "@/components/ui/input";
 import { TurnstileWidget, useCaptchaToken } from "@/components/turnstile-widget";
 
 export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boolean }) {
@@ -46,22 +46,24 @@ export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boole
   }
 
   return (
-    <div className="w-full max-w-sm">
-      <h1 className="text-2xl font-extrabold tracking-tight text-ink">{t("auth.forgotTitle")}</h1>
-      <p className="mt-1.5 text-sm text-muted">{t("auth.forgotSubtitle")}</p>
+    <div className="w-full">
+      <h1 className="text-[1.9rem] font-semibold leading-tight tracking-tight text-ink">
+        {t("auth.forgotTitle")}
+      </h1>
+      <p className="mt-2 text-sm leading-relaxed text-muted">{t("auth.forgotSubtitle")}</p>
 
       {!emailConfigured ? (
-        <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs font-semibold text-amber-800">
+        <p className="mt-5 rounded-xl border border-warn-200 bg-warn-50 px-3.5 py-3 text-xs font-semibold leading-relaxed text-warn-800">
           {t("auth.forgotUnavailable")}
         </p>
       ) : null}
 
       {sent ? (
-        <p className="mt-6 rounded-xl border border-ok-200 bg-ok-50/60 p-4 text-sm text-ok-900">
+        <p className="mt-6 rounded-xl border border-ok-200 bg-ok-50/70 p-4 text-sm leading-relaxed text-ok-900">
           {t("auth.forgotSent")}
         </p>
       ) : (
-        <form onSubmit={handleSubmit} className="mt-6 grid gap-4">
+        <form onSubmit={handleSubmit} className="mt-7 grid gap-4">
           <div>
             <Label htmlFor="email">{t("auth.email")}</Label>
             <Input
@@ -73,7 +75,14 @@ export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boole
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
-          <FieldError>{error}</FieldError>
+          {error ? (
+            <p
+              role="alert"
+              className="rounded-xl border border-bad-200 bg-bad-50/70 px-3.5 py-2.5 text-sm font-medium leading-relaxed text-bad-800"
+            >
+              {error}
+            </p>
+          ) : null}
           {captcha.siteKey ? (
             <TurnstileWidget
               siteKey={captcha.siteKey}
@@ -88,8 +97,8 @@ export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boole
         </form>
       )}
 
-      <p className="mt-5 text-center text-sm text-muted">
-        <Link href="/login" className="font-bold text-brand-700 hover:underline">
+      <p className="mt-6 text-center text-sm text-muted">
+        <Link href="/login" className="font-semibold text-accent hover:underline">
           {t("auth.backToLogin")}
         </Link>
       </p>

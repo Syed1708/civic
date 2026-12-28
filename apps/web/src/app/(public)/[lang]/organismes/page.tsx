@@ -15,6 +15,8 @@ import { getT } from "@/lib/i18n";
 import { INTL_LOCALES } from "@/lib/premium-shared";
 import { isSeoLocale, localizedAlternates } from "@/lib/seo-locales";
 import { getLicenceStats } from "@/lib/public-content";
+import { getSiteSettings } from "@/lib/site-settings";
+import { isPublicPageEnabled } from "@/lib/public-pages";
 import { B2bQuoteForm } from "@/components/b2b-quote-form";
 import type { TranslationKey } from "@civic/i18n";
 
@@ -54,6 +56,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   if (!isSeoLocale(lang)) return {};
+  const site = await getSiteSettings();
+  if (!isPublicPageEnabled(site, "organismes")) return {};
   const t = getT(lang);
   return {
     title: t("b2b.title"),
@@ -69,6 +73,8 @@ export default async function OrganismesPage({
 }) {
   const { lang } = await params;
   if (!isSeoLocale(lang)) notFound();
+  const site = await getSiteSettings();
+  if (!isPublicPageEnabled(site, "organismes")) notFound();
   const t = getT(lang);
   const num = new Intl.NumberFormat(INTL_LOCALES[lang]);
   const { knowledgeCount } = await getLicenceStats();
@@ -83,11 +89,11 @@ export default async function OrganismesPage({
   return (
     <div className="animate-in space-y-10">
       <header className="max-w-3xl">
-        <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white px-3 py-1 text-xs font-bold uppercase tracking-wide text-brand-800">
+        <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-surface px-3 py-1 text-xs font-bold uppercase tracking-wide text-accent">
           <Building2 className="size-3.5" />
           {t("b2b.badge")}
         </span>
-        <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           {t("b2b.title")}
         </h1>
         <p className="mt-3 text-pretty text-base leading-relaxed text-ink-soft sm:text-lg">
@@ -100,7 +106,7 @@ export default async function OrganismesPage({
           const Icon = stat.icon;
           return (
             <div key={stat.label} className="card flex items-center gap-3 p-4">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent">
                 <Icon className="size-4" />
               </span>
               <div className="min-w-0">
@@ -124,7 +130,7 @@ export default async function OrganismesPage({
             <ul className="mt-4 grid gap-2.5">
               {INCLUDE_KEYS.map((key) => (
                 <li key={key} className="flex items-start gap-2 text-sm leading-relaxed text-ink-soft">
-                  <Check className="mt-0.5 size-4 shrink-0 text-brand-700" />
+                  <Check className="mt-0.5 size-4 shrink-0 text-accent" />
                   <span>{t(key)}</span>
                 </li>
               ))}
@@ -133,7 +139,7 @@ export default async function OrganismesPage({
 
           <section className="card p-5 sm:p-6">
             <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent">
                 <FileText className="size-5" />
               </span>
               <div className="min-w-0">
@@ -147,7 +153,7 @@ export default async function OrganismesPage({
                   {["JSON", "CSV / Excel", "Moodle XML"].map((format) => (
                     <span
                       key={format}
-                      className="rounded-full border border-line bg-stone-50 px-2.5 py-1 font-mono text-[11px] font-bold text-ink-soft"
+                      className="rounded-full border border-line bg-surface-muted px-2.5 py-1 font-mono text-[11px] font-bold text-ink-soft"
                     >
                       {format}
                     </span>
@@ -167,9 +173,9 @@ export default async function OrganismesPage({
                 <a
                   key={item.format}
                   href={`/api/organismes/echantillon?format=${item.format}`}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 text-sm font-bold text-ink hover:border-brand-300"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-sm font-bold text-ink hover:border-brand-300"
                 >
-                  <Download className="size-4 text-brand-700" />
+                  <Download className="size-4 text-accent" />
                   {t(item.labelKey)}
                 </a>
               ))}
@@ -181,7 +187,7 @@ export default async function OrganismesPage({
             <h2 className="text-lg font-extrabold tracking-tight text-ink">
               {t("b2b.pricingTitle")}
             </h2>
-            <p className="mt-2 text-xl font-extrabold tracking-tight text-brand-700">
+            <p className="mt-2 text-xl font-extrabold tracking-tight text-accent">
               {t("b2b.pricingValue")}
             </p>
             <p className="mt-2 text-sm leading-relaxed text-ink-soft">{t("b2b.pricingBody")}</p>
@@ -194,7 +200,7 @@ export default async function OrganismesPage({
             <ol className="mt-4 grid gap-2.5">
               {STEP_KEYS.map((key, index) => (
                 <li key={key} className="flex items-start gap-3 text-sm leading-relaxed text-ink-soft">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-50 text-[11px] font-extrabold text-brand-800">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-50 text-[11px] font-extrabold text-accent">
                     {num.format(index + 1)}
                   </span>
                   <span>{t(key)}</span>

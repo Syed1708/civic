@@ -91,15 +91,15 @@ export default async function AdminLeadsPage({
               className={cn(
                 "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors",
                 active
-                  ? "bg-brand-700 text-white"
-                  : "border border-line bg-white text-muted hover:border-brand-300 hover:text-ink",
+                  ? "bg-primary text-white"
+                  : "border border-line bg-surface text-muted hover:border-brand-300 hover:text-ink",
               )}
             >
               {t(LEAD_STATUS_KEYS[status])}
               <span
                 className={cn(
                   "rounded-full px-1.5 text-[10px] font-bold",
-                  active ? "bg-white/20 text-white" : "bg-stone-100 text-muted",
+                  active ? "bg-surface/20 text-white" : "bg-surface-strong text-muted",
                 )}
               >
                 {countMap[status]}
@@ -135,17 +135,17 @@ export default async function AdminLeadsPage({
                 </div>
 
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <div className="rounded-xl bg-stone-50 px-3.5 py-2.5">
+                  <div className="rounded-xl bg-surface-muted px-3.5 py-2.5">
                     <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
                       {t("admin.leadContact")}
                     </p>
                     <p className="mt-1 text-sm font-semibold text-ink">{lead.contactName}</p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-muted">
-                      <a href={`mailto:${lead.email}`} className="text-brand-700 hover:underline">
+                      <a href={`mailto:${lead.email}`} className="text-accent hover:underline">
                         {lead.email}
                       </a>
                       {lead.phone ? (
-                        <a href={`tel:${lead.phone}`} className="text-brand-700 hover:underline">
+                        <a href={`tel:${lead.phone}`} className="text-accent hover:underline">
                           {lead.phone}
                         </a>
                       ) : null}
@@ -154,7 +154,7 @@ export default async function AdminLeadsPage({
                       ) : null}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-stone-50 px-3.5 py-2.5">
+                  <div className="rounded-xl bg-surface-muted px-3.5 py-2.5">
                     <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
                       {t("admin.leadMessage")}
                     </p>

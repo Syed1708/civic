@@ -8,7 +8,7 @@ import { B2B_LIMITS, isValidLeadEmail } from "@/lib/b2b-shared";
 import { TurnstileWidget, useCaptchaToken } from "@/components/turnstile-widget";
 
 const inputClass =
-  "h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm text-ink placeholder:text-muted focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100";
+  "h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15";
 
 export function B2bQuoteForm({ lang }: { lang: Lang }) {
   const t = getT(lang);
@@ -103,7 +103,7 @@ export function B2bQuoteForm({ lang }: { lang: Lang }) {
   if (sent) {
     return (
       <p className="flex items-start gap-2 rounded-xl bg-ok-50 px-4 py-3 text-sm font-semibold text-ok-800">
-        <Check className="mt-0.5 size-4 shrink-0 text-ok-600" />
+        <Check className="mt-0.5 size-4 shrink-0 text-ok-700" />
         {t("b2b.success")}
       </p>
     );
@@ -193,7 +193,7 @@ export function B2bQuoteForm({ lang }: { lang: Lang }) {
           maxLength={B2B_LIMITS.message.max}
           placeholder={t("b2b.messagePlaceholder")}
           required
-          className="w-full resize-y rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
+          className="w-full resize-y rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
         />
       </label>
 
@@ -210,7 +210,7 @@ export function B2bQuoteForm({ lang }: { lang: Lang }) {
       <button
         type="submit"
         disabled={busy}
-        className="inline-flex h-11 items-center justify-center rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800 disabled:opacity-50"
+        className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-white transition-colors hover:bg-primary-hover disabled:opacity-50"
       >
         {busy ? t("b2b.sending") : t("b2b.submit")}
       </button>

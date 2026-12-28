@@ -661,6 +661,12 @@ model SiteSetting {
   defaultShowFrench       Boolean  @default(true)
   defaultShowTranslation  Boolean  @default(true)
   registrationEnabled     Boolean  @default(true)
+  pageExamGuideEnabled    Boolean  @default(true)
+  pageAnswersEnabled      Boolean  @default(true)
+  pageResourcesEnabled    Boolean  @default(true)
+  pageOrganismesEnabled   Boolean  @default(true)
+  pageAboutEnabled        Boolean  @default(true)
+  pageChangelogEnabled    Boolean  @default(true)
   maintenanceMode         Boolean  @default(false)
   maintenanceMessage      String?  @db.Text
   announcementEnabled     Boolean  @default(false)

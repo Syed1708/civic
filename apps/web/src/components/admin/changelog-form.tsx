@@ -30,7 +30,7 @@ const LANGUAGE_FIELDS: {
 ];
 
 const inputClass =
-  "h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm text-ink placeholder:text-muted focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100";
+  "h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15";
 
 export function ChangelogForm({
   id,
@@ -131,7 +131,7 @@ export function ChangelogForm({
               rows={5}
               maxLength={20000}
               required={field.lang === "fr"}
-              className="w-full resize-y rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100"
+              className="w-full resize-y rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
             />
           </label>
         </section>

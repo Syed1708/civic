@@ -20,12 +20,12 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <div className="grid min-h-[60vh] place-items-center px-5 py-12">
+    <div className="grid min-h-[60vh] place-items-center bg-canvas px-5 py-12">
       <div className="card w-full max-w-md p-8 text-center">
-        <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-bad-50 text-bad-700">
+        <span className="mx-auto grid size-12 place-items-center rounded-2xl border border-bad-200 bg-bad-50 text-bad-700">
           <AlertTriangle className="size-5" />
         </span>
-        <h1 className="mt-4 text-xl font-extrabold tracking-tight text-ink">
+        <h1 className="mt-4 text-xl font-semibold leading-tight tracking-tight text-ink">
           {t("errorPage.title")}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">{t("errorPage.body")}</p>
@@ -38,7 +38,7 @@ export default function ErrorPage({
           </Button>
           <Link
             href="/"
-            className="inline-flex h-11 items-center rounded-xl border border-line bg-white px-5 text-sm font-bold text-ink hover:border-brand-300"
+            className="inline-flex h-11 items-center rounded-xl border border-line bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-surface-muted"
           >
             {t("errorPage.home")}
           </Link>

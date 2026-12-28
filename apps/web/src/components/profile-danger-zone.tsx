@@ -140,7 +140,7 @@ export function ProfileDangerZone({
                 {t("profile.deleteAccountHint")}
               </p>
               {!hasPassword ? (
-                <p className="mt-1 text-xs leading-relaxed text-amber-800">
+                <p className="mt-1 text-xs leading-relaxed text-warn-800">
                   {t("profile.deleteAccountGoogleHint")}
                 </p>
               ) : null}

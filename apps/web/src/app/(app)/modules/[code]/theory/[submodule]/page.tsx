@@ -68,7 +68,7 @@ export default async function SubmoduleTheoryPage({
           <ArrowLeft className="size-3.5" />
           {mod.label}
         </Link>
-        <Link href="/theory" className="text-brand-700 hover:underline">
+        <Link href="/theory" className="text-accent hover:underline">
           {t("theory.back")}
         </Link>
       </div>
@@ -77,10 +77,10 @@ export default async function SubmoduleTheoryPage({
         <div className="flex items-start gap-4 p-5 sm:p-6">
           <ModuleIcon icon={mod.icon} color={mod.color} />
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-brand-700">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-accent">
               {sub.label}
             </p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">
               {title || sub.label}
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-muted">
@@ -109,7 +109,7 @@ export default async function SubmoduleTheoryPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/practice/${mod.code}/${sub.code}`}
-          className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800"
+          className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"
         >
           <Play className="size-4" />
           {t("train.start")}
@@ -119,7 +119,7 @@ export default async function SubmoduleTheoryPage({
           {previousSub ? (
             <Link
               href={`/modules/${mod.code}/theory/${previousSub.code}`}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 text-xs font-bold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50/40"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-xs font-bold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50"
             >
               <ArrowLeft className="size-3.5" />
               {t("theory.previous")}
@@ -128,7 +128,7 @@ export default async function SubmoduleTheoryPage({
           {nextSub ? (
             <Link
               href={`/modules/${mod.code}/theory/${nextSub.code}`}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 text-xs font-bold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50/40"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-xs font-bold text-ink transition-colors hover:border-brand-300 hover:bg-brand-50"
             >
               {t("theory.next")}
               <ArrowRight className="size-3.5" />

@@ -17,7 +17,7 @@ export function QuestionMedia({ media, lang }: { media: MediaAsset[]; lang: Lang
               key={asset.id}
               lang={lang}
               dir={isRtl(lang) ? "rtl" : "ltr"}
-              className="rounded-xl bg-stone-50 px-3.5 py-2.5 text-sm leading-relaxed text-ink"
+              className="rounded-xl bg-surface-muted px-3.5 py-2.5 text-sm leading-relaxed text-ink"
             >
               {text}
             </p>

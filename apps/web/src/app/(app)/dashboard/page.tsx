@@ -1,5 +1,14 @@
 import Link from "next/link";
-import { ArrowRight, ClipboardCheck, Crown, Flame, LayoutDashboard, Target, Repeat2 } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  ClipboardCheck,
+  Crown,
+  Flame,
+  LayoutDashboard,
+  Repeat2,
+  Target,
+} from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
@@ -54,7 +63,7 @@ export default async function DashboardPage() {
         actions={
           <Link
             href="/exam"
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover"
           >
             <ClipboardCheck className="size-4" />
             {t("exam.start")}
@@ -63,11 +72,11 @@ export default async function DashboardPage() {
       />
 
       {!access.hasPremium ? (
-        <section className="card flex flex-wrap items-center justify-between gap-3 border-brand-200 bg-brand-50/40 p-4">
+        <section className="card flex flex-wrap items-center justify-between gap-4 border-brand-200/80 bg-brand-50/70 p-4 sm:px-5">
           <p className="text-sm font-semibold text-ink">{t("premium.upsellShort")}</p>
           <Link
             href="/premium"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-800"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-white transition-colors hover:bg-primary-hover"
           >
             <Crown className="size-3.5" />
             {t("premium.cta")}
@@ -95,24 +104,26 @@ export default async function DashboardPage() {
           hint={t("progress.reviewNow")}
           href="/review"
         />
-        <div className="card p-4">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted">
-            <span className="text-brand-600">◎</span>
+        <div className="card p-5">
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+            <CalendarDays className="size-4 text-accent" />
             {t("progress.today")}
           </div>
-          <div className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
+          <div className="mt-2.5 flex items-baseline gap-1.5 font-display text-[2rem] font-semibold leading-none tracking-tight text-ink tabular-nums">
             {dailyCount}
-            <span className="text-sm font-semibold text-muted"> / {settings.dailyGoal}</span>
+            <span className="font-sans text-sm font-medium text-muted">/ {settings.dailyGoal}</span>
           </div>
-          <Progress value={goalPct} className="mt-3" tone={goalPct >= 100 ? "ok" : "brand"} />
+          <Progress value={goalPct} className="mt-4" tone={goalPct >= 100 ? "ok" : "brand"} />
         </div>
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="card overflow-hidden">
-          <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-            <h2 className="text-sm font-bold text-ink">{t("progress.byModule")}</h2>
-            <Link href="/modules" className="text-xs font-bold text-brand-700 hover:underline">
+          <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+              {t("progress.byModule")}
+            </h2>
+            <Link href="/modules" className="text-xs font-semibold text-accent hover:underline">
               {t("nav.modules")}
             </Link>
           </div>
@@ -132,7 +143,7 @@ export default async function DashboardPage() {
                 <li key={stat.code}>
                   <Link
                     href={`/modules/${stat.code}`}
-                    className="flex items-center gap-3.5 px-5 py-3 transition-colors hover:bg-brand-50/40"
+                    className="flex items-center gap-3.5 px-5 py-3.5 transition-colors hover:bg-brand-50"
                   >
                     <ModuleIcon icon={stat.icon} color={stat.color} />
                     <span className="min-w-0 flex-1">
@@ -140,7 +151,7 @@ export default async function DashboardPage() {
                         <span className="truncate text-sm font-semibold text-ink">{stat.label}</span>
                         <span
                           className={cn(
-                            "shrink-0 text-xs font-bold",
+                            "shrink-0 text-xs font-semibold tabular-nums",
                             completion.completed ? "text-ok-700" : "text-muted",
                           )}
                         >
@@ -149,10 +160,10 @@ export default async function DashboardPage() {
                       </span>
                       <Progress
                         value={completion.percent}
-                        className="mt-1.5"
+                        className="mt-2"
                         tone={completion.completed ? "ok" : "brand"}
                       />
-                      <span className="mt-1 block text-[11px] font-semibold text-muted">
+                      <span className="mt-1.5 block text-[11px] font-medium text-muted">
                         {t("train.questionsMastered", {
                           done: completion.mastered,
                           total: completion.total,
@@ -169,7 +180,9 @@ export default async function DashboardPage() {
 
         <div className="card overflow-hidden">
           <div className="border-b border-line px-5 py-3.5">
-            <h2 className="text-sm font-bold text-ink">{t("progress.recent")}</h2>
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+              {t("progress.recent")}
+            </h2>
           </div>
           {overview.recentAttempts.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-muted">{t("progress.none")}</p>
@@ -179,7 +192,7 @@ export default async function DashboardPage() {
                 <li key={attempt.id}>
                   <Link
                     href={`/exam/${attempt.id}`}
-                    className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-brand-50/40"
+                    className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-brand-50"
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-ink">
@@ -194,7 +207,7 @@ export default async function DashboardPage() {
                         {attempt.score}/{attempt.total}
                       </Badge>
                     ) : (
-                      <ArrowRight className="size-4 text-muted" />
+                      <ArrowRight className="size-4 text-muted rtl:rotate-180" />
                     )}
                   </Link>
                 </li>
@@ -204,10 +217,12 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      <section className="card flex flex-wrap items-center justify-between gap-4 p-5">
+      <section className="card flex flex-wrap items-center justify-between gap-4 p-5 sm:px-6">
         <div>
-          <h2 className="text-sm font-bold text-ink">{t("progress.weakAreas")}</h2>
-          <p className="mt-1 text-sm text-muted">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+            {t("progress.weakAreas")}
+          </h2>
+          <p className="mt-1.5 text-sm text-ink-soft">
             {overview.moduleStats.length > 0
               ? [...overview.moduleStats]
                   .sort((a, b) => a.accuracy - b.accuracy)
@@ -219,7 +234,7 @@ export default async function DashboardPage() {
         </div>
         <Link
           href="/review"
-          className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-white px-4 text-sm font-bold text-ink transition-colors hover:border-brand-300"
+          className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-surface-muted"
         >
           <Repeat2 className="size-4" />
           {t("progress.reviewNow")}
@@ -243,13 +258,15 @@ function StatCard({
   href?: string;
 }) {
   const content = (
-    <div className="card h-full p-4 transition-colors hover:border-brand-200">
-      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted">
-        <span className="text-brand-600">{icon}</span>
+    <div className="card h-full p-5 transition-colors hover:border-brand-300">
+      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+        <span className="text-accent">{icon}</span>
         {label}
       </div>
-      <div className="mt-2 text-2xl font-extrabold tracking-tight text-ink">{value}</div>
-      <div className="mt-0.5 text-xs font-semibold text-muted">{hint}</div>
+      <div className="mt-2.5 font-display text-[2rem] font-semibold leading-none tracking-tight text-ink tabular-nums">
+        {value}
+      </div>
+      <div className="mt-2 text-xs font-medium text-muted">{hint}</div>
     </div>
   );
 

@@ -73,7 +73,7 @@ export function Bilingual({
 export function LangTag({ lang }: { lang: Lang }) {
   if (lang === "fr") return null;
   return (
-    <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-muted uppercase">
+    <span className="rounded bg-surface-strong px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-muted uppercase">
       {LANG_LABELS[lang].latin}
     </span>
   );

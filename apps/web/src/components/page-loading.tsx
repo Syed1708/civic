@@ -1,10 +1,10 @@
 export function PageHeaderSkeleton() {
   return (
-    <div className="card overflow-hidden">
-      <div className="flex items-center gap-4 bg-brand-50/40 p-5 sm:p-6">
-        <div className="skeleton size-11 shrink-0 rounded-xl" />
+    <div className="flex items-end justify-between gap-4 border-b border-line pb-5">
+      <div className="flex min-w-0 flex-1 items-start gap-4">
+        <div className="skeleton size-11 shrink-0 rounded-2xl" />
         <div className="min-w-0 flex-1 space-y-2.5">
-          <div className="skeleton h-6 w-52 max-w-[60%]" />
+          <div className="skeleton h-7 w-56 max-w-[60%]" />
           <div className="skeleton h-3.5 w-80 max-w-[85%]" />
         </div>
       </div>
@@ -86,13 +86,13 @@ export function BrandLoader() {
   return (
     <div className="grid min-h-dvh place-items-center bg-canvas" role="status" aria-busy="true">
       <div className="flex flex-col items-center gap-4">
-        <span className="grid size-12 animate-pulse place-items-center rounded-2xl bg-brand-700 text-lg font-extrabold text-white">
+        <span className="grid size-12 place-items-center rounded-2xl border border-brand-200/60 bg-primary font-display text-2xl font-semibold text-white shadow-sm">
           C
         </span>
         <div className="flex items-center gap-1.5">
-          <span className="size-2 animate-bounce rounded-full bg-brand-700 [animation-delay:-0.3s]" />
-          <span className="size-2 animate-bounce rounded-full bg-brand-500 [animation-delay:-0.15s]" />
-          <span className="size-2 animate-bounce rounded-full bg-brand-300" />
+          <span className="size-1.5 animate-bounce rounded-full bg-primary [animation-delay:-0.3s]" />
+          <span className="size-1.5 animate-bounce rounded-full bg-brand-400 [animation-delay:-0.15s]" />
+          <span className="size-1.5 animate-bounce rounded-full bg-brand-300" />
         </div>
       </div>
     </div>

@@ -22,7 +22,7 @@ export function emptyModuleValues(order: number): ModuleFormValues {
     code: "",
     order,
     icon: "BookOpen",
-    color: "#c2410c",
+    color: "#b2450c",
     isPremium: false,
     label: { ...EMPTY_LANG },
     description: { ...EMPTY_LANG },
