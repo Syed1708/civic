@@ -15,6 +15,9 @@ import {
   isRtl,
   scheduleReview,
   qualityFromAnswer,
+  formatClock,
+  formatPoints,
+  percent,
   EXAM_TEMPLATE,
   PASS_RATIO,
   scaleTemplate,
@@ -409,5 +412,28 @@ describe("official constants", () => {
   it("requires 80% of the points and 40 questions", () => {
     expect(PASS_RATIO).toBe(0.8);
     expect(EXAM_TEMPLATE.reduce((sum, slot) => sum + slot.count, 0)).toBe(40);
+  });
+});
+
+describe("format helpers", () => {
+  it("formats a countdown clock", () => {
+    expect(formatClock(0)).toBe("00:00");
+    expect(formatClock(65)).toBe("01:05");
+    expect(formatClock(2700)).toBe("45:00");
+    expect(formatClock(-12)).toBe("00:00");
+    expect(formatClock(59.9)).toBe("00:59");
+  });
+
+  it("computes rounded percentages and handles zero totals", () => {
+    expect(percent(1, 3)).toBe(33);
+    expect(percent(2, 3)).toBe(67);
+    expect(percent(5, 0)).toBe(0);
+  });
+
+  it("formats whole and fractional points", () => {
+    expect(formatPoints(40)).toBe("40");
+    expect(formatPoints(1.5)).toBe("1.5");
+    expect(formatPoints(0.25)).toBe("0.25");
+    expect(formatPoints(1.234)).toBe("1.23");
   });
 });

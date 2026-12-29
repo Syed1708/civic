@@ -59,13 +59,36 @@ If port 3000 is held by an old server:
 Stop-Process -Id (Get-NetTCPConnection -LocalPort 3000 -State Listen).OwningProcess -Force
 ```
 
+## Mobile app (Expo)
+
+The learner app lives in `apps/mobile` (Expo SDK 58 + Expo Router) and shares
+`@civic/core`, `@civic/i18n` and the web backend.
+
+```bash
+# 1. install (from repo root)
+npm install
+
+# 2. point the app at the Next.js server — create apps/mobile/.env
+EXPO_PUBLIC_API_URL=http://localhost:3000   # Android emulator: http://10.0.2.2:3000
+                                             # physical device: http://<your-lan-ip>:3000
+
+# 3. start the web backend (terminal 1) and Expo (terminal 2)
+npm run dev
+npm run mobile
+```
+
+See `apps/mobile/README.md` for details.
+
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Next.js dev server on :3000 (via turbo) |
+| `npm run mobile` | Expo dev server for `apps/mobile` |
+| `npm run mobile:android` | Expo on Android (emulator or device) |
+| `npm run mobile:ios` | Expo on iOS simulator (macOS only) |
 | `npm run build` | Production build |
-| `npm run typecheck` | `tsc --noEmit` across `core` and `web` |
+| `npm run typecheck` | `tsc --noEmit` across all workspaces (incl. mobile) |
 | `npm run test` | Core engine tests (vitest) |
 | `npm run db:push` | Apply the Prisma schema |
 | `npm run db:generate` | Regenerate the Prisma client |

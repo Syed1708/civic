@@ -8,6 +8,9 @@
   ],
   "scripts": {
     "dev": "turbo run dev",
+    "mobile": "npm run start --workspace=mobile",
+    "mobile:android": "npm run android --workspace=mobile",
+    "mobile:ios": "npm run ios --workspace=mobile",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "test": "npm run test --workspace=@civic/core",

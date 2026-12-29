@@ -6,4 +6,7 @@ dist/
 *.log
 .DS_Store
 .turbo/
+.expo/
 packages/db/prisma/dev.db
+
+.vercel
