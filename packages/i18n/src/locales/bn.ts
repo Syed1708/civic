@@ -494,6 +494,11 @@ export const bn: Dict = {
   "exam.finishTitle": "পরীক্ষা শেষ করবেন?",
   "exam.unansweredWarning": "{count}টি উত্তরহীন প্রশ্ন ভুল হিসেবে গণ্য হবে।",
   "exam.finishYes": "হ্যাঁ, শেষ করুন",
+  "exam.resume": "পরীক্ষা চালিয়ে যান",
+  "exam.resumeNote": "একটি পরীক্ষা ইতিমধ্যেই চলছে। যেখানে থেমেছিলেন সেখান থেকেই চালিয়ে যান।",
+  "exam.leaveTitle": "পরীক্ষা ছেড়ে দেবেন?",
+  "exam.leaveBody": "আপনার অগ্রগতি সংরক্ষিত আছে। পরে এই পরীক্ষা আবার চালিয়ে যেতে পারবেন।",
+  "exam.leaveYes": "ছেড়ে দিন",
 
   "train.multiHint": "একাধিক উত্তর হতে পারে।",
 

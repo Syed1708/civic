@@ -1,5 +1,8 @@
 import type {
+  AttemptResultPayload,
   DashboardPayload,
+  ExamCatalogPayload,
+  ExamPrepPayload,
   MePayload,
   MobileConfig,
   ModuleDetailPayload,
@@ -28,6 +31,10 @@ export const queryKeys = {
   practice: (code: string, submodule?: string | null) =>
     ["mobile", "practice", code, submodule ?? ""] as const,
   review: ["mobile", "review"] as const,
+  examCatalog: ["mobile", "exam"] as const,
+  examPrepPrefix: ["mobile", "exam-prep"] as const,
+  examPrep: (mockTestId: string) => ["mobile", "exam-prep", mockTestId] as const,
+  examResult: (attemptId: string) => ["mobile", "exam-result", attemptId] as const,
 };
 
 export function useMobileConfig() {
@@ -113,5 +120,31 @@ export function useReview() {
     queryFn: () => apiFetch<ReviewPayload>("/api/mobile/review"),
     staleTime: 0,
     refetchOnWindowFocus: false,
+  });
+}
+
+export function useExamCatalog() {
+  return useQuery({
+    queryKey: queryKeys.examCatalog,
+    queryFn: () => apiFetch<ExamCatalogPayload>("/api/mobile/exam"),
+  });
+}
+
+export function useExamPrep(mockTestId: string) {
+  return useQuery({
+    queryKey: queryKeys.examPrep(mockTestId),
+    queryFn: () => apiFetch<ExamPrepPayload>(`/api/mobile/exam/${encodeURIComponent(mockTestId)}`),
+    enabled: Boolean(mockTestId),
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useExamResult(attemptId: string) {
+  return useQuery({
+    queryKey: queryKeys.examResult(attemptId),
+    queryFn: () =>
+      apiFetch<AttemptResultPayload>(`/api/mobile/exam/results/${encodeURIComponent(attemptId)}`),
+    enabled: Boolean(attemptId),
   });
 }

@@ -19,6 +19,7 @@ export default function AppLayout() {
       }}
     >
       <Stack.Screen name="(drawer)" options={{ headerShown: false }} />
+      <Stack.Screen name="exam/[mockTestId]" options={{ gestureEnabled: false }} />
     </Stack>
   );
 }

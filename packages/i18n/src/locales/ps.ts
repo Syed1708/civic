@@ -495,6 +495,11 @@ export const ps: Dict = {
     "exam.finishTitle": "ازموینه پای ته ورسوئ؟",
     "exam.unansweredWarning": "{count} بې ځوابه پوښتنې به ناسمې وشمېرل شي.",
     "exam.finishYes": "هو، پای ته ورسوه",
+    "exam.resume": "ازموینه دوام ورکړئ",
+    "exam.resumeNote": "یوه ازموینه لا روانه ده. له هماغه ځایه چې ودرېدلئ دوام ورکړئ.",
+    "exam.leaveTitle": "ازموینه پرېږدئ؟",
+    "exam.leaveBody": "ستاسو پرمختیا خوندي شوه. تاسو کولی شئ دا ازموینه وروسته دوام ورکړئ.",
+    "exam.leaveYes": "پرېښودل",
 
     "train.multiHint": "څو ځوابونه کېدای شي.",
 

@@ -494,6 +494,11 @@ export const ar: Dict = {
   "exam.finishTitle": "هل تريد إنهاء الامتحان؟",
   "exam.unansweredWarning": "ستُحسب {count} من الأسئلة بدون إجابة خاطئة.",
   "exam.finishYes": "نعم، إنهاء",
+  "exam.resume": "متابعة الامتحان",
+  "exam.resumeNote": "يوجد امتحان قيد التنفيذ. تابع من حيث توقفت.",
+  "exam.leaveTitle": "هل تريد مغادرة الامتحان؟",
+  "exam.leaveBody": "تم حفظ تقدمك. يمكنك متابعة هذا الامتحان لاحقًا.",
+  "exam.leaveYes": "مغادرة",
 
   "train.multiHint": "عدة إجابات ممكنة.",
 

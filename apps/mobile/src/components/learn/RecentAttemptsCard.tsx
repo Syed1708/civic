@@ -1,5 +1,7 @@
 import type { RecentAttemptPayload } from "@civic/core";
-import { View } from "react-native";
+import { useRouter } from "expo-router";
+import { ChevronRight } from "lucide-react-native";
+import { Pressable, View } from "react-native";
 
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -11,6 +13,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 export function RecentAttemptsCard({ attempts }: { attempts: RecentAttemptPayload[] }) {
   const { t, lang, dir } = useLang();
   const { colors } = useTheme();
+  const router = useRouter();
   const rowDir = dir === "rtl" ? "row-reverse" : "row";
 
   return (
@@ -34,9 +37,16 @@ export function RecentAttemptsCard({ attempts }: { attempts: RecentAttemptPayloa
         </Text>
       ) : (
         attempts.map((attempt, index) => (
-          <View
+          <Pressable
             key={attempt.id}
-            style={{
+            accessibilityRole="button"
+            onPress={() =>
+              router.push({
+                pathname: "/exam/result/[attemptId]",
+                params: { attemptId: attempt.id },
+              })
+            }
+            style={({ pressed }) => ({
               flexDirection: rowDir,
               alignItems: "center",
               justifyContent: "space-between",
@@ -45,7 +55,8 @@ export function RecentAttemptsCard({ attempts }: { attempts: RecentAttemptPayloa
               paddingVertical: 12,
               borderTopWidth: index === 0 ? 0 : 1,
               borderTopColor: colors.line,
-            }}
+              backgroundColor: pressed ? colors.surfaceMuted : "transparent",
+            })}
           >
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text variant="label" numberOfLines={1}>
@@ -58,7 +69,10 @@ export function RecentAttemptsCard({ attempts }: { attempts: RecentAttemptPayloa
             <Badge tone={attempt.passed ? "ok" : "bad"}>
               {`${attempt.score}/${attempt.total}`}
             </Badge>
-          </View>
+            <View style={dir === "rtl" ? { transform: [{ rotate: "180deg" }] } : undefined}>
+              <ChevronRight size={15} color={colors.muted} />
+            </View>
+          </Pressable>
         ))
       )}
     </Card>

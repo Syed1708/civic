@@ -218,10 +218,29 @@ Expo Router 58 bundles its own React Navigation fork. Importing types/actions fr
    `@native-html/render` (config plugins for video/audio auto-added by expo install). Verified:
    full typecheck, 36 core tests, Android Metro export (4,901 modules). Live device visual check
    still needed via Expo Go.
-5. **Phase 5 — Mock exams** (catalog, prep/resume runner, results) — NEXT.
+5. **Phase 5 — Mock exams** — DONE. Query hooks `useExamCatalog`, `useExamPrep`
+   (staleTime 0, no focus refetch), `useExamResult`. Drawer catalog
+   `(drawer)/exam` (premium lock, type groups, mock cards, pass mark, last-attempt badge),
+   stack routes `(app)/exam/[mockTestId]` + `(app)/exam/result/[attemptId]`, shared
+   `ExamRunner` (`components/learn/ExamRunner.tsx`): intro/resume banner, start via
+   `POST /api/exam/start` + `createSession`, core session actions (`answerCurrent`,
+   `skipCurrent`, `advance`, `canSkip`, `remainingMs`, `sessionAnswerMap`), French-only
+   questions, single/multi choice, timer + auto-submit, debounced autosave
+   `PATCH /api/exam/[id]` (flushed on AppState background), question-map modal,
+   finish/leave confirm dialogs, `usePreventRemove` + Android `BackHandler` + disabled
+   gesture guard, `POST /api/exam/submit` with 409 `already_submitted` handling,
+   result hero/breakdown/correction cards; dashboard/progress `RecentAttemptsCard` rows
+   now open the result screen. Added 5 exam i18n keys (`resume*`, `leave*`) across all
+   five locales. Verified: full typecheck, 36 core tests, Android Metro export
+   (4,905 modules), live API E2E with a temporary premium learner (catalog 3 groups,
+   40-question prep, start, autosave, resume preserves answered/skipped/queue, submit
+   40/40 passed, result 40 answers/5 modules, web result page 200, duplicate submit
+   409, prep resume cleared, catalog latest-attempt updated, temp user cleaned up).
+   Device visual/gesture check in Expo Go still needed.
 6. **Phase 6 — Profile, settings & drawer polish** (banners, maintenance, theme/lang sync) —
    pending.
-7. **Phase 7 — Premium checkout, invoices, app icon/splash, README polish** — pending.
+7. **Phase 7 — Premium checkout, invoices, app icon/splash, README polish** — pending
+   (Civic icon/splash/adaptive assets were already replaced during Phase 4 loader work).
 
 Always update this status list when a phase lands. Per-phase detail + the full verification
 matrix are in `references/plan.md`.
@@ -270,6 +289,21 @@ matrix are in `references/plan.md`.
   answer — never the active practice/review query key.
 - `DetailHeader` handles safe-area top inset for stack detail screens (root `(app)` Stack uses
   `headerShown: false`); drawer screens get their `DrawerHeader` automatically.
+- Exam write routes are the existing `/api/exam/start`, `PATCH /api/exam/[id]` and
+  `/api/exam/submit` endpoints (mobile cookie works; premium required). `usePreventRemove` is
+  re-exported from `expo-router` and returns `disablePrevention`: guard the live exam with it,
+  call `disablePrevention()` before `router.replace` to the result (or after confirming leave),
+  and disable stack gesture with `<Stack.Screen name="exam/[mockTestId]" options={{ gestureEnabled: false }} />`.
+  Android hardware back is also caught by `BackHandler` because native-stack back handling can
+  bypass the JS hook.
+- `ExamRunner` autosave sends the raw core `ExamSession` object in `{ session }` to
+  `PATCH /api/exam/[id]`; debounce ~500ms and flush on AppState change to background so
+  killing/reopening resumes the same question, answers and deadline. `useExamPrep` must keep
+  `refetchOnWindowFocus: false` + `staleTime: 0` so it is fresh on open and doesn't refetch
+  while an exam is live.
+- Typed routes regenerate into `.expo/types/router.d.ts` when `expo export` / `expo start` runs;
+  run export before final typecheck after adding new route files so `router.push/replace`
+  objects for new `/exam/...` paths are typed.
 - Turnstile site key + localhost: the widget WebView uses `https://localhost` as baseUrl unless
   `EXPO_PUBLIC_API_URL` is https, to avoid mixed-content blocking of Cloudflare's script. Real
   site keys must allow the matching domain (test keys accept any).

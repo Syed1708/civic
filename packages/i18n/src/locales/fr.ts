@@ -492,6 +492,11 @@ export const fr = {
   "exam.finishTitle": "Terminer l'examen ?",
   "exam.unansweredWarning": "{count} question(s) sans réponse compteront comme fausses.",
   "exam.finishYes": "Oui, terminer",
+  "exam.resume": "Reprendre l'examen",
+  "exam.resumeNote": "Un examen est en cours. Reprenez-le là où vous vous êtes arrêté.",
+  "exam.leaveTitle": "Quitter l'examen ?",
+  "exam.leaveBody": "Votre progression est enregistrée. Vous pourrez reprendre cet examen plus tard.",
+  "exam.leaveYes": "Quitter",
 
   "train.multiHint": "Plusieurs réponses possibles.",
 

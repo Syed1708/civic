@@ -494,6 +494,11 @@ export const en: Dict = {
   "exam.finishTitle": "Finish the exam?",
   "exam.unansweredWarning": "{count} unanswered question(s) will count as wrong.",
   "exam.finishYes": "Yes, finish",
+  "exam.resume": "Resume the exam",
+  "exam.resumeNote": "An exam is already in progress. Pick up where you left off.",
+  "exam.leaveTitle": "Leave the exam?",
+  "exam.leaveBody": "Your progress is saved. You can resume this exam later.",
+  "exam.leaveYes": "Leave",
 
   "train.multiHint": "Several answers are possible.",
 
