@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "dev": "turbo run dev",
+    "expo": "npm run start --workspace=mobile",
     "mobile": "npm run start --workspace=mobile",
     "mobile:android": "npm run android --workspace=mobile",
     "mobile:ios": "npm run ios --workspace=mobile",

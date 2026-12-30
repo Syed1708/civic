@@ -1,26 +1,45 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { Screen } from "@/components/ui/Screen";
-import { Text } from "@/components/ui/Text";
-import { Logo } from "@/components/ui/Logo";
+import { AuthLoadError, AuthLoading } from "@/components/auth/AuthConfigState";
+import { AuthForm } from "@/components/auth/AuthForm";
+import { AuthShell } from "@/components/auth/AuthShell";
+import { useMobileConfig } from "@/lib/queries";
 import { useLang } from "@/providers/LanguageProvider";
 
-export default function LoginPlaceholder() {
+export default function LoginScreen() {
   const { t } = useLang();
-  const router = useRouter();
+  const params = useLocalSearchParams<{ error?: string; verified?: string }>();
+  const errorParam = typeof params.error === "string" ? params.error : undefined;
+  const verifiedParam = typeof params.verified === "string" ? params.verified : undefined;
+
+  const bannerError =
+    errorParam === "account_not_linked"
+      ? t("auth.googleAccountExists")
+      : errorParam === "INVALID_TOKEN" || errorParam === "TOKEN_EXPIRED"
+        ? t("auth.verifyLinkInvalid")
+        : errorParam
+          ? t("auth.googleFailed")
+          : null;
+  const bannerSuccess =
+    verifiedParam === "1" && !errorParam ? t("auth.emailVerifiedSuccess") : null;
+
+  const { data: config, isPending, isError, refetch } = useMobileConfig();
+
+  if (isPending) {
+    return <AuthLoading title={t("auth.loginTitle")} subtitle={t("auth.loginSubtitle")} />;
+  }
+  if (isError || !config) {
+    return <AuthLoadError onRetry={() => void refetch()} />;
+  }
+
   return (
-    <Screen>
-      <Logo />
-      <PageHeader title={t("auth.loginTitle")} subtitle={t("auth.loginSubtitle")} />
-      <Card style={{ gap: 12 }}>
-        <Text variant="bodySm" tone="muted">
-          {t("common.loading")}
-        </Text>
-        <Button title={t("nav.dashboard")} variant="outline" onPress={() => router.replace("/dashboard")} />
-      </Card>
-    </Screen>
+    <AuthShell title={t("auth.loginTitle")} subtitle={t("auth.loginSubtitle")}>
+      <AuthForm
+        mode="login"
+        config={config}
+        bannerError={bannerError}
+        bannerSuccess={bannerSuccess}
+      />
+    </AuthShell>
   );
 }

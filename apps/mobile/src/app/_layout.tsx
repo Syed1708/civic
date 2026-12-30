@@ -25,6 +25,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { queryClient } from "@/lib/query-client";
 import { LanguageProvider } from "@/providers/LanguageProvider";
+import { SessionProvider } from "@/providers/SessionProvider";
 import { ThemeProvider, useTheme } from "@/theme/ThemeProvider";
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -78,7 +79,9 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
             <LanguageProvider>
-              <RootNavigator />
+              <SessionProvider>
+                <RootNavigator />
+              </SessionProvider>
             </LanguageProvider>
           </ThemeProvider>
         </QueryClientProvider>

@@ -1,6 +1,7 @@
 import type { DrawerContentComponentProps } from "expo-router/drawer";
-import { GraduationCap, LogIn } from "lucide-react-native";
-import { Href, usePathname, useRouter } from "expo-router";
+import type { TranslationKey } from "@civic/i18n";
+import { usePathname } from "expo-router";
+import { GraduationCap } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -8,20 +9,32 @@ import { LEARNER_NAV } from "@/components/layout/nav-items";
 import { Logo } from "@/components/ui/Logo";
 import { Text } from "@/components/ui/Text";
 import { useLang } from "@/providers/LanguageProvider";
+import { useSession } from "@/providers/SessionProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radius } from "@/theme/tokens";
+
+function initialsOf(value: string) {
+  const parts = value.trim().split(/\s+/).slice(0, 2);
+  const letters = parts.map((part) => part[0] ?? "").join("").toUpperCase();
+  return letters || "C";
+}
 
 export function LearnerDrawer({ navigation }: DrawerContentComponentProps) {
   const { colors } = useTheme();
   const { t, dir } = useLang();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  const router = useRouter();
+  const { user } = useSession();
 
-  const go = (href: string) => {
+  const go = (route: string) => {
+    navigation.navigate(route as never);
     navigation.closeDrawer();
-    router.push(href as Href);
   };
+
+  const role = (user as { role?: string | null } | null)?.role;
+  const roleKey: TranslationKey =
+    role === "ADMIN" ? "role.admin" : role === "EDITOR" ? "role.editor" : "role.learner";
+  const displayName = user?.name || user?.email || "Civic";
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
@@ -69,7 +82,7 @@ export function LearnerDrawer({ navigation }: DrawerContentComponentProps) {
               key={item.href}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              onPress={() => go(item.href)}
+              onPress={() => go(item.route)}
               style={({ pressed }) => ({
                 flexDirection: dir === "rtl" ? "row-reverse" : "row",
                 alignItems: "center",
@@ -125,7 +138,7 @@ export function LearnerDrawer({ navigation }: DrawerContentComponentProps) {
       >
         <Pressable
           accessibilityRole="button"
-          onPress={() => go("/login")}
+          onPress={() => go("profile")}
           style={({ pressed }) => ({
             flexDirection: dir === "rtl" ? "row-reverse" : "row",
             alignItems: "center",
@@ -134,7 +147,7 @@ export function LearnerDrawer({ navigation }: DrawerContentComponentProps) {
             borderRadius: radius.xl,
             borderWidth: 1,
             borderColor: colors.line,
-            backgroundColor: pressed ? colors.surfaceMuted : colors.surfaceMuted,
+            backgroundColor: pressed ? colors.surfaceStrong : colors.surfaceMuted,
           })}
         >
           <View
@@ -147,12 +160,16 @@ export function LearnerDrawer({ navigation }: DrawerContentComponentProps) {
               justifyContent: "center",
             }}
           >
-            <LogIn size={16} color={colors.accent} />
+            <Text variant="label" tone="accent" weight="bold" style={{ lineHeight: 18 }}>
+              {initialsOf(displayName)}
+            </Text>
           </View>
-          <View style={{ flex: 1 }}>
-            <Text variant="label">{t("nav.signIn")}</Text>
-            <Text variant="caption" tone="muted">
-              {t("auth.loginSubtitle")}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text variant="label" numberOfLines={1}>
+              {displayName}
+            </Text>
+            <Text variant="caption" tone="muted" numberOfLines={1}>
+              {t(roleKey)}
             </Text>
           </View>
         </Pressable>

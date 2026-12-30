@@ -72,6 +72,7 @@ export interface MobileConfig {
   googleEnabled: boolean;
   captchaEnabled: boolean;
   captchaSiteKey: string | null;
+  emailConfigured: boolean;
   defaultUiLanguage: Lang;
   defaultQuestionLanguage: Lang;
 }

@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 const RAW_API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
 
 export function getApiUrl(): string {
@@ -65,6 +67,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
+      ...(Platform.OS === "web" ? { credentials: "include" as const } : null),
     });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") throw error;

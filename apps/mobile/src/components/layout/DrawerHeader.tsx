@@ -1,6 +1,6 @@
 import { DrawerActions } from "expo-router/react-navigation";
-import { Menu } from "lucide-react-native";
-import { useNavigation } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
+import { LogOut, Menu } from "lucide-react-native";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -8,14 +8,23 @@ import { IconButton } from "@/components/ui/IconButton";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { Logo } from "@/components/ui/Logo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { signOutAndReset } from "@/lib/auth-actions";
 import { useLang } from "@/providers/LanguageProvider";
+import { useSession } from "@/providers/SessionProvider";
 import { useTheme } from "@/theme/ThemeProvider";
 
 export function DrawerHeader() {
   const navigation = useNavigation();
+  const router = useRouter();
   const { colors } = useTheme();
   const { t, dir } = useLang();
   const insets = useSafeAreaInsets();
+  const { user } = useSession();
+
+  async function handleSignOut() {
+    await signOutAndReset();
+    router.replace("/login");
+  }
 
   return (
     <View
@@ -61,6 +70,13 @@ export function DrawerHeader() {
         >
           <ThemeToggle />
           <LanguageSwitcher />
+          {user ? (
+            <IconButton
+              accessibilityLabel={t("nav.signOut")}
+              onPress={() => void handleSignOut()}
+              icon={<LogOut size={18} color={colors.inkSoft} />}
+            />
+          ) : null}
         </View>
       </View>
     </View>

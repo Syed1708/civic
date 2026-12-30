@@ -150,11 +150,17 @@ Expo Router 58 bundles its own React Navigation fork. Importing types/actions fr
   `PATCH /api/exam/[id]`, `POST /api/exam/submit`, `PATCH /api/settings`,
   `POST /api/account/theme`, `POST /api/account/password`, `POST /api/access-requests`,
   `POST /api/reports`, and all `/api/auth/*`.
-- **Auth (Phase 2)**: Better Auth is installed at 1.7.30; `@better-auth/expo` is 1.7.32 and its
-  peers require `better-auth ^1.7.32` — align versions before adding. Server: add `expo()` plugin
-  **before** `nextCookies()` and `trustedOrigins` for `civic://` + `exp://*`. Keep existing
-  database hooks; the single-session rule means mobile login signs out a learner's web session
-  (accepted for v1). Mobile: `expoClient` with SecureStore; feed its cookie to `configureApi`.
+- **Auth (Phase 2 — implemented)**: `@better-auth/expo@1.7.30` is pinned to match
+  `better-auth@1.7.30` in both `apps/web` and `apps/mobile`. Server (`apps/web/src/lib/auth.ts`):
+  `expo()` plugin **before** `nextCookies()`, trustedOrigins for `${MOBILE_SCHEME}://` and
+  `"exp://*"` (`MOBILE_SCHEME` env defaults to `civic`). Keep existing database hooks; the single-session
+  rule means mobile login signs out a learner's web session (accepted for v1). Mobile
+  (`src/lib/auth-client.ts`): `createAuthClient` + `expoClient({ scheme: "civic",
+  storagePrefix: "civic", storage: SecureStore })`; `authClient.getCookie()` feeds `configureApi`
+  so `apiFetch` attaches the session cookie. `SessionProvider` (`useSession`, guard `isPending`,
+  401 → `onUnauthorized` clears cache + signs out); `(auth)` and `(app)` layouts redirect by
+  session. Public `GET /api/mobile/config` returns registration/maintenance/announcement,
+  google/captcha/email flags and default languages (`MobileConfig`).
 - **Captcha**: when Turnstile env vars are configured, auth endpoints require
   `x-captcha-response` — build the WebView Turnstile bridge on mobile auth screens. Signed-in
   `POST /api/reports` does not need captcha.
@@ -172,10 +178,16 @@ Expo Router 58 bundles its own React Navigation fork. Importing types/actions fr
    contract types + formatters; root scripts/README. Verified: typecheck (core/web/mobile),
    36 core tests, Android Metro export (16 font assets), Expo web `/` + `/dashboard` SSR 200
    and web bundle compiled.
-2. **Phase 2 — Better Auth for Expo + auth screens** — NEXT. Server plugin/trustedOrigins +
-   `/api/mobile/config`; mobile auth client (SecureStore), login/register/forgot/reset screens,
-   Google + Turnstile bridge, `SessionProvider` guard, sign-out, 401 handling.
-3. **Phase 3 — Mobile JSON API + shared builders + billing hooks** — pending.
+2. **Phase 2 — Better Auth for Expo + auth screens** — DONE. Server `expo()` + trusted origins
+   + `GET /api/mobile/config`; mobile `auth-client` (SecureStore), `SessionProvider` +
+   route guards (`index`, `(auth)`, `(app)`), login/register/forgot/reset screens (Google
+   button, Turnstile native WebView bridge in `TurnstileWidget.native.tsx` with web stub,
+   loading/error/blocked states), drawer sign-out + signed-in user card, 401 hook. Verified:
+   typecheck, 36 core tests, Android + web Metro exports; live API E2E against Next dev
+   (signup/signin/get-session/signout, bad origin → 403 `INVALID_ORIGIN`, reset request with
+   `redirectTo: civic://reset-password` → 200, `/api/mobile/config`). Real Turnstile token + Google
+   OAuth round-trip still need a device/browser.
+3. **Phase 3 — Mobile JSON API + shared builders + billing hooks** — NEXT.
 4. **Phase 4 — Learner core screens** (dashboard, modules, theory reader, practice runner,
    review, progress) — pending.
 5. **Phase 5 — Mock exams** (catalog, prep/resume runner, results) — pending.
@@ -197,6 +209,26 @@ matrix are in `references/plan.md`.
   browser/Expo Go for visual behavior.
 - `agent-browser` is not installed in this environment; don't fall back to other browser
   automation tools without asking. Manual verification via Expo Go is the fallback.
+- To test auth APIs locally when real Turnstile/Resend keys are in `apps/web/.env`: temporarily
+  create `apps/web/.env.local` (gitignored, higher priority, overrides with blank values
+  `TURNSTILE_SECRET_KEY=`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY=`, `RESEND_API_KEY=`, `EMAIL_FROM=`),
+  restart `next dev`, run tests, then delete `.env.local`. An empty `set VAR=` in cmd / `$env:VAR=''`
+  in PowerShell *deletes* the env var, so Next falls back to `.env`.
+- Simulate the native auth client with `expo-origin: civic://` (no `Origin` header): Better Auth's
+  `expo()` plugin maps it to the origin header. Wrong `expo-origin` → 403 `INVALID_ORIGIN`.
+  PowerShell 5.1 `Invoke-WebRequest -Headers @{ Cookie = ... }` silently drops the Cookie header;
+  use `curl.exe -H "Cookie: ..."` for get-session checks.
+- Auth error "Invalid authorizationURL" after password login: do **not** pass `callbackURL` to
+  `authClient.signIn.email` on mobile. Better Auth sets `redirect: true` with `url = callbackURL`
+  whenever `callbackURL` is present; the Expo client then treats the response as an OAuth
+  redirect, calls `/expo-authorization-proxy` with the `civic://` URL, and the server rejects it
+  (HTTPS required). Keep `callbackURL` only for `signUp.email` (verification email link) and
+  `signIn.social` (real OAuth).
+- `react-native-webview` has no web support: keep `TurnstileWidget.tsx` (web stub) and
+  `TurnstileWidget.native.tsx` (WebView bridge) split so Expo web exports still bundle.
+- Turnstile site key + localhost: the widget WebView uses `https://localhost` as baseUrl unless
+  `EXPO_PUBLIC_API_URL` is https, to avoid mixed-content blocking of Cloudflare's script. Real
+  site keys must allow the matching domain (test keys accept any).
 - Stripe/OAuth deep links depend on app scheme `civic`; test cancel + success round trips.
 - Theory HTML is sanitized server-side (`sanitizeRichHtml`); render with
   `react-native-render-html` + custom renderers (auth headers on images) and check tables.

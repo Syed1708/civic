@@ -94,8 +94,9 @@ export function Button({
       {children ?? (
         <Text
           variant="label"
+          align="center"
           style={[{ color: tone.text, fontSize: dims.textSize }, textStyle]}
-          numberOfLines={1}
+          numberOfLines={2}
         >
           {title}
         </Text>

@@ -3,6 +3,7 @@ import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { captcha } from "better-auth/plugins/captcha";
+import { expo } from "@better-auth/expo";
 import { cookies } from "next/headers";
 import type { Lang } from "@civic/core";
 import { t, translator } from "@civic/i18n";
@@ -31,6 +32,8 @@ export function isAdminEmail(email?: string | null): boolean {
 export function isGoogleConfigured(): boolean {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
+
+const MOBILE_SCHEME = (process.env.MOBILE_SCHEME ?? "civic").trim() || "civic";
 
 function cookieLang(request?: Request): Lang | null {
   try {
@@ -84,6 +87,7 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "mysql" }),
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
+  trustedOrigins: [`${MOBILE_SCHEME}://`, "exp://*"],
   rateLimit: {
     enabled: RATE_LIMIT_ENABLED,
     window: RATE_LIMIT_SIGNIN_WINDOW,
@@ -271,6 +275,7 @@ export const auth = betterAuth({
           }),
         ]
       : []),
+    expo(),
     nextCookies(),
   ],
 });
