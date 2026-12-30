@@ -12,14 +12,7 @@ import {
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
-import { getModuleAccessMap } from "@/lib/access";
-import {
-  getProgressOverview,
-  getUserLearningProgress,
-  getStreak,
-  getDailyCount,
-} from "@/lib/progress";
-import { getSettings } from "@/lib/settings";
+import { getLearnerDashboardData } from "@/lib/dashboard";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { ModuleIcon } from "@/components/module-icon";
@@ -39,18 +32,8 @@ export default async function DashboardPage() {
   const userId = session.user.id;
 
   const role = (session.user as { role?: string }).role;
-  const access = await getModuleAccessMap(userId, role);
-  const allowedCodes = Object.entries(access.accessible)
-    .filter(([, allowed]) => allowed)
-    .map(([code]) => code);
-
-  const [overview, streak, dailyCount, settings, learning] = await Promise.all([
-    getProgressOverview(userId, lang, allowedCodes),
-    getStreak(userId),
-    getDailyCount(userId),
-    getSettings(userId, lang),
-    getUserLearningProgress(userId, allowedCodes),
-  ]);
+  const { overview, learning, streak, dailyCount, settings, access } =
+    await getLearnerDashboardData(userId, lang, role);
 
   const goalPct = Math.min(100, Math.round((dailyCount / Math.max(1, settings.dailyGoal)) * 100));
 

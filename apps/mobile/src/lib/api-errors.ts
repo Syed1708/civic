@@ -18,6 +18,7 @@ const API_ERROR_KEYS: Record<string, TranslationKey> = {
   "withdrawal waiver required": "api.withdrawalWaiverRequired",
   invoice_unavailable: "api.invoiceUnavailable",
   invoice_not_found: "api.invoiceUnavailable",
+  not_found: "notFound.title",
   error: "api.generalError",
 };
 

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Repeat2 } from "lucide-react";
-import { prisma } from "@civic/db";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
@@ -8,8 +7,7 @@ import { getModuleAccessMap } from "@/lib/access";
 import { getSettings } from "@/lib/settings";
 import { PracticeRunner } from "@/components/practice-runner";
 import { PageHeader } from "@/components/page-header";
-import { toExamQuestion } from "@/lib/content";
-import type { ExamQuestion } from "@civic/core";
+import { getDueReviewQuestions } from "@/lib/review";
 
 export async function generateMetadata() {
   const lang = await getLang();
@@ -28,34 +26,7 @@ export default async function ReviewPage() {
     .filter(([, allowed]) => allowed)
     .map(([code]) => code);
 
-  const due =
-    allowedCodes.length === 0
-      ? []
-      : await prisma.progress.findMany({
-          where: {
-            userId: session.user.id,
-            nextReviewAt: { lte: new Date() },
-            question: {
-              status: "PUBLISHED",
-              submodules: { some: { submodule: { module: { code: { in: allowedCodes } } } } },
-            },
-          },
-          orderBy: { nextReviewAt: "asc" },
-          take: 30,
-          include: {
-            question: {
-              include: {
-                options: true,
-                media: { orderBy: { position: "asc" } },
-                submodules: { include: { submodule: { include: { module: true } } } },
-              },
-            },
-          },
-        });
-
-  const questions: ExamQuestion[] = due
-    .filter((row) => row.question.status === "PUBLISHED")
-    .map(({ question: row }) => toExamQuestion(row));
+  const questions = await getDueReviewQuestions(session.user.id, allowedCodes);
 
   if (questions.length === 0) {
     return (

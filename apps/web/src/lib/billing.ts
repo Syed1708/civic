@@ -17,6 +17,7 @@ export interface CreateCheckoutParams {
   lang: string;
   termsAcceptedAt: Date;
   withdrawalWaivedAt: Date;
+  returnUrls?: { success: string; cancel: string };
 }
 
 export async function createPremiumCheckout(params: CreateCheckoutParams) {
@@ -24,6 +25,10 @@ export async function createPremiumCheckout(params: CreateCheckoutParams) {
   const priceId = getPremiumPriceId();
   const appUrl = getAppUrl();
   const paymentId = randomUUID();
+  const successUrl =
+    params.returnUrls?.success ??
+    `${appUrl}/premium?checkout=success&session_id={CHECKOUT_SESSION_ID}`;
+  const cancelUrl = params.returnUrls?.cancel ?? `${appUrl}/premium?checkout=cancelled`;
 
   const metadata = {
     userId: params.userId,
@@ -47,8 +52,8 @@ export async function createPremiumCheckout(params: CreateCheckoutParams) {
         metadata,
       },
     },
-    success_url: `${appUrl}/premium?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${appUrl}/premium?checkout=cancelled`,
+    success_url: successUrl,
+    cancel_url: cancelUrl,
     locale: params.lang === "fr" ? "fr" : params.lang === "en" ? "en" : "auto",
   });
 

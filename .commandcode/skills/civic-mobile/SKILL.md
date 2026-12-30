@@ -187,9 +187,25 @@ Expo Router 58 bundles its own React Navigation fork. Importing types/actions fr
    (signup/signin/get-session/signout, bad origin → 403 `INVALID_ORIGIN`, reset request with
    `redirectTo: civic://reset-password` → 200, `/api/mobile/config`). Real Turnstile token + Google
    OAuth round-trip still need a device/browser.
-3. **Phase 3 — Mobile JSON API + shared builders + billing hooks** — NEXT.
+3. **Phase 3 — Mobile JSON API + shared builders + billing hooks** — DONE. Added
+   `lib/mobile-api.ts` (`requireMobileContext`, settings/premium/user/session serializers,
+   `jsonError`, `allowedModuleCodes`, `questionLanguageSettings`), `lib/dashboard.ts`
+   (`getLearnerDashboardData`, `serializeOverview`; refactored `/dashboard` + `/progress`),
+   `lib/review.ts` (`getDueReviewQuestions`; refactored `/review`), `lib/exam-results.ts`
+   (`getAttemptResult`; refactored `/exam/[id]` result page). New routes under
+   `apps/web/src/app/api/mobile/`: `me`, `dashboard`, `progress`, `modules`,
+   `modules/[code]`, `theory`, `theory/[submoduleCode]`, `practice/[code]`, `review`, `exam`,
+   `exam/[mockTestId]`, `exam/results/[attemptId]`, `profile`, `premium`, `invoices`,
+   `POST billing/sync` (next to public `config`). `ModulesPayload` gained `moduleStats`;
+   `getLatestMockTestAttempts` returns `attemptId`; `createPremiumCheckout` accepts
+   `returnUrls` and `POST /api/billing/checkout` accepts `platform: "mobile"` →
+   `civic://premium?...`; mobile `api-errors.ts` maps `not_found`. Verified: full typecheck,
+   36 core tests, live authenticated E2E against running Next dev (all routes 200; unauth
+   `me` 401; invalid mock test 400; invalid result 404; billing sync invalid body 400;
+   `examPrep` 40 questions + `resume`; result 40 answers; web `/dashboard`, `/progress`,
+   `/exam`, `/exam/[id]` SSR 200 after refactor).
 4. **Phase 4 — Learner core screens** (dashboard, modules, theory reader, practice runner,
-   review, progress) — pending.
+   review, progress) — NEXT.
 5. **Phase 5 — Mock exams** (catalog, prep/resume runner, results) — pending.
 6. **Phase 6 — Profile, settings & drawer polish** (banners, maintenance, theme/lang sync) —
    pending.
@@ -218,6 +234,12 @@ matrix are in `references/plan.md`.
   `expo()` plugin maps it to the origin header. Wrong `expo-origin` → 403 `INVALID_ORIGIN`.
   PowerShell 5.1 `Invoke-WebRequest -Headers @{ Cookie = ... }` silently drops the Cookie header;
   use `curl.exe -H "Cookie: ..."` for get-session checks.
+- To authenticate a curl test against `/api/mobile/*` without the app: read a `Session.token`
+  from MySQL, sign it with HMAC-SHA256 using `BETTER_AUTH_SECRET`, base64 the signature, then
+  send `better-auth.session_token=<encodeURIComponent(token + "." + signature)>` as the Cookie
+  header. Phase 3 routes all go through `requireMobileContext()` from `lib/mobile-api.ts`
+  (session + settings + lang + access map) and return 401 via `jsonError("unauthorized", 401)`;
+  serialize Dates with `iso()` / `serializeSettings` / `serializePremium`.
 - Auth error "Invalid authorizationURL" after password login: do **not** pass `callbackURL` to
   `authClient.signIn.email` on mobile. Better Auth sets `redirect: true` with `url = callbackURL`
   whenever `callbackURL` is present; the Expo client then treats the response as an OAuth

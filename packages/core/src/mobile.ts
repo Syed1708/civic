@@ -178,6 +178,7 @@ export interface ModuleSummaryPayload {
 export interface ModulesPayload {
   modules: ModuleSummaryPayload[];
   learning: LearningProgressPayload;
+  moduleStats: ModuleStatPayload[];
   access: MobileModuleAccess;
 }
 

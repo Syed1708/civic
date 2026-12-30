@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
-  let payload: { acceptTerms?: unknown; waiveWithdrawal?: unknown };
+  let payload: { acceptTerms?: unknown; waiveWithdrawal?: unknown; platform?: unknown };
   try {
     payload = await request.json();
   } catch {
@@ -36,12 +36,21 @@ export async function POST(request: Request) {
   try {
     const now = new Date();
     const lang = await getLang();
+    const mobileScheme = (process.env.MOBILE_SCHEME ?? "civic").trim() || "civic";
+    const returnUrls =
+      payload.platform === "mobile"
+        ? {
+            success: `${mobileScheme}://premium?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+            cancel: `${mobileScheme}://premium?checkout=cancelled`,
+          }
+        : undefined;
     const url = await createPremiumCheckout({
       userId: session.user.id,
       email: session.user.email,
       lang,
       termsAcceptedAt: now,
       withdrawalWaivedAt: now,
+      returnUrls,
     });
     if (!url) return NextResponse.json({ error: "stripe_unavailable" }, { status: 503 });
     return NextResponse.json({ url });

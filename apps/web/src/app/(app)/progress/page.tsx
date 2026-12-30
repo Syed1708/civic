@@ -3,9 +3,7 @@ import { Crown, LineChart } from "lucide-react";
 import { requireAuth } from "@/lib/session";
 import { getLang } from "@/lib/lang";
 import { getT } from "@/lib/i18n";
-import { getModuleAccessMap } from "@/lib/access";
-import { getProgressOverview, getStreak, getDailyCount } from "@/lib/progress";
-import { getSettings } from "@/lib/settings";
+import { getLearnerDashboardData } from "@/lib/dashboard";
 import { ModuleIcon } from "@/components/module-icon";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
@@ -24,17 +22,8 @@ export default async function ProgressPage() {
   const t = getT(lang);
 
   const role = (session.user as { role?: string }).role;
-  const access = await getModuleAccessMap(session.user.id, role);
-  const allowedCodes = Object.entries(access.accessible)
-    .filter(([, allowed]) => allowed)
-    .map(([code]) => code);
-
-  const [overview, streak, dailyCount, settings] = await Promise.all([
-    getProgressOverview(session.user.id, lang, allowedCodes),
-    getStreak(session.user.id),
-    getDailyCount(session.user.id),
-    getSettings(session.user.id, lang),
-  ]);
+  const { overview, streak, dailyCount, settings, access } =
+    await getLearnerDashboardData(session.user.id, lang, role);
 
   const dateLocale = lang === "fr" ? "fr-FR" : lang === "ar" ? "ar" : lang === "bn" ? "bn-BD" : "en-GB";
 
