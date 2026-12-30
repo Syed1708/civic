@@ -27,7 +27,6 @@ export function Progress({
       style={[
         {
           height: 8,
-          width: "100%",
           borderRadius: radius.pill,
           backgroundColor: colors.surfaceStrong,
           overflow: "hidden",

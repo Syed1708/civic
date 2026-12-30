@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { Logo } from "@/components/ui/Logo";
@@ -20,6 +21,7 @@ export function AuthShell({
 }) {
   const { colors } = useTheme();
   const { dir } = useLang();
+  const insets = useSafeAreaInsets();
   const rowDir = dir === "rtl" ? "row-reverse" : "row";
 
   return (
@@ -27,7 +29,15 @@ export function AuthShell({
       style={{ flex: 1, backgroundColor: colors.canvas }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Screen contentStyle={{ width: "100%", maxWidth: 520, alignSelf: "center", paddingTop: 24 }}>
+      <Screen
+        contentStyle={{
+          width: "100%",
+          maxWidth: 520,
+          alignSelf: "center",
+          paddingTop: insets.top + 28,
+          paddingBottom: Math.max(48, insets.bottom + 32),
+        }}
+      >
         <View
           style={{
             flexDirection: rowDir,

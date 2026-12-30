@@ -12,6 +12,19 @@ function toDate(value: string | Date): Date {
   return typeof value === "string" ? new Date(value) : value;
 }
 
+export function formatPremiumPrice(lang: Lang): string {
+  try {
+    return new Intl.NumberFormat(INTL_LOCALES[lang], {
+      style: "currency",
+      currency: "EUR",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(6.99);
+  } catch {
+    return "6,99 €";
+  }
+}
+
 export function formatDate(value: string | Date | null | undefined, lang: Lang): string {
   if (!value) return "—";
   const date = toDate(value);

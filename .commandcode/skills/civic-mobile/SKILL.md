@@ -204,9 +204,21 @@ Expo Router 58 bundles its own React Navigation fork. Importing types/actions fr
    `me` 401; invalid mock test 400; invalid result 404; billing sync invalid body 400;
    `examPrep` 40 questions + `resume`; result 40 answers; web `/dashboard`, `/progress`,
    `/exam`, `/exam/[id]` SSR 200 after refactor).
-4. **Phase 4 — Learner core screens** (dashboard, modules, theory reader, practice runner,
-   review, progress) — NEXT.
-5. **Phase 5 — Mock exams** (catalog, prep/resume runner, results) — pending.
+4. **Phase 4 — Learner core screens** — DONE. Query hooks in `src/lib/queries.ts`
+   (`useMe`, `useDashboard`, `useProgress`, `useModules`, `useModule`, `useTheoryCatalog`,
+   `useTheory`, `usePractice`, `useReview`). Components in `src/components/learn/`:
+   `Bilingual`, `QuestionMedia` (expo-image/expo-video/expo-audio with auth `Cookie` headers via
+   `useMediaHeaders`), `SpeakButton` (expo-speech), `ReportQuestionButton` (modal → `/api/reports`),
+   `PremiumLock`, `RichText` (`@native-html/render`), `PracticeRunner` (single/multi, reveal,
+   best-effort `/api/practice/answer`, summary), `StatCard`, `PremiumUpsell`, `RecentAttemptsCard`;
+   `DetailHeader`, `QueryError`, `ScreenSkeleton`, `TextLink`. Screens replaced:
+   `(drawer)/dashboard`, `modules`, `theory`, `review`, `progress`; new stack routes
+   `(app)/modules/[code].tsx`, `(app)/modules/[code]/theory/[submodule].tsx`,
+   `(app)/practice/[code].tsx`. Added deps `expo-video`, `expo-audio`, `expo-speech`,
+   `@native-html/render` (config plugins for video/audio auto-added by expo install). Verified:
+   full typecheck, 36 core tests, Android Metro export (4,901 modules). Live device visual check
+   still needed via Expo Go.
+5. **Phase 5 — Mock exams** (catalog, prep/resume runner, results) — NEXT.
 6. **Phase 6 — Profile, settings & drawer polish** (banners, maintenance, theme/lang sync) —
    pending.
 7. **Phase 7 — Premium checkout, invoices, app icon/splash, README polish** — pending.
@@ -248,6 +260,16 @@ matrix are in `references/plan.md`.
   `signIn.social` (real OAuth).
 - `react-native-webview` has no web support: keep `TurnstileWidget.tsx` (web stub) and
   `TurnstileWidget.native.tsx` (WebView bridge) split so Expo web exports still bundle.
+- Theory HTML: use **`@native-html/render`** (API-compatible successor of deprecated
+  `react-native-render-html`, which still declares `defaultProps` on function components that
+  React 19 ignores). Custom `img` renderer props typed via `ComponentProps<CustomBlockRenderer>`;
+  media sources accept `{ uri, headers: { Cookie } }` from `useMediaHeaders()`.
+- Practice/Review queries use `refetchOnWindowFocus: false` (and `staleTime: 0`) so shuffled
+  options don't change mid-session. `PracticeRunner` invalidates only
+  `["mobile","dashboard"]`, `["mobile","progress"]`, `["mobile","modules"]` after a persisted
+  answer — never the active practice/review query key.
+- `DetailHeader` handles safe-area top inset for stack detail screens (root `(app)` Stack uses
+  `headerShown: false`); drawer screens get their `DrawerHeader` automatically.
 - Turnstile site key + localhost: the widget WebView uses `https://localhost` as baseUrl unless
   `EXPO_PUBLIC_API_URL` is https, to avoid mixed-content blocking of Cloudflare's script. Real
   site keys must allow the matching domain (test keys accept any).

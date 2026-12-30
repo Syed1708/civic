@@ -19,10 +19,11 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useCallback } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { BrandLoader } from "@/components/ui/BrandLoader";
 import { queryClient } from "@/lib/query-client";
 import { LanguageProvider } from "@/providers/LanguageProvider";
 import { SessionProvider } from "@/providers/SessionProvider";
@@ -65,22 +66,19 @@ export default function RootLayout() {
     NotoNaskhArabic_700Bold,
   });
 
-  useEffect(() => {
-    if (fontsLoaded || fontError) {
-      void SplashScreen.hideAsync().catch(() => undefined);
-    }
-  }, [fontsLoaded, fontError]);
-
-  if (!fontsLoaded && !fontError) return null;
+  const fontsReady = fontsLoaded || Boolean(fontError);
+  const hideSplash = useCallback(() => {
+    void SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1 }} onLayout={hideSplash}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
             <LanguageProvider>
               <SessionProvider>
-                <RootNavigator />
+                {fontsReady ? <RootNavigator /> : <BrandLoader ready={false} />}
               </SessionProvider>
             </LanguageProvider>
           </ThemeProvider>

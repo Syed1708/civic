@@ -17,14 +17,14 @@ export const authClient = createAuthClient({
 
 type CookieClient = typeof authClient & { getCookie?: () => Promise<string> };
 
-configureApi({
-  getCookie: async () => {
-    try {
-      const client = authClient as CookieClient;
-      if (typeof client.getCookie !== "function") return "";
-      return (await client.getCookie()) ?? "";
-    } catch {
-      return "";
-    }
-  },
-});
+export async function getAuthCookieHeader(): Promise<string> {
+  try {
+    const client = authClient as CookieClient;
+    if (typeof client.getCookie !== "function") return "";
+    return (await client.getCookie()) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+configureApi({ getCookie: getAuthCookieHeader });
